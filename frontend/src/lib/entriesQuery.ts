@@ -13,6 +13,8 @@ type EntriesQueryOptions = {
   globallyVisible?: boolean;
   changedAfter?: number;
   publishedAfter?: number;
+  /** One post per feed (its newest), with a stack count. */
+  stacked?: boolean;
 };
 
 export function buildEntriesUrl({
@@ -27,6 +29,7 @@ export function buildEntriesUrl({
   globallyVisible = false,
   changedAfter,
   publishedAfter,
+  stacked = false,
 }: EntriesQueryOptions): string {
   const qs = new URLSearchParams({
     limit: String(limit),
@@ -46,6 +49,10 @@ export function buildEntriesUrl({
 
   if (selectedTagIds.length > 0) {
     qs.set('tags', selectedTagIds.join(','));
+  }
+
+  if (stacked && !trimmedQuery && !isStarredView) {
+    qs.set('stack', 'feed');
   }
 
   if (globallyVisible) {

@@ -32,6 +32,8 @@ export type ReaderView = {
   /** Posts must have all of these tags. */
   selectedTagIds: number[];
   statusFilter: 'unread' | 'all';
+  /** Stacked layout: one post per feed. Ignored for search and starred. */
+  stacked: boolean;
 };
 
 const EMPTY_TAGS: Tag[] = [];
@@ -97,8 +99,10 @@ export function useReaderData({
       selectedTagIds: view.isStarredView ? [] : view.selectedTagIds,
       statusFilter:
         view.searchMode || view.isStarredView ? 'all' : view.statusFilter,
+      stacked: view.stacked && !view.searchMode && !view.isStarredView,
     }),
     [
+      view.stacked,
       pageSize,
       view.isStarredView,
       view.searchMode,
@@ -138,6 +142,7 @@ export function useReaderData({
         isStarredView: entriesParams.isStarredView,
         selectedTagIds: entriesParams.selectedTagIds,
         status: effectiveStatus,
+        stacked: entriesParams.stacked,
         // Feeds hidden from the main lists (social feeds) only show
         // up once a tag is selected, in search or when starred.
         globallyVisible:
@@ -195,6 +200,7 @@ export function useReaderData({
           view.selectedTagIds.length === 0,
         changedAfter,
         publishedAfter: publishedAfterOverride,
+        stacked: view.stacked && !view.searchMode && !view.isStarredView,
       });
       return fetchEntries(url);
     },

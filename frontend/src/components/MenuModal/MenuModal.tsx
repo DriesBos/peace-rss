@@ -62,6 +62,11 @@ import { IconArrowShortRight } from '../icons/IconArrowShortRight';
 import { fetchJson } from '@/app/_lib/fetchJson';
 import { readerQueryKeys } from '@/lib/readerQueryKeys';
 import { DEV_PAGES, DEV_TOOLS_ENABLED } from '@/lib/devTools';
+import {
+  isListLayout,
+  LIST_LAYOUT_LABELS,
+  type ListLayout,
+} from '@/lib/listLayout';
 
 type MenuView = 'feeds' | 'theme' | 'settings' | 'other' | 'dev';
 
@@ -75,6 +80,8 @@ export type MenuModalProps = {
   isLoading: boolean;
   starredEntries: Entry[];
   onToggleEntryStar: (entryId: number) => Promise<void>;
+  listLayout: ListLayout;
+  onListLayoutChange: (layout: ListLayout) => void;
 };
 
 const THEME_TOAST_DEBOUNCE_MS = 350;
@@ -100,6 +107,8 @@ export function MenuModal({
   isLoading,
   starredEntries,
   onToggleEntryStar,
+  listLayout,
+  onListLayoutChange,
 }: MenuModalProps) {
   // Feeds are grouped by tag here; a feed with several tags shows up
   // under each of them. Automatic tags belong to posts, not feeds.
@@ -395,6 +404,23 @@ export function MenuModal({
     if (!isThemeOption(nextTheme)) return;
     handleThemeChange(nextTheme);
   }, [handleThemeChange]);
+
+  const listLayoutOptions = useMemo(
+    () =>
+      Object.entries(LIST_LAYOUT_LABELS).map(([value, label]) => ({
+        value,
+        label,
+      })),
+    [],
+  );
+
+  const handleListLayoutChange = useCallback(
+    (next: string) => {
+      if (!isListLayout(next)) return;
+      onListLayoutChange(next);
+    },
+    [onListLayoutChange],
+  );
 
   const typeSizeOptions = useMemo(
     () =>
@@ -703,6 +729,19 @@ export function MenuModal({
                   onChange={handleThemeChoiceChange}
                   options={themeOptions}
                   label="Theme"
+                  disabled={isLoading}
+                />
+              </div>
+            </div>
+
+            <div className={styles.viewLook_typeSizeRow}>
+              <div className={styles.viewLook_typeSizeField}>
+                <LabeledSelect
+                  id="list-layout-select"
+                  value={listLayout}
+                  onChange={handleListLayoutChange}
+                  options={listLayoutOptions}
+                  label="List"
                   disabled={isLoading}
                 />
               </div>

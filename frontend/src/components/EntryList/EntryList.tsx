@@ -205,6 +205,7 @@ export function EntryList({
                         starred={entry.starred}
                         preview={entry.preview}
                         thumbnailUrl={entry.thumbnail_url}
+                        stackCount={entry.stack_count}
                         onClick={() => onEntrySelect(entry.id)}
                       />
                     );

@@ -70,6 +70,8 @@ export type Entry = {
   starred?: boolean;
   /** Feed tags + own tags, minus the ones removed from this post. */
   tag_ids?: number[];
+  /** Stacked layout only: posts in this feed's stack, this one included. */
+  stack_count?: number;
 };
 
 export type EntriesResponse = {

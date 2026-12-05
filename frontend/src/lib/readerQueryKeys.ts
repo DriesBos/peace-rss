@@ -5,6 +5,7 @@ export type EntriesQueryParams = {
   isStarredView: boolean;
   selectedTagIds: number[];
   statusFilter: 'unread' | 'all';
+  stacked: boolean;
 };
 
 export const readerQueryKeys = {

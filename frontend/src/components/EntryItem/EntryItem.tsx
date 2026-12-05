@@ -3,6 +3,7 @@
 import { useImageLoadState } from '@/hooks/useImageLoadState';
 import styles from './EntryItem.module.sass';
 import { FormattedDate } from '../FormattedDate';
+import { IconStack } from '../icons/IconStack';
 
 type EntryItemProps = {
   title?: string;
@@ -14,6 +15,8 @@ type EntryItemProps = {
   active?: boolean;
   marked: boolean;
   starred?: boolean;
+  /** Stacked layout: posts in this source's stack. Shown when above 1. */
+  stackCount?: number;
   onClick?: () => void;
 };
 
@@ -27,6 +30,7 @@ export function EntryItem({
   active,
   marked,
   starred,
+  stackCount,
   onClick,
 }: EntryItemProps) {
   const {
@@ -38,6 +42,7 @@ export function EntryItem({
   } = useImageLoadState(thumbnailUrl);
   const hasMetaPrefix = Boolean(publishedAt);
   const hasSourceMeta = Boolean(author || feedTitle);
+  const isStack = typeof stackCount === 'number' && stackCount > 1;
 
   return (
     <div
@@ -67,6 +72,15 @@ export function EntryItem({
             {hasSourceMeta ? (
               <span>
                 By: <i>{author ? `${author}, ${feedTitle}` : feedTitle}</i>
+              </span>
+            ) : null}
+            {isStack ? (
+              <span
+                className={styles.entryItem_Stack}
+                aria-label={`Stack of ${stackCount} posts`}
+              >
+                <IconStack />
+                <span aria-hidden="true">Stack {stackCount}</span>
               </span>
             ) : null}
           </div>

@@ -24,6 +24,21 @@
       width: 100%
       @include font-meta
       display: inline
+    // Stack label after the source. Not clickable yet: opening the
+    // source's own list comes later.
+    .entryItem_Stack
+      display: inline-flex
+      align-items: center
+      gap: 3px
+      width: auto
+      margin-left: 8px
+      color: var(--color-text)
+      white-space: nowrap
+      vertical-align: baseline
+      svg
+        width: 0.9em
+        height: 0.9em
+        flex-shrink: 0
   &_Preview
     @include font-summary
     display: -webkit-box
@@ -48,7 +63,7 @@
       display: block
 
   &[data-marked='true'][data-starred='false']
-    .entryItem_Meta, h1, .entryItem_Preview
+    .entryItem_Meta, .entryItem_Meta .entryItem_Stack, h1, .entryItem_Preview
       color: var(--color-text-inactive)
     .entryItem
       &_Thumbnail

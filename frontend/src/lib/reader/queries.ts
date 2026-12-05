@@ -32,6 +32,17 @@ export type EntryFilter = {
   visibleOnly?: boolean;
 };
 
+export type ListOptions = {
+  limit: number;
+  offset: number;
+  direction: 'asc' | 'desc';
+  /**
+   * One row per feed: its newest matching post, with `stack_count` = how
+   * many of the feed's posts match the filter. Used by the Stacked layout.
+   */
+  stacked?: boolean;
+};
+
 type Where = { sql: string; params: unknown[] };
 
 function buildWhere(userId: string, filter: EntryFilter): Where {
@@ -85,11 +96,19 @@ export type EntryRow = {
   starred: boolean;
   feed_title: string;
   tag_ids: number[];
+  /** Stacked layout only: posts in this feed's stack, this one included. */
+  stack_count?: number;
 };
 
 type RawEntryRow = Omit<
   EntryRow,
-  'id' | 'feed_id' | 'published_at' | 'tag_ids' | 'preview' | 'thumbnail_url'
+  | 'id'
+  | 'feed_id'
+  | 'published_at'
+  | 'tag_ids'
+  | 'preview'
+  | 'thumbnail_url'
+  | 'stack_count'
 > & {
   id: string;
   feed_id: string;
@@ -97,11 +116,14 @@ type RawEntryRow = Omit<
   tag_ids: string[];
   preview: string | null;
   thumbnail_url: string | null;
+  stack_count?: string | null;
 };
 
 function toEntryRow(row: RawEntryRow): EntryRow {
+  const { stack_count, ...rest } = row;
   return {
-    ...row,
+    ...rest,
+    ...(stack_count != null ? { stack_count: Number(stack_count) } : {}),
     id: Number(row.id),
     feed_id: Number(row.feed_id),
     published_at: row.published_at.toISOString(),
@@ -124,24 +146,56 @@ const ENTRY_COLUMNS = `
 export async function listEntries(
   userId: string,
   filter: EntryFilter,
-  page: { limit: number; offset: number; direction: 'asc' | 'desc' },
+  page: ListOptions,
 ): Promise<{ total: number; entries: EntryRow[] }> {
   const where = buildWhere(userId, filter);
   const dir = page.direction === 'asc' ? 'ASC' : 'DESC';
+  const params = [...where.params, page.limit, page.offset];
+  const limitSql = `LIMIT $${params.length - 1} OFFSET $${params.length}`;
+
+  if (page.stacked) {
+    const [countRow] = await dbQuery<{ total: string }>(
+      `SELECT count(DISTINCT e.feed_id) AS total
+       FROM reader.entries e WHERE ${where.sql}`,
+      where.params,
+    );
+    const rows = await dbQuery<RawEntryRow>(
+      `WITH matched AS (
+         SELECT e.id,
+           count(*) OVER (PARTITION BY e.feed_id) AS stack_count,
+           row_number() OVER (
+             PARTITION BY e.feed_id ORDER BY e.published_at DESC, e.id DESC
+           ) AS stack_rank
+         FROM reader.entries e
+         WHERE ${where.sql}
+       )
+       SELECT ${ENTRY_COLUMNS}, m.stack_count
+       FROM matched m
+       JOIN reader.entries e ON e.id = m.id
+       JOIN reader.feeds f ON f.id = e.feed_id
+       WHERE m.stack_rank = 1
+       ORDER BY e.published_at ${dir}, e.id ${dir}
+       ${limitSql}`,
+      params,
+    );
+    return {
+      total: Number(countRow?.total ?? 0),
+      entries: rows.map(toEntryRow),
+    };
+  }
 
   const [countRow] = await dbQuery<{ total: string }>(
     `SELECT count(*) AS total FROM reader.entries e WHERE ${where.sql}`,
     where.params,
   );
 
-  const params = [...where.params, page.limit, page.offset];
   const rows = await dbQuery<RawEntryRow>(
     `SELECT ${ENTRY_COLUMNS}
      FROM reader.entries e
      JOIN reader.feeds f ON f.id = e.feed_id
      WHERE ${where.sql}
      ORDER BY e.published_at ${dir}, e.id ${dir}
-     LIMIT $${params.length - 1} OFFSET $${params.length}`,
+     ${limitSql}`,
     params,
   );
 

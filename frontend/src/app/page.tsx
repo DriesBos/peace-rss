@@ -29,6 +29,11 @@ import {
   isProtectedCategoryTitle,
 } from '@/lib/protectedCategories';
 import { readerQueryKeys } from '@/lib/readerQueryKeys';
+import {
+  getStoredListLayout,
+  persistListLayout,
+  type ListLayout,
+} from '@/lib/listLayout';
 
 type ActiveModal = 'none' | 'menu' | 'add' | 'edit';
 
@@ -89,6 +94,9 @@ export default function Home() {
   // Tags toggled on in the header; a post must have all of them.
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
   const [statusFilter, setStatusFilter] = useState<'unread' | 'all'>('unread');
+  // Read from localStorage after mount; null until then so the first
+  // entries request already uses the stored layout.
+  const [listLayout, setListLayout] = useState<ListLayout | null>(null);
   const [isStarredView, setIsStarredView] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeSearchQuery, setActiveSearchQuery] = useState('');
@@ -138,7 +146,17 @@ export default function Home() {
     () => normalizeReaderPreferences(readerPreferencesQuery.data),
     [readerPreferencesQuery.data],
   );
-  const readerDataEnabled = isProvisioned && !readerPreferencesQuery.isPending;
+  const readerDataEnabled =
+    isProvisioned && !readerPreferencesQuery.isPending && listLayout !== null;
+
+  useEffect(() => {
+    setListLayout(getStoredListLayout());
+  }, []);
+
+  const handleListLayoutChange = useCallback((layout: ListLayout) => {
+    setListLayout(layout);
+    persistListLayout(layout);
+  }, []);
 
   useEffect(() => {
     if (readerPreferencesQuery.error) {
@@ -161,6 +179,7 @@ export default function Home() {
       isStarredView,
       selectedTagIds,
       statusFilter,
+      stacked: listLayout !== 'chronological',
     }),
     [
       searchMode,
@@ -168,6 +187,7 @@ export default function Home() {
       isStarredView,
       selectedTagIds,
       statusFilter,
+      listLayout,
     ],
   );
 
@@ -1222,6 +1242,8 @@ export default function Home() {
               isLoading={isLoading}
               starredEntries={starredEntries}
               onToggleEntryStar={toggleEntryStar}
+              listLayout={listLayout ?? 'stacked'}
+              onListLayoutChange={handleListLayoutChange}
             />
 
             <AddModal
