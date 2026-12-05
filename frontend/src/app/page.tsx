@@ -911,10 +911,9 @@ export default function Home() {
             [targetEntry.id]: 'error',
           }));
         }
-      } catch (e) {
-        setError(
-          e instanceof Error ? e.message : 'Failed to fetch original article',
-        );
+      } catch {
+        // Fetching the original runs on every open; a failure keeps the
+        // feed's content, so mark it for the retry button but stay quiet.
         setOriginalFetchStatusById((prev) => ({
           ...prev,
           [targetEntry.id]: 'error',

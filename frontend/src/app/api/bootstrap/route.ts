@@ -8,6 +8,7 @@ import { apiErrorResponse } from '@/lib/apiErrors';
 import {
   MinifluxApiError,
   mfFetchAdmin,
+  mfFetchUser,
   mfFetchUserBasicAuth,
 } from '@/lib/miniflux';
 import { ensureAccount } from '@/lib/reader/account';
@@ -68,6 +69,34 @@ function generateRandomPassword(): string {
 }
 
 /**
+ * True if Miniflux still accepts the token. A token goes stale when the
+ * Miniflux database is reset (common locally) while our database keeps the old one.
+ */
+async function tokenIsValid(token: string): Promise<boolean> {
+  try {
+    await mfFetchUser(token, '/v1/me');
+    return true;
+  } catch (err) {
+    if (err instanceof MinifluxApiError && err.publicStatus === 401) return false;
+    throw err;
+  }
+}
+
+/** Looks up a Miniflux user by username; null when it does not exist. */
+async function findMinifluxUser(
+  username: string
+): Promise<MinifluxUser | null> {
+  try {
+    return await mfFetchAdmin<MinifluxUser>(
+      `/v1/users/${encodeURIComponent(username)}`
+    );
+  } catch (err) {
+    if (err instanceof MinifluxApiError && err.publicStatus === 404) return null;
+    throw err;
+  }
+}
+
+/**
  * Registers the user in our own database and, on the first visit,
  * waits for their feeds and entries to be copied over from Miniflux.
  */
@@ -97,15 +126,21 @@ export async function POST() {
     }
     const userId = session.user.id;
 
-    // 2-3. Check if already provisioned
+    // 2-3. Check if already provisioned, and that Miniflux still accepts
+    // the token (it goes stale when the Miniflux database is reset).
     const existingAccount = await getMinifluxAccount(userId);
     if (existingAccount) {
-      await prepareReader(userId, existingAccount.token);
-      return NextResponse.json({
-        ok: true,
-        provisioned: true,
-        minifluxUsername: existingAccount.username,
-      });
+      if (await tokenIsValid(existingAccount.token)) {
+        await prepareReader(userId, existingAccount.token);
+        return NextResponse.json({
+          ok: true,
+          provisioned: true,
+          minifluxUsername: existingAccount.username,
+        });
+      }
+      console.warn(
+        `Miniflux rejected the stored token for ${userId}; issuing a new one.`
+      );
     }
 
     // 4. Provision new Miniflux user
@@ -113,49 +148,65 @@ export async function POST() {
     let username = generateUsername(email, userId);
     const password = generateRandomPassword();
 
-    // 5. Create Miniflux user (admin endpoint)
+    // 5. Reuse the linked Miniflux user if it still exists (reset its
+    // password so we can mint a new API key), otherwise create one.
     let minifluxUser: MinifluxUser | null = null;
-    try {
-      minifluxUser = await mfFetchAdmin<MinifluxUser>('/v1/users', {
-        method: 'POST',
-        body: JSON.stringify({
-          username,
-          password,
-          is_admin: false,
-        }),
-      });
-    } catch (err) {
-      // If username already exists, try with random suffix
-      if (err instanceof MinifluxApiError && err.body.includes('already exists')) {
-        const randomSuffix = randomBytes(2).toString('hex');
-        username = `${username}-${randomSuffix}`;
+    let createdUser = false;
+    if (existingAccount?.username) {
+      minifluxUser = await findMinifluxUser(existingAccount.username);
+      if (minifluxUser) {
+        await mfFetchAdmin(`/v1/users/${minifluxUser.id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ password }),
+        });
+        username = minifluxUser.username;
+      }
+    }
 
-        try {
-          minifluxUser = await mfFetchAdmin<MinifluxUser>('/v1/users', {
-            method: 'POST',
-            body: JSON.stringify({
-              username,
-              password,
-              is_admin: false,
-            }),
-          });
-        } catch (retryErr) {
-          console.error(
-            'Failed to create Miniflux user after retry:',
-            retryErr
-          );
+    if (!minifluxUser) {
+      try {
+        minifluxUser = await mfFetchAdmin<MinifluxUser>('/v1/users', {
+          method: 'POST',
+          body: JSON.stringify({
+            username,
+            password,
+            is_admin: false,
+          }),
+        });
+      } catch (err) {
+        // If username already exists, try with random suffix
+        if (err instanceof MinifluxApiError && err.body.includes('already exists')) {
+          const randomSuffix = randomBytes(2).toString('hex');
+          username = `${username}-${randomSuffix}`;
+
+          try {
+            minifluxUser = await mfFetchAdmin<MinifluxUser>('/v1/users', {
+              method: 'POST',
+              body: JSON.stringify({
+                username,
+                password,
+                is_admin: false,
+              }),
+            });
+          } catch (retryErr) {
+            console.error(
+              'Failed to create Miniflux user after retry:',
+              retryErr
+            );
+            return NextResponse.json(
+              { error: 'Failed to create Miniflux user' },
+              { status: 500 }
+            );
+          }
+        } else {
+          console.error('Failed to create Miniflux user:', err);
           return NextResponse.json(
             { error: 'Failed to create Miniflux user' },
             { status: 500 }
           );
         }
-      } else {
-        console.error('Failed to create Miniflux user:', err);
-        return NextResponse.json(
-          { error: 'Failed to create Miniflux user' },
-          { status: 500 }
-        );
       }
+      createdUser = true;
     }
 
     // 6. Create API key for the new user (authenticate as the new user)
@@ -168,13 +219,13 @@ export async function POST() {
         {
           method: 'POST',
           body: JSON.stringify({
-            description: `Auto-generated for Komorebi user ${userId}`,
+            description: `Auto-generated for Komorebi user ${userId} (${new Date().toISOString()})`,
           }),
         }
       );
     } catch (err) {
       console.error('Failed to create API key:', err);
-      if (minifluxUser) {
+      if (minifluxUser && createdUser) {
         try {
           await mfFetchAdmin(`/v1/users/${minifluxUser.id}`, {
             method: 'DELETE',
