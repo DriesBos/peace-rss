@@ -549,7 +549,29 @@ function mapAttributeName(name: string): string {
       return 'allowFullScreen';
     case 'srcset':
       return 'srcSet';
+    case 'referrerpolicy':
+      return 'referrerPolicy';
+    case 'crossorigin':
+      return 'crossOrigin';
+    case 'allowtransparency':
+      return 'allowTransparency';
+    case 'datetime':
+      return 'dateTime';
+    case 'xlink:href':
+      return 'xlinkHref';
+    case 'xml:space':
+      return 'xmlSpace';
     default:
+      // data-*/aria-* stay hyphenated; other hyphenated attributes (mostly
+      // SVG presentation ones like clip-path or stroke-width) are camelCase
+      // in React.
+      if (
+        normalized.includes('-') &&
+        !normalized.startsWith('data-') &&
+        !normalized.startsWith('aria-')
+      ) {
+        return normalized.replace(/-([a-z])/g, (_, char) => char.toUpperCase());
+      }
       return name;
   }
 }
