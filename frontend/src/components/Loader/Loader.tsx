@@ -1,4 +1,4 @@
-import styles from './Loader.module.sass';
+import { cn } from '@/lib/cn';
 
 type LoaderProps = {
   label?: string;
@@ -10,16 +10,28 @@ type LoaderProps = {
 export function Loader({
   label = 'Loading',
   fill = false,
-  className = '',
+  className,
 }: LoaderProps) {
   return (
     <div
-      className={`${styles.loader} ${className}`.trim()}
+      className={cn(
+        'flex min-h-[50svh] w-full items-center justify-center px-gutter',
+        'data-[fill=true]:h-full data-[fill=true]:min-h-0',
+        className,
+      )}
       data-fill={fill}
       role="status"
       aria-live="polite"
     >
-      <span className={styles.label}>{label}</span>
+      <span
+        className={cn(
+          'relative inline-block pb-[2px] text-body text-fg',
+          'after:underline-bar after:origin-left after:bg-fg after:animate-sweep',
+          'motion-reduce:after:animate-none motion-reduce:after:opacity-50',
+        )}
+      >
+        {label}
+      </span>
     </div>
   );
 }

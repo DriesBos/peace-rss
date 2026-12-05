@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useImageLoadState } from '@/hooks/useImageLoadState';
-import styles from './EntryItem.module.sass';
-import { FormattedDate } from '../FormattedDate';
-import { IconStack } from '../icons/IconStack';
+import { useImageLoadState } from "@/hooks/useImageLoadState";
+import { cn } from "@/lib/cn";
+import { FormattedDate } from "../FormattedDate";
+import { IconStack } from "../icons/IconStack";
 
 type EntryItemProps = {
   title?: string;
@@ -45,33 +45,41 @@ export function EntryItem({
   } = useImageLoadState(thumbnailUrl);
   const hasMetaPrefix = Boolean(publishedAt);
   const hasSourceMeta = Boolean(author || feedTitle);
-  const isStack = typeof stackCount === 'number' && stackCount > 1;
+  const isStack = typeof stackCount === "number" && stackCount > 1;
+  // Read and not starred: dim the card.
+  const dimmed = marked && !starred;
 
   return (
     <div
-      className={styles.entryItem}
+      className="flex cursor-pointer flex-row items-start gap-4"
       data-active={active}
-      data-marked={marked ? 'true' : 'false'}
-      data-starred={starred ? 'true' : 'false'}
+      data-marked={marked ? "true" : "false"}
+      data-starred={starred ? "true" : "false"}
       onClick={onClick}
       onKeyDown={(event) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
+        if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
         onClick?.();
       }}
       role="button"
       tabIndex={0}
     >
-      <div className={styles.entryItem_Body}>
-        <div className={styles.entryItem_Header}>
-          <h1>{title}</h1>
-          <div className={styles.entryItem_Meta}>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex flex-col gap-1">
+          <h1 className={cn(dimmed && "text-fg-faint")}>{title}</h1>
+          <div
+            className={cn(
+              "pl-indent text-small text-fg-muted",
+              "[&_:is(p,i,span)]:inline [&_:is(p,i,span)]:w-full [&_:is(p,i,span)]:text-small",
+              dimmed && "text-fg-faint",
+            )}
+          >
             {publishedAt ? (
               <span>
                 <FormattedDate date={publishedAt} />
               </span>
             ) : null}
-            {hasMetaPrefix && hasSourceMeta ? <span>{' — '}</span> : null}
+            {hasMetaPrefix && hasSourceMeta ? <span>{" — "}</span> : null}
             {hasSourceMeta ? (
               <span>
                 By: <i>{author ? `${author}, ${feedTitle}` : feedTitle}</i>
@@ -80,9 +88,15 @@ export function EntryItem({
             {isStack ? (
               <button
                 type="button"
-                className={styles.entryItem_Stack}
+                className={cn(
+                  "-my-3 mr-0 ml-[2px] inline-flex w-auto cursor-pointer items-center gap-[3px] border-0 bg-none px-[6px] py-3",
+                  "align-baseline text-small whitespace-nowrap text-fg",
+                  "hover:[&_span]:underline hover:[&_span]:underline-offset-2 disabled:cursor-default",
+                  "[&_svg]:size-[0.9em] [&_svg]:shrink-0",
+                  dimmed && "text-fg-faint",
+                )}
                 aria-label={`Show all ${stackCount} posts from ${
-                  feedTitle ?? 'this source'
+                  feedTitle ?? "this source"
                 }`}
                 onClick={(event) => {
                   // The card opens the newest post; the label opens the stack.
@@ -98,18 +112,31 @@ export function EntryItem({
             ) : null}
           </div>
         </div>
-        {preview && <p className={styles.entryItem_Preview}>{preview}</p>}
+        {preview && (
+          <p
+            className={cn(
+              "line-clamp-3 text-small text-fg-muted",
+              dimmed && "text-fg-faint",
+            )}
+          >
+            {preview}
+          </p>
+        )}
       </div>
-      {thumbnailUrl && thumbnailState !== 'error' && (
+      {thumbnailUrl && thumbnailState !== "error" && (
         <div
-          className={styles.entryItem_Thumbnail}
+          className={cn(
+            "relative aspect-4/3 w-[90px] shrink-0 overflow-hidden rounded-sm [@media(max-width:745px)]:w-[23vw]",
+            "[&_img]:block [&_img]:size-full [&_img]:object-cover",
+            dimmed && "opacity-25",
+          )}
           data-loading={thumbnailLoading}
         >
           {/* ponytail: RSS thumbnails use arbitrary hosts; keep plain img. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={thumbnailUrl}
-            alt={title || 'Entry thumbnail'}
+            alt={title || "Entry thumbnail"}
             loading="lazy"
             referrerPolicy="no-referrer"
             ref={attachThumbnail}

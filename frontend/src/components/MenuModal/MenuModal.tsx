@@ -1,5 +1,6 @@
-'use client';
+"use client";
 
+import { cn } from "@/lib/cn";
 import {
   type CSSProperties,
   useCallback,
@@ -8,22 +9,21 @@ import {
   useMemo,
   useRef,
   useState,
-} from 'react';
-import Link from 'next/link';
-import { AccountMenu } from '@/components/AccountMenu/AccountMenu';
-import { useTheme } from 'next-themes';
-import { useQueryClient } from '@tanstack/react-query';
-import styles from './MenuModal.module.sass';
-import { ModalContainer } from '@/components/ModalContainer/ModalContainer';
-import { IconEdit } from '@/components/icons/IconEdit';
-import { Button } from '@/components/Button/Button';
-import { IconPlus } from '@/components/icons/IconPlus';
-import { IconStar } from '@/components/icons/IconStar';
-import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
-import { LabelWithCount } from '@/components/LabelWithCount/LabelWithCount';
-import { LabeledSelect } from '@/components/LabeledSelect/LabeledSelect';
-import type { Entry, Feed, Tag } from '@/app/_lib/types';
-import { toast } from 'sonner';
+} from "react";
+import Link from "next/link";
+import { AccountMenu } from "@/components/AccountMenu/AccountMenu";
+import { useTheme } from "next-themes";
+import { useQueryClient } from "@tanstack/react-query";
+import { ModalContainer } from "@/components/ModalContainer/ModalContainer";
+import { IconEdit } from "@/components/icons/IconEdit";
+import { Button } from "@/components/Button/Button";
+import { IconPlus } from "@/components/icons/IconPlus";
+import { IconStar } from "@/components/icons/IconStar";
+import { IconWrapper } from "@/components/icons/IconWrapper/IconWrapper";
+import { LabelWithCount } from "@/components/LabelWithCount/LabelWithCount";
+import { LabeledSelect } from "@/components/LabeledSelect/LabeledSelect";
+import type { Entry, Feed, Tag } from "@/app/_lib/types";
+import { toast } from "sonner";
 import {
   DEFAULT_FONT_FAMILY,
   FONT_FAMILY_LABELS,
@@ -31,10 +31,10 @@ import {
   isFontFamilyPreference,
   setFontFamily,
   type FontFamilyPreference,
-} from '@/lib/fontFamily';
-import { NOTIFICATION_COPY } from '@/lib/notificationCopy';
-import { useKeydown } from '@/hooks/useKeydown';
-import { isProtectedCategoryTitle } from '@/lib/protectedCategories';
+} from "@/lib/fontFamily";
+import { NOTIFICATION_COPY } from "@/lib/notificationCopy";
+import { useKeydown } from "@/hooks/useKeydown";
+import { isProtectedCategoryTitle } from "@/lib/protectedCategories";
 import {
   DEFAULT_TYPE_SIZE,
   getAppliedTypeSize,
@@ -42,7 +42,7 @@ import {
   setTypeSize,
   TYPE_SIZE_LABELS,
   type TypeSize,
-} from '@/lib/typeSize';
+} from "@/lib/typeSize";
 import {
   DEFAULT_KOMOREBI_MAIN,
   getAppliedKomorebiMain,
@@ -50,32 +50,32 @@ import {
   KOMOREBI_MAIN_LABELS,
   setKomorebiMain,
   type KomorebiMainPreference,
-} from '@/lib/komorebi';
+} from "@/lib/komorebi";
 import {
   DEFAULT_THEME,
   isThemeOption,
   THEME_LABELS,
   THEME_OPTIONS,
   type ThemeOption,
-} from '@/lib/theme';
-import { IconArrowShortRight } from '../icons/IconArrowShortRight';
-import { fetchJson } from '@/app/_lib/fetchJson';
-import { readerQueryKeys } from '@/lib/readerQueryKeys';
-import { DEV_PAGES, DEV_TOOLS_ENABLED } from '@/lib/devTools';
+} from "@/lib/theme";
+import { IconArrowShortRight } from "../icons/IconArrowShortRight";
+import { fetchJson } from "@/app/_lib/fetchJson";
+import { readerQueryKeys } from "@/lib/readerQueryKeys";
+import { DEV_PAGES, DEV_TOOLS_ENABLED } from "@/lib/devTools";
 import {
   isListLayout,
   LIST_LAYOUT_LABELS,
   type ListLayout,
-} from '@/lib/listLayout';
+} from "@/lib/listLayout";
 
-type MenuView = 'feeds' | 'theme' | 'settings' | 'other' | 'dev';
+type MenuView = "feeds" | "theme" | "settings" | "other" | "dev";
 
 export type MenuModalProps = {
   isOpen: boolean;
   onClose: () => void;
   tags: Tag[];
   feeds: Feed[];
-  openEditModal: (type: 'feed' | 'tag', item: Feed | Tag) => void;
+  openEditModal: (type: "feed" | "tag", item: Feed | Tag) => void;
   openAddModal: () => void;
   isLoading: boolean;
   starredEntries: Entry[];
@@ -89,13 +89,34 @@ const MAX_OPML_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
 function buildInitialCollapsedCategories(categories: Tag[]) {
   const initialSet = new Set<number | string>();
-  initialSet.add('starred');
-  initialSet.add('uncategorized');
+  initialSet.add("starred");
+  initialSet.add("uncategorized");
   categories.forEach((cat) => {
     initialSet.add(cat.id);
   });
   return initialSet;
 }
+
+const menuClasses = {
+  view: "flex flex-col gap-12 pr-4 pl-gutter-modal",
+  categoryGroup:
+    "flex flex-col gap-4 pl-[calc(16px+var(--spacing-gutter-modal))]",
+  // Feeds under a tag. Opens to its content height with calc-size where the
+  // browser has it, else to the tallest panel's height (--feeds-max-height).
+  feedsPanel: [
+    "pointer-events-none flex flex-col gap-4 overflow-hidden pl-8 opacity-0 [&>div:last-child]:pb-4",
+    "transition-opacity duration-200 ease-[ease] data-[open=true]:pointer-events-auto data-[open=true]:opacity-100",
+    "supports-[height:calc-size(auto,size)]:h-0 supports-[height:calc-size(auto,size)]:[transition:height_0.24s_ease-in-out,opacity_0.2s_ease-in-out]",
+    "supports-[height:calc-size(auto,size)]:data-[open=true]:h-[calc-size(auto,size)]",
+    "not-supports-[height:calc-size(auto,size)]:max-h-0 not-supports-[height:calc-size(auto,size)]:[transition:max-height_0.24s_ease-in-out,opacity_0.2s_ease-in-out]",
+    "not-supports-[height:calc-size(auto,size)]:data-[open=true]:max-h-[var(--feeds-max-height,9999px)]",
+  ].join(" "),
+  feedItem: "flex items-center justify-between gap-2 text-body text-fg",
+  feedTitle: "truncate",
+  lookRow: "flex w-full",
+  lookField: "flex flex-auto",
+  link: "text-body/[1.25] text-fg no-underline",
+} as const;
 
 export function MenuModal({
   isOpen,
@@ -113,18 +134,16 @@ export function MenuModal({
   // Feeds are grouped by tag here; a feed with several tags shows up
   // under each of them. Automatic tags belong to posts, not feeds.
   const categories = useMemo(
-    () => tags.filter((tag) => tag.kind === 'manual'),
+    () => tags.filter((tag) => tag.kind === "manual"),
     [tags],
   );
 
-  const [activeView, setActiveView] = useState<MenuView>('feeds');
+  const [activeView, setActiveView] = useState<MenuView>("feeds");
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [fontFamily, setFontFamilyChoice] = useState<FontFamilyPreference>(
-    DEFAULT_FONT_FAMILY,
-  );
-  const [komorebiMain, setKomorebiMainChoice] = useState<KomorebiMainPreference>(
-    DEFAULT_KOMOREBI_MAIN,
-  );
+  const [fontFamily, setFontFamilyChoice] =
+    useState<FontFamilyPreference>(DEFAULT_FONT_FAMILY);
+  const [komorebiMain, setKomorebiMainChoice] =
+    useState<KomorebiMainPreference>(DEFAULT_KOMOREBI_MAIN);
   const [typeSize, setTypeSizeChoice] = useState<TypeSize>(DEFAULT_TYPE_SIZE);
   const { theme, setTheme } = useTheme();
   const queryClient = useQueryClient();
@@ -139,10 +158,10 @@ export function MenuModal({
     if (file && (file.size === 0 || file.size > MAX_OPML_FILE_SIZE_BYTES)) {
       toast.error(
         file.size === 0
-          ? 'OPML file is empty.'
-          : 'Choose an OPML file no larger than 5 MB.',
+          ? "OPML file is empty."
+          : "Choose an OPML file no larger than 5 MB.",
       );
-      event.target.value = '';
+      event.target.value = "";
       return;
     }
     setSelectedOpmlFile(file);
@@ -153,17 +172,19 @@ export function MenuModal({
     setOpmlImportLoading(true);
     try {
       const body = new FormData();
-      body.append('file', selectedOpmlFile);
-      await fetchJson('/api/opml/import', { method: 'POST', body });
+      body.append("file", selectedOpmlFile);
+      await fetchJson("/api/opml/import", { method: "POST", body });
       setSelectedOpmlFile(null);
-      if (opmlFileInputRef.current) opmlFileInputRef.current.value = '';
+      if (opmlFileInputRef.current) opmlFileInputRef.current.value = "";
       await queryClient.invalidateQueries({ queryKey: readerQueryKeys.all });
       toast.success(
-        'Subscriptions imported. Articles may take a moment to arrive; refresh feeds to check.',
+        "Subscriptions imported. Articles may take a moment to arrive; refresh feeds to check.",
       );
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : 'Could not import subscriptions.',
+        error instanceof Error
+          ? error.message
+          : "Could not import subscriptions.",
       );
     } finally {
       setOpmlImportLoading(false);
@@ -174,19 +195,21 @@ export function MenuModal({
     if (opmlImportLoading || opmlExportLoading) return;
     setOpmlExportLoading(true);
     try {
-      const response = await fetch('/api/opml/export', { cache: 'no-store' });
-      if (!response.ok) throw new Error('Could not export subscriptions.');
+      const response = await fetch("/api/opml/export", { cache: "no-store" });
+      if (!response.ok) throw new Error("Could not export subscriptions.");
       const url = URL.createObjectURL(await response.blob());
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = url;
-      link.download = 'feeds.opml';
+      link.download = "feeds.opml";
       document.body.appendChild(link);
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : 'Could not export subscriptions.',
+        error instanceof Error
+          ? error.message
+          : "Could not export subscriptions.",
       );
     } finally {
       setOpmlExportLoading(false);
@@ -194,7 +217,7 @@ export function MenuModal({
   };
 
   const displayTheme =
-    typeof theme === 'string' && isThemeOption(theme) ? theme : DEFAULT_THEME;
+    typeof theme === "string" && isThemeOption(theme) ? theme : DEFAULT_THEME;
   const hasUserAdjustedCollapse = useRef(false);
   const categoriesListRef = useRef<HTMLDivElement | null>(null);
   const [feedsMaxHeight, setFeedsMaxHeight] = useState(0);
@@ -209,7 +232,7 @@ export function MenuModal({
   }, [categories]);
 
   const resetMenuState = useCallback(() => {
-    setActiveView('feeds');
+    setActiveView("feeds");
     resetCollapsedCategories();
   }, [resetCollapsedCategories]);
 
@@ -261,14 +284,14 @@ export function MenuModal({
 
   useKeydown(
     (event) => {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         event.preventDefault();
         handleClose();
       }
     },
     {
       enabled: isOpen,
-      target: typeof document !== 'undefined' ? document : null,
+      target: typeof document !== "undefined" ? document : null,
     },
   );
 
@@ -295,13 +318,13 @@ export function MenuModal({
 
   useLayoutEffect(() => {
     if (!isOpen) return;
-    if (activeView !== 'feeds') return;
+    if (activeView !== "feeds") return;
 
     const container = categoriesListRef.current;
     if (!container) return;
 
     const panels = Array.from(
-      container.querySelectorAll<HTMLElement>(`.${styles.feedsUnderCategory}`),
+      container.querySelectorAll<HTMLElement>("[data-feeds-panel]"),
     );
     const maxHeight = panels.reduce(
       (max, panel) => Math.max(max, panel.scrollHeight),
@@ -314,12 +337,12 @@ export function MenuModal({
   const timeParts = useMemo(() => {
     const date = new Date(nowMs);
     const hours24 = date.getHours();
-    const period = hours24 >= 12 ? 'PM' : 'AM';
+    const period = hours24 >= 12 ? "PM" : "AM";
     const hours12 = ((hours24 + 11) % 12) + 1;
 
     return {
-      hours: String(hours12).padStart(2, '0'),
-      minutes: String(date.getMinutes()).padStart(2, '0'),
+      hours: String(hours12).padStart(2, "0"),
+      minutes: String(date.getMinutes()).padStart(2, "0"),
       period,
     };
   }, [nowMs]);
@@ -340,7 +363,8 @@ export function MenuModal({
   const nonProtectedFeeds = useMemo(() => {
     if (protectedCategoryIds.size === 0) return feeds;
     return feeds.filter(
-      (feed) => !(feed.tag_ids ?? []).some((id) => protectedCategoryIds.has(id)),
+      (feed) =>
+        !(feed.tag_ids ?? []).some((id) => protectedCategoryIds.has(id)),
     );
   }, [feeds, protectedCategoryIds]);
 
@@ -355,15 +379,15 @@ export function MenuModal({
   }, [categories, protectedCategoryIds]);
 
   const handleOpenAddModal = useCallback(() => {
-    setActiveView('feeds');
+    setActiveView("feeds");
     resetCollapsedCategories();
     onClose();
     openAddModal();
   }, [onClose, openAddModal, resetCollapsedCategories]);
 
   const handleOpenEditModal = useCallback(
-    (type: 'feed' | 'tag', item: Feed | Tag) => {
-      setActiveView('feeds');
+    (type: "feed" | "tag", item: Feed | Tag) => {
+      setActiveView("feeds");
       resetCollapsedCategories();
       onClose();
       openEditModal(type, item);
@@ -400,10 +424,13 @@ export function MenuModal({
     [],
   );
 
-  const handleThemeChoiceChange = useCallback((nextTheme: string) => {
-    if (!isThemeOption(nextTheme)) return;
-    handleThemeChange(nextTheme);
-  }, [handleThemeChange]);
+  const handleThemeChoiceChange = useCallback(
+    (nextTheme: string) => {
+      if (!isThemeOption(nextTheme)) return;
+      handleThemeChange(nextTheme);
+    },
+    [handleThemeChange],
+  );
 
   const listLayoutOptions = useMemo(
     () =>
@@ -477,38 +504,38 @@ export function MenuModal({
       onAfterClose={handleAfterClose}
       ariaLabel="Menu"
     >
-      <div className={styles.modalMenu}>
-        <div className={styles.modalMenu_Nav}>
-          <div className={styles.modalMenu_Nav_Buttons}>
+      <div className="flex w-full flex-col gap-12">
+        <div className="flex items-center justify-between gap-4 pr-4 pl-gutter-modal">
+          <div className="flex gap-4">
             <Button
               variant="nav"
               type="button"
-              active={activeView === 'feeds'}
-              onClick={() => setActiveView('feeds')}
+              active={activeView === "feeds"}
+              onClick={() => setActiveView("feeds")}
             >
               <span>Organise</span>
             </Button>
             <Button
               variant="nav"
               type="button"
-              active={activeView === 'theme'}
-              onClick={() => setActiveView('theme')}
+              active={activeView === "theme"}
+              onClick={() => setActiveView("theme")}
             >
               <span>Theme</span>
             </Button>
             <Button
               variant="nav"
               type="button"
-              active={activeView === 'settings'}
-              onClick={() => setActiveView('settings')}
+              active={activeView === "settings"}
+              onClick={() => setActiveView("settings")}
             >
               <span>Settings</span>
             </Button>
             <Button
               variant="nav"
               type="button"
-              active={activeView === 'other'}
-              onClick={() => setActiveView('other')}
+              active={activeView === "other"}
+              onClick={() => setActiveView("other")}
             >
               <span>Info</span>
             </Button>
@@ -516,8 +543,8 @@ export function MenuModal({
               <Button
                 variant="nav"
                 type="button"
-                active={activeView === 'dev'}
-                onClick={() => setActiveView('dev')}
+                active={activeView === "dev"}
+                onClick={() => setActiveView("dev")}
               >
                 <span>Dev</span>
               </Button>
@@ -525,28 +552,28 @@ export function MenuModal({
           </div>
           <LabelWithCount count={timeParts.period}>
             <span>{timeParts.hours}</span>
-            <span className={styles.timeColon}>:</span>
+            <span className="w-[0.45em] animate-blink text-center">:</span>
             <span>{timeParts.minutes}</span>
           </LabelWithCount>
         </div>
 
         {/* FEEDS VIEW (organise) */}
-        {activeView === 'feeds' && (
-          <div className={styles.viewFeeds}>
+        {activeView === "feeds" && (
+          <div className={menuClasses.view}>
             {/* FEEDS LIST */}
             <div
-              className={styles.categoriesFeedsList}
+              className="flex flex-col [&>:is(div,button):first-child]:mb-6"
               ref={categoriesListRef}
               style={
                 feedsMaxHeight > 0
                   ? ({
-                      '--feeds-max-height': `${feedsMaxHeight}px`,
+                      "--feeds-max-height": `${feedsMaxHeight}px`,
                     } as CSSProperties)
                   : undefined
               }
             >
               <div
-                className={styles.feedList_Header}
+                className="flex w-full cursor-pointer items-center justify-between text-left text-fg"
                 onClick={handleOpenAddModal}
               >
                 <LabelWithCount as="span" count={nonProtectedFeeds.length}>
@@ -557,13 +584,13 @@ export function MenuModal({
                 </IconWrapper>
               </div>
               {starredEntries.length > 0 && (
-                <div className={styles.categoryGroup}>
+                <div className={menuClasses.categoryGroup}>
                   <Button
                     type="button"
                     variant="nav"
-                    onClick={() => toggleCategoryCollapse('starred')}
+                    onClick={() => toggleCategoryCollapse("starred")}
                     disabled={isLoading}
-                    active={!collapsedCategories.has('starred')}
+                    active={!collapsedCategories.has("starred")}
                     count={starredEntries.length}
                   >
                     <IconWrapper>
@@ -572,12 +599,13 @@ export function MenuModal({
                     <span>Starred</span>
                   </Button>
                   <div
-                    className={styles.feedsUnderCategory}
-                    data-open={!collapsedCategories.has('starred')}
+                    className={menuClasses.feedsPanel}
+                    data-feeds-panel
+                    data-open={!collapsedCategories.has("starred")}
                   >
                     {starredEntries.map((entry) => (
-                      <div key={entry.id} className={styles.feedListItem}>
-                        <span className={styles.feedListItem_Title}>
+                      <div key={entry.id} className={menuClasses.feedItem}>
+                        <span className={menuClasses.feedTitle}>
                           {entry.title}
                         </span>
                         <Button
@@ -615,8 +643,8 @@ export function MenuModal({
                 const isCollapsed = collapsedCategories.has(cat.id);
 
                 return (
-                  <div key={cat.id} className={styles.categoryGroup}>
-                    <div className={styles.categoryHeader}>
+                  <div key={cat.id} className={menuClasses.categoryGroup}>
+                    <div className="flex items-center justify-between">
                       <Button
                         type="button"
                         variant="nav"
@@ -634,7 +662,7 @@ export function MenuModal({
                       <Button
                         variant="icon"
                         type="button"
-                        onClick={() => handleOpenEditModal('tag', cat)}
+                        onClick={() => handleOpenEditModal("tag", cat)}
                         disabled={isLoading}
                         aria-label={`Edit tag ${cat.title}`}
                       >
@@ -646,18 +674,19 @@ export function MenuModal({
 
                     {categoryFeeds.length > 0 ? (
                       <div
-                        className={styles.feedsUnderCategory}
+                        className={menuClasses.feedsPanel}
+                        data-feeds-panel
                         data-open={!isCollapsed}
                       >
                         {categoryFeeds.map((feed) => (
-                          <div key={feed.id} className={styles.feedListItem}>
-                            <span className={styles.feedListItem_Title}>
+                          <div key={feed.id} className={menuClasses.feedItem}>
+                            <span className={menuClasses.feedTitle}>
                               {feed.title}
                             </span>
                             <Button
                               variant="icon"
                               type="button"
-                              onClick={() => handleOpenEditModal('feed', feed)}
+                              onClick={() => handleOpenEditModal("feed", feed)}
                               disabled={isLoading}
                               aria-label={`Edit feed ${feed.title}`}
                             >
@@ -669,21 +698,21 @@ export function MenuModal({
                         ))}
                       </div>
                     ) : (
-                      <div className={styles.feedListItem_Empty} />
+                      <div className="h-px opacity-10" />
                     )}
                   </div>
                 );
               })}
 
               {uncategorizedNonProtectedFeeds.length > 0 && (
-                <div className={styles.categoryGroup}>
+                <div className={menuClasses.categoryGroup}>
                   <Button
                     type="button"
                     variant="nav"
-                    onClick={() => toggleCategoryCollapse('uncategorized')}
+                    onClick={() => toggleCategoryCollapse("uncategorized")}
                     disabled={isLoading}
                     count={uncategorizedNonProtectedFeeds.length}
-                    active={!collapsedCategories.has('uncategorized')}
+                    active={!collapsedCategories.has("uncategorized")}
                   >
                     <IconWrapper>
                       <IconPlus />
@@ -691,18 +720,19 @@ export function MenuModal({
                     <span>Untagged</span>
                   </Button>
                   <div
-                    className={styles.feedsUnderCategory}
-                    data-open={!collapsedCategories.has('uncategorized')}
+                    className={menuClasses.feedsPanel}
+                    data-feeds-panel
+                    data-open={!collapsedCategories.has("uncategorized")}
                   >
                     {uncategorizedNonProtectedFeeds.map((feed) => (
-                      <div key={feed.id} className={styles.feedListItem}>
-                        <span className={styles.feedListItem_Title}>
+                      <div key={feed.id} className={menuClasses.feedItem}>
+                        <span className={menuClasses.feedTitle}>
                           {feed.title}
                         </span>
                         <Button
                           variant="icon"
                           type="button"
-                          onClick={() => handleOpenEditModal('feed', feed)}
+                          onClick={() => handleOpenEditModal("feed", feed)}
                           disabled={isLoading}
                           aria-label={`Edit feed ${feed.title}`}
                         >
@@ -719,10 +749,10 @@ export function MenuModal({
           </div>
         )}
 
-        {activeView === 'theme' && (
-          <div className={styles.viewLook}>
-            <div className={styles.viewLook_themeSelectRow}>
-              <div className={styles.viewLook_themeSelectField}>
+        {activeView === "theme" && (
+          <div className={cn(menuClasses.view, "gap-4")}>
+            <div className={menuClasses.lookRow}>
+              <div className={menuClasses.lookField}>
                 <LabeledSelect
                   id="theme-select"
                   value={displayTheme}
@@ -734,8 +764,8 @@ export function MenuModal({
               </div>
             </div>
 
-            <div className={styles.viewLook_typeSizeRow}>
-              <div className={styles.viewLook_typeSizeField}>
+            <div className={menuClasses.lookRow}>
+              <div className={menuClasses.lookField}>
                 <LabeledSelect
                   id="list-layout-select"
                   value={listLayout}
@@ -747,8 +777,8 @@ export function MenuModal({
               </div>
             </div>
 
-            <div className={styles.viewLook_typeSizeRow}>
-              <div className={styles.viewLook_typeSizeField}>
+            <div className={menuClasses.lookRow}>
+              <div className={menuClasses.lookField}>
                 <LabeledSelect
                   id="type-size-select"
                   value={typeSize}
@@ -761,8 +791,8 @@ export function MenuModal({
               </div>
             </div>
 
-            <div className={styles.viewLook_fontFamilyRow}>
-              <div className={styles.viewLook_fontFamilyField}>
+            <div className={menuClasses.lookRow}>
+              <div className={menuClasses.lookField}>
                 <LabeledSelect
                   id="font-family-select"
                   value={fontFamily}
@@ -774,8 +804,8 @@ export function MenuModal({
               </div>
             </div>
 
-            <div className={styles.viewLook_komorebiMainRow}>
-              <div className={styles.viewLook_komorebiMainField}>
+            <div className={menuClasses.lookRow}>
+              <div className={menuClasses.lookField}>
                 <LabeledSelect
                   id="komorebi-main-select"
                   value={komorebiMain}
@@ -789,27 +819,28 @@ export function MenuModal({
           </div>
         )}
 
-        {activeView === 'settings' && (
-          <div className={styles.viewLook}>
-            <div className={styles.viewLook_profileRow}>
-              <div className={styles.viewLook_profileField}>
+        {activeView === "settings" && (
+          <div className={cn(menuClasses.view, "gap-4")}>
+            <div className={menuClasses.lookRow}>
+              <div className="flex min-h-5 flex-auto items-center justify-between gap-2 overflow-visible text-body/[1.25]">
                 <span>Profile</span>
                 <AccountMenu />
               </div>
             </div>
 
             <div
-              className={styles.viewLook_opml}
+              className="flex flex-col gap-4"
               aria-busy={opmlImportLoading || opmlExportLoading}
             >
               <LabelWithCount count="OPML">
                 <span>Subscriptions</span>
               </LabelWithCount>
               <p id="opml-help">
-                Import an OPML export from another reader to copy its subscriptions.
-                Saved articles and reading history stay in the original reader.
+                Import an OPML export from another reader to copy its
+                subscriptions. Saved articles and reading history stay in the
+                original reader.
               </p>
-              <div className={styles.viewLook_opmlActions}>
+              <div className="flex items-center gap-4">
                 <Button
                   type="button"
                   variant="nav"
@@ -817,15 +848,15 @@ export function MenuModal({
                   disabled={isLoading || opmlExportLoading || opmlImportLoading}
                 >
                   <span>
-                    {opmlExportLoading ? 'Exporting...' : 'Export OPML'}
+                    {opmlExportLoading ? "Exporting..." : "Export OPML"}
                   </span>
                 </Button>
               </div>
 
-              <div className={styles.viewLook_opmlImport}>
+              <div className="flex flex-wrap items-center gap-4">
                 <input
                   ref={opmlFileInputRef}
-                  className={styles.viewLook_opmlFileInput}
+                  className="text-body text-fg"
                   type="file"
                   aria-label="Choose OPML subscriptions file"
                   aria-describedby="opml-help"
@@ -845,7 +876,7 @@ export function MenuModal({
                   }
                 >
                   <span>
-                    {opmlImportLoading ? 'Importing...' : 'Import OPML'}
+                    {opmlImportLoading ? "Importing..." : "Import OPML"}
                   </span>
                 </Button>
               </div>
@@ -853,22 +884,40 @@ export function MenuModal({
           </div>
         )}
 
-        {activeView === 'other' && (
-          <div className={styles.viewOther}>
-            <div className={styles.viewOther_Links}>
-              <Link href="/about" className={styles.viewOther_Links_Item}>
+        {activeView === "other" && (
+          <div className={menuClasses.view}>
+            <div className="flex flex-col gap-6">
+              <Link
+                href="/about"
+                className={cn(
+                  menuClasses.link,
+                  "flex items-center justify-between",
+                )}
+              >
                 <span>About</span>
                 <IconWrapper>
                   <IconArrowShortRight />
                 </IconWrapper>
               </Link>
-              <Link href="/updates" className={styles.viewOther_Links_Item}>
+              <Link
+                href="/updates"
+                className={cn(
+                  menuClasses.link,
+                  "flex items-center justify-between",
+                )}
+              >
                 <span>Updates</span>
                 <IconWrapper>
                   <IconArrowShortRight />
                 </IconWrapper>
               </Link>
-              <Link href="/tips" className={styles.viewOther_Links_Item}>
+              <Link
+                href="/tips"
+                className={cn(
+                  menuClasses.link,
+                  "flex items-center justify-between",
+                )}
+              >
                 <span>Tips</span>
                 <IconWrapper>
                   <IconArrowShortRight />
@@ -876,7 +925,7 @@ export function MenuModal({
               </Link>
             </div>
 
-            <div className={styles.viewOther_Footer}>
+            <div className="mt-auto flex justify-between [&_a]:text-body/[1.25] [&_a]:text-fg [&_a]:no-underline">
               <a href="mailto:hello@driesbos.com?subject=Komorebi Reader">
                 Feedback
               </a>
@@ -891,14 +940,17 @@ export function MenuModal({
           </div>
         )}
 
-        {DEV_TOOLS_ENABLED && activeView === 'dev' && (
-          <div className={styles.viewOther}>
-            <div className={styles.viewOther_Links}>
+        {DEV_TOOLS_ENABLED && activeView === "dev" && (
+          <div className={menuClasses.view}>
+            <div className="flex flex-col gap-6">
               {DEV_PAGES.map((page) => (
                 <Link
                   key={page.href}
                   href={page.href}
-                  className={styles.viewOther_Links_Item}
+                  className={cn(
+                    menuClasses.link,
+                    "flex items-center justify-between",
+                  )}
                 >
                   <span>{page.label}</span>
                   <IconWrapper>

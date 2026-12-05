@@ -4,7 +4,7 @@ import Link from 'next/link';
 import type { ComponentProps } from 'react';
 import { IconArrowLeft } from '@/components/icons/IconArrowLeft';
 import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
-import styles from './BackButton.module.sass';
+import { cn } from '@/lib/cn';
 
 export type BackButtonProps = Omit<
   ComponentProps<typeof Link>,
@@ -22,15 +22,14 @@ export function BackButton({
   ariaLabel = 'Back to home',
   ...props
 }: BackButtonProps) {
-  const combinedClassName = className
-    ? `${styles.backButton} ${className}`
-    : styles.backButton;
-
   return (
     <Link
       {...props}
       href={href}
-      className={combinedClassName}
+      className={cn(
+        'sticky top-0 z-1 inline-flex items-end gap-2 px-gutter text-body/[1.25] text-fg',
+        className,
+      )}
       aria-label={ariaLabel}
     >
       <IconWrapper variant="wide">

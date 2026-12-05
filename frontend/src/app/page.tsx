@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import styles from './page.module.sass';
 import { AddModal } from '@/components/AddModal/AddModal';
 import { EditModal } from '@/components/EditModal/EditModal';
 import { EntryList } from '@/components/EntryList/EntryList';
@@ -24,6 +23,7 @@ import type {
 import { useReaderData } from '@/hooks/useReaderData';
 import { useReaderGestures } from '@/hooks/useReaderGestures';
 import { fetchReaderPreferences, fetchStarredEntries } from '@/lib/readerApi';
+import { cn } from '@/lib/cn';
 import { DEFAULT_ENTRIES_PAGE_SIZE } from '@/lib/entriesQuery';
 import { NOTIFICATION_COPY } from '@/lib/notificationCopy';
 import {
@@ -1277,11 +1277,15 @@ export default function Home() {
       <>
         {/* Show provisioning error with retry button */}
         {provisionError && !isProvisioned ? (
-          <div className={styles.app}>
+          <div className="relative flex min-h-screen w-screen flex-col gap-section pt-page-top will-change-transform [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div style={{ padding: '2rem', textAlign: 'center' }}>
-              <div className={styles.error}>{provisionError}</div>
+              <div className="border-b border-fg-muted bg-surface px-3 py-[10px] text-[13px] whitespace-pre-wrap text-fg wrap-anywhere">{provisionError}</div>
               <button
-                className={styles.button}
+                className={cn(
+                  'cursor-pointer appearance-none rounded-sm border border-fg bg-fg px-4 py-2 text-[14px] text-app',
+                  'transition-all duration-200 ease-[ease] hover:not-disabled:opacity-(--opacity-hover)',
+                  'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
+                )}
                 onClick={() => void bootstrap()}
                 style={{ marginTop: '1rem' }}
               >
@@ -1290,14 +1294,14 @@ export default function Home() {
             </div>
           </div>
         ) : !isProvisioned ? (
-          <div className={styles.app}>
+          <div className="relative flex min-h-screen w-screen flex-col gap-section pt-page-top will-change-transform [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div style={{ padding: '2rem', textAlign: 'center' }}>
               Setting up your account...
             </div>
           </div>
         ) : (
           <div
-            className={styles.app}
+            className="relative flex min-h-screen w-screen flex-col gap-section pt-page-top will-change-transform [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             ref={appRef}
             style={{
               transform: `translateY(${pullOffset}px)`,
@@ -1306,19 +1310,26 @@ export default function Home() {
             }}
           >
             <div
-              className={styles.pullIndicator}
+              className={cn(
+                'group/pull pointer-events-none absolute inset-x-0 top-[env(safe-area-inset-top)] z-(--z-feed)',
+                'flex h-0 items-end justify-center overflow-hidden transition-[height] duration-200 ease-[ease]',
+              )}
               data-state={pullState}
               style={{ height: indicatorHeight }}
               aria-live="polite"
             >
               {indicatorLabel ? (
-                <span className={styles.pullIndicatorText}>
+                <span className={cn(
+                    'pt-1 pb-[6px] text-small/[1.45] tracking-[0.24em] text-fg-muted uppercase opacity-80',
+                    'group-data-[state=fetching]/pull:animate-pull-pulse group-data-[state=fetching]/pull:opacity-100',
+                    'group-data-[state=done]/pull:text-fg group-data-[state=done]/pull:opacity-100',
+                  )}>
                   {indicatorLabel}
                 </span>
               ) : null}
             </div>
             {isRefreshingFeeds && (
-              <div className={styles.refreshBanner} aria-live="polite">
+              <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+32px)] flex animate-pull-pulse justify-center text-small tracking-[0.18em] text-fg-muted uppercase" aria-live="polite">
                 Refreshing feeds...
               </div>
             )}
@@ -1403,19 +1414,19 @@ export default function Home() {
               onToggleTag={handleToggleTag}
             />
 
-            {error ? <div className={styles.error}>{error}</div> : null}
+            {error ? <div className="border-b border-fg-muted bg-surface px-3 py-[10px] text-[13px] whitespace-pre-wrap text-fg wrap-anywhere">{error}</div> : null}
 
             {feedFilterId !== null && !searchMode && !isStarredView ? (
-              <div className={styles.stackFilter}>
-                <span className={styles.stackFilter_Title}>
+              <div className="flex items-center gap-2 px-indent">
+                <span className="text-small text-fg">
                   {feedsById.get(feedFilterId)?.title ?? 'Source'}
                 </span>
-                <span className={styles.stackFilter_Count}>
+                <span className="text-small text-fg-muted">
                   {total} {isUnreadMode ? 'unread' : 'posts'}
                 </span>
                 <button
                   type="button"
-                  className={styles.stackFilter_Close}
+                  className="-my-3 flex size-11 cursor-pointer items-center justify-center border-0 bg-none p-0 text-fg [&_svg]:size-3"
                   onClick={closeStack}
                   aria-label="Back to all stacks"
                 >

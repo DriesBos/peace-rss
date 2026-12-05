@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/Button/Button';
 import { authClient } from '@/lib/authClient';
-import styles from './AccountMenu.module.sass';
 
 /** Replaces Clerk's UserButton: shows who is signed in, with a sign-out action. */
 export function AccountMenu() {
@@ -27,9 +26,9 @@ export function AccountMenu() {
   }
 
   return (
-    <div className={styles.accountMenu}>
+    <div className="flex min-w-0 items-center gap-4">
       {session?.user.email && (
-        <span className={styles.email}>{session.user.email}</span>
+        <span className="truncate text-fg-muted">{session.user.email}</span>
       )}
       <Button
         variant="primary"

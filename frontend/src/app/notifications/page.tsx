@@ -1,7 +1,7 @@
 'use client';
 
 import { toast } from 'sonner';
-import styles from './page.module.sass';
+import { textPage } from '@/lib/textPage';
 import { Button } from '@/components/Button/Button';
 import { NOTIFICATION_COPY } from '@/lib/notificationCopy';
 import { EscapeToHome } from '@/components/EscapeToHome/EscapeToHome';
@@ -48,7 +48,7 @@ const TOAST_BUTTONS: ToastButton[] = [
         action: (
           <button
             type="button"
-            className={styles.toastAction}
+            className="cursor-pointer border-none bg-transparent text-inherit"
             onClick={() => toast(NOTIFICATION_COPY.demo.actionUndoResult)}
           >
             {NOTIFICATION_COPY.demo.actionUndoLabel}
@@ -64,7 +64,7 @@ const TOAST_BUTTONS: ToastButton[] = [
         cancel: (
           <button
             type="button"
-            className={styles.toastCancel}
+            className="cursor-pointer border-none bg-transparent text-inherit opacity-70"
             onClick={() => toast(NOTIFICATION_COPY.demo.cancelResult)}
           >
             {NOTIFICATION_COPY.demo.cancelLabel}
@@ -105,7 +105,7 @@ const TOAST_BUTTONS: ToastButton[] = [
     label: 'Custom',
     onClick: () =>
       toast(
-        <div className={styles.customToast}>
+        <div className="flex flex-col gap-[2px]">
           <strong>{NOTIFICATION_COPY.demo.customTitle}</strong>
           <span>{NOTIFICATION_COPY.demo.customBody}</span>
         </div>
@@ -115,23 +115,23 @@ const TOAST_BUTTONS: ToastButton[] = [
 
 export default function NotificationsPage() {
   return (
-    <div className={styles.notificationsPage}>
+    <div className={textPage.root}>
       <EscapeToHome />
-      <div className={styles.content}>
+      <div className={textPage.content}>
         <BackButton />
 
-        <div className={styles.textBlock}>
-          <h2 className={styles.sectionTitle}>Notifications</h2>
-          <p className={styles.lead}>
+        <div className={textPage.textBlock}>
+          <h2 className={textPage.sectionTitle}>Notifications</h2>
+          <p className={textPage.lead}>
             Trigger each toast style to preview how notifications feel in the app.
           </p>
-          <div className={styles.buttonsGrid}>
+          <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-6">
             {TOAST_BUTTONS.map((button) => (
               <Button
                 key={button.id}
                 type="button"
                 variant="primary"
-                className={styles.toastButton}
+                className="justify-center"
                 onClick={button.onClick}
               >
                 {button.label}

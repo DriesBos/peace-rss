@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import styles from "./KomorebiSafari.module.sass";
+import styles from "./KomorebiSafari.module.css";
 
 type KomorebiSafariProps = {
   opacity?: number;

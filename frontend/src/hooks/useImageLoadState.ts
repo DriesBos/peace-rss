@@ -6,7 +6,7 @@ type ImageLoadState = 'loading' | 'loaded' | 'error';
 
 /**
  * Tracks an <img>'s load state for the data-loading surface
- * (styles/loading.sass). Pass `attachImage` as the img ref, plus `onLoad` and `onError`, and put
+ * (styles/app.css). Pass `attachImage` as the img ref, plus `onLoad` and `onError`, and put
  * `dataLoading` on its wrapper.
  */
 export function useImageLoadState(src?: string) {

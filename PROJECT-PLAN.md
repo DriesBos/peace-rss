@@ -9,7 +9,7 @@
 ## Stack
 
 - Frontend: Next.js (App Router, TS)
-- Styling: CSS Modules + Sass (minimal)
+- Styling: Tailwind CSS v4 (tokens in `frontend/src/styles/app.css`)
 - Auth: Clerk (open signup)
 - RSS backend: Miniflux v2
 - Infra: Docker Compose, single AWS Lightsail VM
@@ -93,7 +93,7 @@
   - Unread / starred / history
   - Entry detail view
   - Mark read / star
-- Styling: CSS Modules + Sass, minimal CSS
+- Styling: Tailwind CSS v4 utilities, minimal custom CSS
 - Miniflux still private / internal
 
 ## Phase 3 — Open Signup (Friends & Family)

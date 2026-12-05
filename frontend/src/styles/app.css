@@ -1,0 +1,327 @@
+/*
+ * App stylesheet: Tailwind v4 plus the design tokens.
+ * Token names and values: see the design token audit (Dec 2026).
+ *
+ * Themes swap tokens through attributes, not Tailwind variants:
+ *   html[data-theme]          light | dark | night   colors
+ *   body[data-font-family]    sans-serif | serif     families, display weight
+ *   body[data-type-size]      default | larger       type and icon sizes
+ *   body[data-spacing-wide]   true | false           gutters (portrait only)
+ */
+
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import './reset.css' layer(base);
+@import './entry-content.css' layer(components);
+
+@theme static {
+  /* Only our tokens: drop Tailwind's default palette, sizes, fonts, radii and breakpoints. */
+  --color-*: initial;
+  --text-*: initial;
+  --font-*: initial;
+  --radius-*: initial;
+  --breakpoint-*: initial;
+  --animate-*: initial;
+
+  /* Color (light values; dark and night below) */
+  --color-app: hsl(0 0% 100%);
+  --color-surface: hsl(0 0% 96%);
+  --color-fg: hsl(0 0% 15%);
+  --color-fg-muted: color-mix(in srgb, var(--color-fg) 50%, transparent);
+  --color-fg-faint: color-mix(in srgb, var(--color-fg) 30%, transparent);
+  --color-line: color-mix(in srgb, var(--color-fg) 10%, transparent);
+  --color-scrim: rgb(0 0 0 / 0.4);
+
+  /* Type */
+  --font-sans: var(--font-untitled-sans), Helvetica, sans-serif;
+  --font-display: var(--font-untitled-sans), Helvetica, sans-serif;
+  --font-logo: var(--font-soul-sister), sans-serif;
+
+  --text-title: 20px;
+  --text-title--line-height: 1.45;
+  --text-body: 16px;
+  --text-body--line-height: 1.54;
+  --text-body--letter-spacing: 0.02em;
+  --text-small: 14px;
+  --text-small--line-height: 1.25;
+  --text-micro: 10px;
+  --text-micro--line-height: 1;
+  --text-label: 14px;
+  --text-label--line-height: 1.25;
+  --text-label--letter-spacing: 0.2em;
+
+  /* Spacing: 4px base (p-1 = 4px, p-2 = 8px, p-4 = 16px ...) plus layout gutters */
+  --spacing: 4px;
+  --spacing-gutter: 8px;
+  --spacing-gutter-story: 16px;
+  --spacing-gutter-modal: 16px;
+  --spacing-indent: 8px;
+  --spacing-indent-story: 16px;
+  --spacing-modal-y: 48px;
+  --spacing-section: 64px;
+  --spacing-page-top: 128px;
+  --spacing-page-bottom: 64px;
+
+  --radius-sm: 4px;
+  --radius-image: 0;
+
+  --breakpoint-tablet: 745px;
+
+  /* Pull to refresh label */
+  --animate-pull-pulse: pull-pulse 1s ease-in-out infinite;
+  @keyframes pull-pulse {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  /* Menu clock: the colon blinks once a second and a half. */
+  --animate-blink: blink 1.5s steps(1, end) infinite;
+  @keyframes blink {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* Loader: the underline draws in from the left, then leaves to the right. */
+  --animate-sweep: sweep 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  @keyframes sweep {
+    0% {
+      transform: scaleX(0);
+      transform-origin: left center;
+    }
+    45% {
+      transform: scaleX(1);
+      transform-origin: left center;
+    }
+    55% {
+      transform: scaleX(1);
+      transform-origin: right center;
+    }
+    100% {
+      transform: scaleX(0);
+      transform-origin: right center;
+    }
+  }
+}
+
+/*
+ * Button label: the first span a button holds, skipping its count badge.
+ * Use as btn-label:pb-[2px], btn-label:after:underline-bar ...
+ */
+@custom-variant btn-label (& > span:not([data-count]):first-of-type);
+
+/* A 1px bar under its box. Set the color with bg-*: after:underline-bar after:bg-fg */
+@utility underline-bar {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 1px;
+}
+
+/* Tokens with no Tailwind namespace: use as z-(--z-modal), duration-(--duration-fast) ... */
+:root {
+  --display-weight: 400;
+  --body-weight: 400;
+  --opacity-disabled: 0.33;
+  --opacity-hover: 0.7;
+  --duration-fast: 165ms;
+  --duration-base: 250ms;
+  --duration-slow: 330ms;
+  --z-komorebi: 0;
+  --z-feed: 100;
+  --z-panel: 500;
+  --z-modal: 600;
+  --size-icon: 16px;
+  --size-icon-sm: 12px;
+  --size-icon-lg: 32px;
+}
+
+@layer base {
+  /* Themes */
+  [data-theme='dark'] {
+    --color-app: hsl(0 0% 0%);
+    --color-surface: hsl(0 0% 4%);
+    --color-fg: hsl(0 0% 85%);
+  }
+  [data-theme='night'] {
+    --color-app: hsl(0 0% 0%);
+    --color-surface: hsl(0 100% 46% / 0.1);
+    --color-fg: hsl(0 100% 46%);
+  }
+
+  @media (width >= 745px) {
+    :root {
+      --spacing-gutter: 16px;
+      --spacing-gutter-story: 32px;
+      --spacing-indent: 16px;
+      --spacing-indent-story: 32px;
+    }
+  }
+
+  /* Font families: next/font puts its --font-* variables on body, so resolve them there. */
+  body {
+    --font-sans: var(--font-untitled-sans), Helvetica, sans-serif;
+    --font-display: var(--font-untitled-sans), Helvetica, sans-serif;
+    --font-logo: var(--font-soul-sister), sans-serif;
+  }
+
+  /* Reader preferences */
+  body[data-font-family='serif'] {
+    --font-sans: var(--font-imperial), Georgia, 'Times New Roman', Times, serif;
+    --font-display: var(--font-cheltenham), Georgia, 'Times New Roman', Times, serif;
+    --display-weight: 700;
+  }
+  body[data-type-size='larger'] {
+    --text-title: 22px;
+    --text-body: 18px;
+    --text-small: 16px;
+    --text-label: 16px;
+    --text-micro: 11px;
+    --size-icon: 18px;
+    --size-icon-sm: 14px;
+    --size-icon-lg: 36px;
+  }
+  @media (orientation: portrait) {
+    body[data-spacing-wide='true'] {
+      --spacing-gutter: 2px;
+      --spacing-gutter-story: 8px;
+      --spacing-gutter-modal: 2px;
+    }
+  }
+
+  /* App structure */
+  html,
+  body {
+    position: relative;
+    height: 100%;
+    overscroll-behavior: none;
+  }
+
+  body {
+    color: var(--color-fg);
+    background: var(--color-app);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition:
+      color var(--duration-slow) ease,
+      background var(--duration-slow) ease;
+    /* Default to a non-selectable app surface and opt specific content back in. */
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable='true'],
+  button {
+    user-select: text;
+  }
+
+  main {
+    position: relative;
+    isolation: isolate;
+    min-height: 100lvh;
+    padding-top: env(safe-area-inset-top);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+  }
+
+  /* Typography */
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  i {
+    font-style: italic;
+  }
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-size: var(--text-title);
+    font-weight: var(--display-weight);
+  }
+  p,
+  span {
+    font-size: var(--text-body);
+    font-weight: var(--body-weight);
+  }
+
+  input {
+    position: relative;
+  }
+
+  /*
+   * Loading surfaces. Put data-loading on any image box, container or section:
+   *   data-loading="true"   pulses (text color, 0.05 to 0.12)
+   *   data-loading="false"  loaded: the surface fades out, a child img fades in
+   *   data-loading="error"  failed: a still block at 0.05
+   * The surface sits behind the element's children, so content covers it.
+   */
+  [data-loading] {
+    position: relative;
+    isolation: isolate;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      background: var(--color-fg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--duration-slow) ease;
+    }
+    > img {
+      transition: opacity var(--duration-slow) ease;
+    }
+  }
+  [data-loading='true'] {
+    &::before {
+      opacity: 0.05;
+      animation: loading-pulse 0.8s ease-in-out infinite alternate;
+    }
+    > img {
+      opacity: 0;
+    }
+  }
+  [data-loading='error'] {
+    &::before {
+      opacity: 0.05;
+    }
+    > img {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-loading='true']::before {
+      animation: none;
+      opacity: 0.08;
+    }
+  }
+}
+
+@keyframes loading-pulse {
+  from {
+    opacity: 0.05;
+  }
+  to {
+    opacity: 0.12;
+  }
+}

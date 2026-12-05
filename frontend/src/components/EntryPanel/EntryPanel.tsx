@@ -1,29 +1,28 @@
-'use client';
+"use client";
 
-import { createElement, useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, ImgHTMLAttributes, ReactNode } from 'react';
-import { Loader } from '@/components/Loader/Loader';
-import { useImageLoadState } from '@/hooks/useImageLoadState';
-import styles from './EntryPanel.module.sass';
-import { SlidePanel } from '@/components/SlidePanel/SlidePanel';
-import { FormattedDate } from '@/components/FormattedDate';
-import { Button } from '@/components/Button/Button';
-import buttonStyles from '@/components/Button/Button.module.sass';
-import { IconArrowShortLeft } from '@/components/icons/IconArrowShortLeft';
-import { IconArrowShortRight } from '@/components/icons/IconArrowShortRight';
-import { ScrollToTop } from '@/components/ScrollToTop/ScrollToTop';
-import type { Entry, Feed, Tag } from '@/app/_lib/types';
-import { TagPicker } from '@/components/TagPicker/TagPicker';
-import { extractYouTubeVideoId, getYouTubeEmbedUrl } from '@/lib/youtube';
-import { IconWrapper } from '../icons/IconWrapper/IconWrapper';
-import { IconStar } from '../icons/IconStar';
-import { IconExit } from '../icons/IconExit';
+import { createElement, useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties, ImgHTMLAttributes, ReactNode } from "react";
+import { Loader } from "@/components/Loader/Loader";
+import { useImageLoadState } from "@/hooks/useImageLoadState";
+import { SlidePanel } from "@/components/SlidePanel/SlidePanel";
+import { FormattedDate } from "@/components/FormattedDate";
+import { Button, buttonVariants } from "@/components/Button/Button";
+import { cn } from "@/lib/cn";
+import { IconArrowShortLeft } from "@/components/icons/IconArrowShortLeft";
+import { IconArrowShortRight } from "@/components/icons/IconArrowShortRight";
+import { ScrollToTop } from "@/components/ScrollToTop/ScrollToTop";
+import type { Entry, Feed, Tag } from "@/app/_lib/types";
+import { TagPicker } from "@/components/TagPicker/TagPicker";
+import { extractYouTubeVideoId, getYouTubeEmbedUrl } from "@/lib/youtube";
+import { IconWrapper } from "../icons/IconWrapper/IconWrapper";
+import { IconStar } from "../icons/IconStar";
+import { IconExit } from "../icons/IconExit";
 import {
   extractImageSrcSetFromElement,
   extractImageUrlFromElement,
   extractThumbnailFromHtml,
   resolveAbsoluteUrl,
-} from '@/lib/entryThumbnail';
+} from "@/lib/entryThumbnail";
 
 type LazyEntryContent = {
   nodes: ReactNode[];
@@ -55,12 +54,12 @@ function YouTubeInline({
   const embedUrl = getYouTubeEmbedUrl(videoId);
 
   return (
-    <div className={styles.youtube}>
-      <div className={styles.youtube_Player}>
+    <div className="entry-youtube">
+      <div className="entry-youtube-player">
         <iframe
-          className={styles.youtube_Iframe}
+          className="entry-youtube-iframe"
           src={embedUrl}
-          title={title || 'YouTube video'}
+          title={title || "YouTube video"}
           loading="lazy"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           referrerPolicy="strict-origin-when-cross-origin"
@@ -69,7 +68,7 @@ function YouTubeInline({
       </div>
       {href ? (
         <a
-          className={styles.youtube_Link}
+          className="entry-youtube-link"
           href={href}
           target="_blank"
           rel="noreferrer"
@@ -97,27 +96,27 @@ function resolveSrcSet(value: string, baseUrl?: string): string {
   if (!baseUrl) return value;
 
   return value
-    .split(',')
+    .split(",")
     .map((part) => part.trim())
     .filter(Boolean)
     .map((part) => {
       const [url, ...rest] = part.split(/\s+/);
       const resolvedUrl = resolveUrl(url, baseUrl);
-      return [resolvedUrl, ...rest].join(' ');
+      return [resolvedUrl, ...rest].join(" ");
     })
-    .join(', ');
+    .join(", ");
 }
 
 function useLazyEntryContent(html?: string, baseUrl?: string) {
   return useMemo<LazyEntryContent | null>(() => {
     const canUseDom =
-      typeof window !== 'undefined' && typeof window.DOMParser !== 'undefined';
+      typeof window !== "undefined" && typeof window.DOMParser !== "undefined";
 
     if (!html || !canUseDom) return null;
 
     try {
       const parser = new window.DOMParser();
-      const doc = parser.parseFromString(html, 'text/html');
+      const doc = parser.parseFromString(html, "text/html");
       const leadImage = extractLeadImage(doc, baseUrl);
       leadImage?.cleanup?.();
       return {
@@ -155,11 +154,11 @@ function extractLeadImage(
     let img: HTMLImageElement | null = null;
     let elementToRemove: Element | null = null;
 
-    if (tagName === 'img') {
+    if (tagName === "img") {
       img = block as HTMLImageElement;
       elementToRemove = block;
     } else {
-      img = block.querySelector('img') as HTMLImageElement | null;
+      img = block.querySelector("img") as HTMLImageElement | null;
       if (img) {
         const hasNonWhitespaceText = Boolean(block.textContent?.trim());
         const childElements = Array.from(block.children);
@@ -178,8 +177,8 @@ function extractLeadImage(
       const src = extractImageUrlFromElement(img);
       if (!src) continue;
 
-      const widthAttr = img.getAttribute('width');
-      const heightAttr = img.getAttribute('height');
+      const widthAttr = img.getAttribute("width");
+      const heightAttr = img.getAttribute("height");
       const parsedWidth = widthAttr ? Number.parseInt(widthAttr, 10) : NaN;
       const parsedHeight = heightAttr ? Number.parseInt(heightAttr, 10) : NaN;
 
@@ -218,20 +217,20 @@ function convertDocToReactNodes(doc: Document, baseUrl?: string): ReactNode[] {
 }
 
 const VOID_ELEMENTS = new Set([
-  'area',
-  'base',
-  'br',
-  'col',
-  'embed',
-  'hr',
-  'img',
-  'input',
-  'link',
-  'meta',
-  'param',
-  'source',
-  'track',
-  'wbr',
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr",
 ]);
 
 type ElementProps = Record<string, unknown> & {
@@ -255,11 +254,11 @@ function transformNodeToReact(
   const element = node as HTMLElement;
   const tagName = element.tagName.toLowerCase();
 
-  if (tagName === 'script' || tagName === 'style') {
+  if (tagName === "script" || tagName === "style") {
     return null;
   }
 
-  if (tagName === 'p' || tagName === 'div') {
+  if (tagName === "p" || tagName === "div") {
     const hasNonWhitespaceText = Array.from(element.childNodes).some(
       (child) =>
         child.nodeType === Node.TEXT_NODE && Boolean(child.textContent?.trim()),
@@ -267,9 +266,9 @@ function transformNodeToReact(
     const childElements = Array.from(element.children);
     if (!hasNonWhitespaceText && childElements.length === 1) {
       const onlyChild = childElements[0] as HTMLElement;
-      if (onlyChild.tagName.toLowerCase() === 'a') {
-        const rawHref = onlyChild.getAttribute('href') ?? '';
-        const resolvedHref = rawHref ? resolveUrl(rawHref, baseUrl) : '';
+      if (onlyChild.tagName.toLowerCase() === "a") {
+        const rawHref = onlyChild.getAttribute("href") ?? "";
+        const resolvedHref = rawHref ? resolveUrl(rawHref, baseUrl) : "";
         const videoId = rawHref ? extractYouTubeVideoId(resolvedHref) : null;
         if (videoId) {
           return (
@@ -285,14 +284,14 @@ function transformNodeToReact(
     }
   }
 
-  if (tagName === 'iframe') {
-    const src = element.getAttribute('src') ?? '';
+  if (tagName === "iframe") {
+    const src = element.getAttribute("src") ?? "";
     const videoId = extractYouTubeVideoId(src);
     if (!videoId) return null;
     return <YouTubeInline key={key} videoId={videoId} />;
   }
 
-  if (tagName === 'img') {
+  if (tagName === "img") {
     return createLazyImageElement(element as HTMLImageElement, key, baseUrl);
   }
 
@@ -324,11 +323,11 @@ function buildElementProps(
       return;
     }
 
-    if (lowerName.startsWith('on')) {
+    if (lowerName.startsWith("on")) {
       return;
     }
 
-    if (lowerName === 'style') {
+    if (lowerName === "style") {
       const styleObj = styleStringToObject(attr.value);
       if (styleObj) {
         props.style = { ...(props.style ?? {}), ...styleObj };
@@ -337,8 +336,8 @@ function buildElementProps(
     }
 
     if (
-      lowerName === 'data-srcset' &&
-      element.tagName.toLowerCase() === 'source' &&
+      lowerName === "data-srcset" &&
+      element.tagName.toLowerCase() === "source" &&
       !props.srcSet
     ) {
       props.srcSet = attr.value;
@@ -347,7 +346,7 @@ function buildElementProps(
 
     const mappedName = mapAttributeName(attr.name);
 
-    if (mappedName === 'href') {
+    if (mappedName === "href") {
       const rawHref = attr.value.trim();
       if (/^javascript:/i.test(rawHref)) {
         return;
@@ -358,7 +357,7 @@ function buildElementProps(
       return;
     }
 
-    if (mappedName === 'className') {
+    if (mappedName === "className") {
       props.className = props.className
         ? `${props.className} ${attr.value}`
         : attr.value;
@@ -384,13 +383,13 @@ function createLazyImageElement(
 
   const baseProps = buildElementProps(element, {
     omit: [
-      'src',
-      'srcset',
-      'sizes',
-      'data-src',
-      'data-srcset',
-      'data-lazy-src',
-      'data-original',
+      "src",
+      "srcset",
+      "sizes",
+      "data-src",
+      "data-srcset",
+      "data-lazy-src",
+      "data-original",
     ],
   });
 
@@ -400,9 +399,9 @@ function createLazyImageElement(
     ...restProps
   } = baseProps;
 
-  const combinedClassName = [styles.lazyEntryImage, htmlClassName]
+  const combinedClassName = ["entry-image", htmlClassName]
     .filter(Boolean)
-    .join(' ')
+    .join(" ")
     .trim();
 
   const mergedStyle: CSSProperties = {
@@ -410,26 +409,23 @@ function createLazyImageElement(
   };
 
   if (!mergedStyle.transition) {
-    mergedStyle.transition = 'opacity 0.6s ease-in-out';
+    mergedStyle.transition = "opacity 0.6s ease-in-out";
   }
 
   const resolvedSrc = resolveUrl(src, baseUrl);
   const srcSet = extractImageSrcSetFromElement(element);
   const resolvedSrcSet = srcSet ? resolveSrcSet(srcSet, baseUrl) : null;
-  const sizes = element.getAttribute('sizes');
-  const alt = element.getAttribute('alt') ?? '';
-  const loadingAttr = element.getAttribute('loading');
-  const loading: 'lazy' | 'eager' =
-    loadingAttr === 'eager' ? 'eager' : 'lazy';
-  const decodingAttr = element.getAttribute('decoding');
-  const decoding: 'async' | 'auto' | 'sync' =
-    decodingAttr === 'auto' || decodingAttr === 'sync'
-      ? decodingAttr
-      : 'async';
+  const sizes = element.getAttribute("sizes");
+  const alt = element.getAttribute("alt") ?? "";
+  const loadingAttr = element.getAttribute("loading");
+  const loading: "lazy" | "eager" = loadingAttr === "eager" ? "eager" : "lazy";
+  const decodingAttr = element.getAttribute("decoding");
+  const decoding: "async" | "auto" | "sync" =
+    decodingAttr === "auto" || decodingAttr === "sync" ? decodingAttr : "async";
 
-  const inPicture = element.parentElement?.tagName.toLowerCase() === 'picture';
-  const width = Number(element.getAttribute('width')) || undefined;
-  const height = Number(element.getAttribute('height')) || undefined;
+  const inPicture = element.parentElement?.tagName.toLowerCase() === "picture";
+  const width = Number(element.getAttribute("width")) || undefined;
+  const height = Number(element.getAttribute("height")) || undefined;
 
   return (
     <ArticleImage
@@ -441,8 +437,8 @@ function createLazyImageElement(
       alt={alt}
       srcSet={resolvedSrcSet ?? undefined}
       sizes={sizes ?? undefined}
-      loading={loading as 'lazy' | 'eager'}
-      decoding={decoding as 'async' | 'auto' | 'sync'}
+      loading={loading as "lazy" | "eager"}
+      decoding={decoding as "async" | "auto" | "sync"}
       referrerPolicy="no-referrer"
       className={combinedClassName || undefined}
       style={Object.keys(mergedStyle).length ? mergedStyle : {}}
@@ -459,7 +455,7 @@ type ArticleImageProps = ImgHTMLAttributes<HTMLImageElement> & {
 // Images inside <picture> stay unwrapped so <source> keeps working.
 function ArticleImage({ framed, aspectRatio, ...imgAttrs }: ArticleImageProps) {
   const { dataLoading, attachImage, onLoad, onError } = useImageLoadState(
-    typeof imgAttrs.src === 'string' ? imgAttrs.src : undefined,
+    typeof imgAttrs.src === "string" ? imgAttrs.src : undefined,
   );
   const img = (
     // Native img is more reliable here than next/image for arbitrary article HTML.
@@ -475,7 +471,7 @@ function ArticleImage({ framed, aspectRatio, ...imgAttrs }: ArticleImageProps) {
   if (!framed) return img;
   return (
     <span
-      className={styles.entry_ImageFrame}
+      className="entry-image-frame"
       data-loading={dataLoading}
       style={aspectRatio ? { aspectRatio } : undefined}
     >
@@ -486,7 +482,7 @@ function ArticleImage({ framed, aspectRatio, ...imgAttrs }: ArticleImageProps) {
 
 function styleStringToObject(value: string): CSSProperties | undefined {
   const declarations = value
-    .split(';')
+    .split(";")
     .map((declaration) => declaration.trim())
     .filter(Boolean);
 
@@ -497,7 +493,7 @@ function styleStringToObject(value: string): CSSProperties | undefined {
   const styleObject: Record<string, string> = {};
 
   declarations.forEach((declaration) => {
-    const separatorIndex = declaration.indexOf(':');
+    const separatorIndex = declaration.indexOf(":");
     if (separatorIndex === -1) {
       return;
     }
@@ -509,7 +505,7 @@ function styleStringToObject(value: string): CSSProperties | undefined {
       return;
     }
 
-    const camelCased = property.startsWith('--')
+    const camelCased = property.startsWith("--")
       ? property
       : property.replace(/-([a-z])/g, (_, char) => char.toUpperCase());
 
@@ -525,50 +521,50 @@ function mapAttributeName(name: string): string {
   const normalized = name.toLowerCase();
 
   switch (normalized) {
-    case 'class':
-      return 'className';
-    case 'for':
-      return 'htmlFor';
-    case 'http-equiv':
-      return 'httpEquiv';
-    case 'accept-charset':
-      return 'acceptCharset';
-    case 'maxlength':
-      return 'maxLength';
-    case 'tabindex':
-      return 'tabIndex';
-    case 'readonly':
-      return 'readOnly';
-    case 'colspan':
-      return 'colSpan';
-    case 'rowspan':
-      return 'rowSpan';
-    case 'frameborder':
-      return 'frameBorder';
-    case 'allowfullscreen':
-      return 'allowFullScreen';
-    case 'srcset':
-      return 'srcSet';
-    case 'referrerpolicy':
-      return 'referrerPolicy';
-    case 'crossorigin':
-      return 'crossOrigin';
-    case 'allowtransparency':
-      return 'allowTransparency';
-    case 'datetime':
-      return 'dateTime';
-    case 'xlink:href':
-      return 'xlinkHref';
-    case 'xml:space':
-      return 'xmlSpace';
+    case "class":
+      return "className";
+    case "for":
+      return "htmlFor";
+    case "http-equiv":
+      return "httpEquiv";
+    case "accept-charset":
+      return "acceptCharset";
+    case "maxlength":
+      return "maxLength";
+    case "tabindex":
+      return "tabIndex";
+    case "readonly":
+      return "readOnly";
+    case "colspan":
+      return "colSpan";
+    case "rowspan":
+      return "rowSpan";
+    case "frameborder":
+      return "frameBorder";
+    case "allowfullscreen":
+      return "allowFullScreen";
+    case "srcset":
+      return "srcSet";
+    case "referrerpolicy":
+      return "referrerPolicy";
+    case "crossorigin":
+      return "crossOrigin";
+    case "allowtransparency":
+      return "allowTransparency";
+    case "datetime":
+      return "dateTime";
+    case "xlink:href":
+      return "xlinkHref";
+    case "xml:space":
+      return "xmlSpace";
     default:
       // data-*/aria-* stay hyphenated; other hyphenated attributes (mostly
       // SVG presentation ones like clip-path or stroke-width) are camelCase
       // in React.
       if (
-        normalized.includes('-') &&
-        !normalized.startsWith('data-') &&
-        !normalized.startsWith('aria-')
+        normalized.includes("-") &&
+        !normalized.startsWith("data-") &&
+        !normalized.startsWith("aria-")
       ) {
         return normalized.replace(/-([a-z])/g, (_, char) => char.toUpperCase());
       }
@@ -586,8 +582,8 @@ export type EntryPanelProps = {
   onOpenExternalLink: () => void;
   onFetchOriginal: () => void;
   fetchingOriginal: boolean;
-  originalFetchStatus?: 'success' | 'error';
-  onSetStatus: (status: 'read' | 'unread') => void;
+  originalFetchStatus?: "success" | "error";
+  onSetStatus: (status: "read" | "unread") => void;
   onNavigatePrev: () => void;
   onNavigateNext: () => void;
   hasPrev: boolean;
@@ -634,14 +630,14 @@ export function EntryPanel({
     onLoad: onLeadImageLoad,
     onError: onLeadImageError,
   } = useImageLoadState(pinnedLeadImage?.url);
-  const content = currentEntry?.content?.trim() ?? '';
+  const content = currentEntry?.content?.trim() ?? "";
   const hasContent = Boolean(content);
   const sourceFeedTitle =
     currentEntry?.feed_title ??
     currentEntry?.feed?.title ??
     (currentEntry ? feedsById.get(currentEntry.feed_id)?.title : undefined);
   const hasSourceMeta = Boolean(sourceFeedTitle || currentEntry?.author);
-  const originalFetchFailed = originalFetchStatus === 'error';
+  const originalFetchFailed = originalFetchStatus === "error";
   const showContent = hasContent;
   const showLoading = Boolean(currentEntry) && fetchingOriginal && !showContent;
 
@@ -650,11 +646,9 @@ export function EntryPanel({
     setDisplayEntry(entry);
   }, [entry]);
 
-  const handleExternalLinkIntent = (event: {
-    target: EventTarget | null;
-  }) => {
+  const handleExternalLinkIntent = (event: { target: EventTarget | null }) => {
     if (!(event.target instanceof Element)) return;
-    const anchor = event.target.closest('a[href]');
+    const anchor = event.target.closest("a[href]");
     if (!anchor) return;
     onOpenExternalLink();
   };
@@ -753,14 +747,14 @@ export function EntryPanel({
       swipeStartRef.current = null;
     };
 
-    node.addEventListener('touchstart', onTouchStart, { passive: true });
-    node.addEventListener('touchend', onTouchEnd, { passive: true });
-    node.addEventListener('touchcancel', onTouchCancel);
+    node.addEventListener("touchstart", onTouchStart, { passive: true });
+    node.addEventListener("touchend", onTouchEnd, { passive: true });
+    node.addEventListener("touchcancel", onTouchCancel);
 
     return () => {
-      node.removeEventListener('touchstart', onTouchStart);
-      node.removeEventListener('touchend', onTouchEnd);
-      node.removeEventListener('touchcancel', onTouchCancel);
+      node.removeEventListener("touchstart", onTouchStart);
+      node.removeEventListener("touchend", onTouchEnd);
+      node.removeEventListener("touchcancel", onTouchCancel);
     };
   }, [entryId, hasNext, hasPrev, onNavigateNext, onNavigatePrev]);
 
@@ -778,10 +772,10 @@ export function EntryPanel({
         isActive={!!currentEntry}
       />
       {currentEntry && (
-        <div className={styles.entry_Container}>
-          <div className={styles.entry_Header}>
-            <h1>{currentEntry.title || '(untitled)'}</h1>
-            <div className={styles.entry_Meta}>
+        <div className="relative flex h-full grow flex-col gap-section bg-app select-auto">
+          <div className="flex flex-col gap-1 px-gutter">
+            <h1>{currentEntry.title || "(untitled)"}</h1>
+            <div className="flex gap-2 pl-indent text-small text-fg-muted [&_:is(p,i,span)]:text-small">
               {hasSourceMeta || currentEntry.published_at ? (
                 <>
                   {currentEntry.published_at && (
@@ -793,7 +787,7 @@ export function EntryPanel({
                     <p>
                       <i>
                         {currentEntry.author && `By: ${currentEntry.author}, `}
-                        {sourceFeedTitle ?? ''}
+                        {sourceFeedTitle ?? ""}
                       </i>
                     </p>
                   ) : null}
@@ -804,7 +798,7 @@ export function EntryPanel({
 
           {pinnedLeadImage && !isPinnedLeadImageErrored ? (
             <div
-              className={styles.entry_LeadImageWrapper}
+              className="entry-lead"
               data-loading={leadImageLoading}
               style={
                 pinnedLeadImage.width && pinnedLeadImage.height
@@ -817,7 +811,6 @@ export function EntryPanel({
               {/* ponytail: RSS lead images use arbitrary hosts; keep plain img. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                className={styles.entry_LeadImage}
                 src={pinnedLeadImage.url}
                 alt=""
                 loading="eager"
@@ -838,7 +831,7 @@ export function EntryPanel({
           ) : showContent ? (
             lazy ? (
               <div
-                className={styles.entry_Content}
+                className="entry-content"
                 onClickCapture={handleExternalLinkIntent}
                 onAuxClickCapture={handleExternalLinkIntent}
               >
@@ -846,7 +839,7 @@ export function EntryPanel({
               </div>
             ) : (
               <div
-                className={styles.entry_Content}
+                className="entry-content"
                 onClickCapture={handleExternalLinkIntent}
                 onAuxClickCapture={handleExternalLinkIntent}
                 dangerouslySetInnerHTML={{
@@ -855,15 +848,14 @@ export function EntryPanel({
               />
             )
           ) : (
-            <div className={styles.content}>
-              <div className={styles.entry_noContent}>
+            <div>
+              <div className="flex flex-col items-center justify-center gap-4 px-gutter text-body text-fg-muted">
                 {originalFetchFailed
-                  ? 'Could not fetch original content.'
-                  : 'No content available.'}
+                  ? "Could not fetch original content."
+                  : "No content available."}
               </div>
               <div>
                 <a
-                  className={styles.link}
                   href={currentEntry.url}
                   target="_blank"
                   rel="noreferrer"
@@ -875,7 +867,14 @@ export function EntryPanel({
               </div>
             </div>
           )}
-          <div className={styles.entry_Footer}>
+          <div
+            className={cn(
+              "relative flex flex-col gap-16 bg-surface pt-8",
+              "pr-[calc(env(safe-area-inset-right)+var(--spacing-indent-story))]",
+              "pb-[calc(env(safe-area-inset-bottom)+var(--spacing-page-bottom))]",
+              "pl-[calc(env(safe-area-inset-left)+var(--spacing-indent-story))]",
+            )}
+          >
             {tags.length > 0 ? (
               <TagPicker
                 label="Tags"
@@ -884,21 +883,20 @@ export function EntryPanel({
                 onToggle={onToggleTag}
               />
             ) : null}
-            <div className={styles.actionsList}>
+            <div className="flex flex-row flex-wrap gap-x-4 gap-y-3">
               <Button
                 variant="primary"
                 onClick={onToggleStar}
                 disabled={isTogglingStar}
-                title={selectedIsStarred ? 'Unstar' : 'Star'}
+                title={selectedIsStarred ? "Unstar" : "Star"}
                 aria-pressed={selectedIsStarred}
-                aria-label={selectedIsStarred ? 'Unstar entry' : 'Star entry'}
+                aria-label={selectedIsStarred ? "Unstar entry" : "Star entry"}
                 type="button"
-                className={styles.actionsList_Item}
               >
                 <IconWrapper>
                   <IconStar />
                 </IconWrapper>
-                <span>{selectedIsStarred ? 'Unstar' : 'Star'}</span>
+                <span>{selectedIsStarred ? "Unstar" : "Star"}</span>
               </Button>
               <a
                 href={currentEntry.url}
@@ -907,7 +905,7 @@ export function EntryPanel({
                 title="Source link"
                 onClick={onOpenExternalLink}
                 onAuxClick={onOpenExternalLink}
-                className={`${buttonStyles.button} ${buttonStyles.primary} ${styles.actionsList_Item}`}
+                className={buttonVariants({ variant: "primary" })}
               >
                 <span>Source link</span>
                 <IconWrapper variant="small">
@@ -919,48 +917,46 @@ export function EntryPanel({
                 disabled={fetchingOriginal}
                 title={
                   fetchingOriginal
-                    ? 'Fetching soure...'
-                    : originalFetchStatus === 'success'
-                      ? 'Refetch source'
-                      : originalFetchStatus === 'error'
-                        ? 'Retry fetching source'
-                        : 'Fetch source'
+                    ? "Fetching soure..."
+                    : originalFetchStatus === "success"
+                      ? "Refetch source"
+                      : originalFetchStatus === "error"
+                        ? "Retry fetching source"
+                        : "Fetch source"
                 }
-                className={styles.actionsList_Item}
               >
                 <span>
                   {fetchingOriginal
-                    ? 'Fetching source...'
-                    : originalFetchStatus === 'success'
-                      ? 'Source fetched'
-                      : originalFetchStatus === 'error'
-                        ? 'Retry fetching source'
-                        : 'Fetch source'}
+                    ? "Fetching source..."
+                    : originalFetchStatus === "success"
+                      ? "Source fetched"
+                      : originalFetchStatus === "error"
+                        ? "Retry fetching source"
+                        : "Fetch source"}
                 </span>
               </Button>
               <Button
                 onClick={() =>
                   onSetStatus(
-                    currentEntry.status === 'unread' ? 'read' : 'unread',
+                    currentEntry.status === "unread" ? "read" : "unread",
                   )
                 }
                 disabled={isUpdatingStatus}
                 type="button"
                 title={
-                  currentEntry.status === 'unread'
-                    ? 'Mark as read'
-                    : 'Mark as unread'
+                  currentEntry.status === "unread"
+                    ? "Mark as read"
+                    : "Mark as unread"
                 }
-                className={styles.actionsList_Item}
               >
                 <span>
-                  {currentEntry.status === 'unread'
-                    ? 'Mark as read'
-                    : 'Mark as unread'}
+                  {currentEntry.status === "unread"
+                    ? "Mark as read"
+                    : "Mark as unread"}
                 </span>
               </Button>
             </div>
-            <div className={styles.prevNextButtons}>
+            <div className="flex justify-between">
               <Button
                 onClick={onNavigatePrev}
                 disabled={!hasPrev}

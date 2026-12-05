@@ -1,6 +1,5 @@
 'use client';
 
-import styles from './TagPicker.module.sass';
 import { Button } from '@/components/Button/Button';
 
 type TagOption = {
@@ -27,14 +26,14 @@ export function TagPicker({
   emptyHint,
 }: TagPickerProps) {
   return (
-    <div className={styles.field} role="group" aria-label={label}>
-      {label ? <span className={styles.label}>{label}</span> : null}
+    <div className="flex w-full flex-col gap-2" role="group" aria-label={label}>
+      {label ? <span className="text-body text-fg">{label}</span> : null}
       {tags.length === 0 ? (
         emptyHint ? (
-          <span className={styles.empty}>{emptyHint}</span>
+          <span className="text-body text-fg-muted">{emptyHint}</span>
         ) : null
       ) : (
-        <div className={styles.list}>
+        <div className="flex flex-row flex-wrap gap-x-4 gap-y-2">
           {tags.map((tag) => {
             const isOn = selectedIds.includes(tag.id);
             return (
@@ -44,7 +43,7 @@ export function TagPicker({
                 variant="nav"
                 active={isOn}
                 aria-pressed={isOn}
-                className={styles.tag}
+                className="text-fg-muted data-[active=true]:text-fg"
                 onClick={() => onToggle(tag.id, !isOn)}
                 disabled={disabled}
               >

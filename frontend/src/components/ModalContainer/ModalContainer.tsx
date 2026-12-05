@@ -10,7 +10,7 @@ import {
 import { createPortal } from 'react-dom';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
-import styles from './ModalContainer.module.sass';
+import { cn } from '@/lib/cn';
 import { useDisableScroll } from '@/hooks/useDisableScroll';
 import { trapTabFocus } from '@/lib/focusTrap';
 
@@ -340,7 +340,11 @@ export function ModalContainer({
 
   const modal = (
     <div
-      className={styles.modalOverlay}
+      className={cn(
+        'pointer-events-none invisible fixed inset-0 z-(--z-modal) flex h-dvh w-full items-end bg-scrim opacity-0',
+        'overscroll-none [-webkit-tap-highlight-color:transparent]',
+        'data-[present=true]:pointer-events-auto data-[present=true]:visible',
+      )}
       role="presentation"
       ref={overlayRef}
       onClick={() => {
@@ -351,12 +355,11 @@ export function ModalContainer({
       data-present={shouldRender ? 'true' : 'false'}
     >
       <div
-        className={[
-          styles.modalOverlay_Container,
-          containerClassName ? containerClassName : '',
-        ]
-          .filter(Boolean)
-          .join(' ')}
+        className={cn(
+          'relative flex max-h-[75dvh] w-full flex-col overflow-hidden border-t border-t-fg bg-app outline-none',
+          'overscroll-none backface-hidden will-change-[transform,height]',
+          containerClassName,
+        )}
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
@@ -367,15 +370,18 @@ export function ModalContainer({
       >
         <button
           type="button"
-          className={styles.modalOverlay_ClosingBar}
+          className={cn(
+            'group/bar absolute inset-x-0 top-0 z-1 flex cursor-pointer appearance-none items-center justify-center border-0 bg-transparent py-4',
+            'touch-manipulation outline-none focus:outline-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]',
+          )}
           ref={closeButtonRef}
           onClick={requestClose}
           aria-label="Close modal"
         >
-          <div className={styles.modalOverlay_ClosingBar_Button} />
+          <div className="h-[3px] w-8 bg-fg group-focus-visible/bar:shadow-[0_0_0_2px_var(--color-fg)]" />
         </button>
-        <div className={styles.modalOverlay_Scroller} ref={scrollerRef}>
-          <div className={styles.modalOverlay_Body} ref={contentRef}>
+        <div className="flex min-h-0 flex-auto flex-col overflow-y-auto overscroll-contain py-modal-y [scrollbar-width:none] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden" ref={scrollerRef}>
+          <div className="flex flex-col" ref={contentRef}>
             {children}
           </div>
         </div>

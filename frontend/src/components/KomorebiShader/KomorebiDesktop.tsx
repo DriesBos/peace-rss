@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import styles from "./KomorebiDesktop.module.sass";
+import styles from "./KomorebiDesktop.module.css";
 
 type KomorebiDesktopProps = {
   opacity?: number;

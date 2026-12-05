@@ -45,3 +45,8 @@ next-env.d.ts
 /.clerk/
 
 certificates
+
+# Playwright visual baselines: local only (they contain feed content)
+/e2e/.local/
+/test-results/
+/playwright-report/

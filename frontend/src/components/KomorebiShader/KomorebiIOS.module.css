@@ -1,0 +1,221 @@
+/* Unlayered on purpose: a layer declared in a component chunk can load before
+   app.css and reorder the app's layers. */
+.komorebi {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  --komorebi-scale: clamp(150vmin, 200vmin, 250vmin);
+  --komorebi-stage-top: -0.27;
+  --komorebi-stage-width-scale: 1.14;
+  --komorebi-stage-height-scale: 1.17;
+  --komorebi-leaves-width-scale: 1.33;
+  --komorebi-leaves-offset-x: -0.4375;
+  --komorebi-leaves-offset-y: -0.0125;
+  --komorebi-diffusion-offset-top: -0.16;
+  --komorebi-diffusion-offset-right: -0.1;
+  --komorebi-diffusion-width-scale: 1.08;
+  --komorebi-diffusion-height-scale: 1.13;
+  --komorebi-geometry: var(--komorebi-scale);
+  --komorebi-diffusion-top: calc(var(--komorebi-scale) * var(--komorebi-diffusion-offset-top));
+  --komorebi-diffusion-right: calc(var(--komorebi-scale) * var(--komorebi-diffusion-offset-right));
+  --komorebi-diffusion-width: calc(var(--komorebi-scale) * var(--komorebi-diffusion-width-scale));
+  --komorebi-diffusion-height: calc(var(--komorebi-scale) * var(--komorebi-diffusion-height-scale));
+  --komorebi-perspective-top: calc(var(--komorebi-scale) * var(--komorebi-stage-top));
+  --komorebi-perspective-width: calc(var(--komorebi-scale) * var(--komorebi-stage-width-scale));
+  --komorebi-perspective-height: calc(var(--komorebi-scale) * var(--komorebi-stage-height-scale));
+  --komorebi-leaves-width: calc(var(--komorebi-scale) * var(--komorebi-leaves-width-scale));
+  --komorebi-leaves-right: calc(var(--komorebi-leaves-width) * var(--komorebi-leaves-offset-x));
+  --komorebi-leaves-bottom: calc(var(--komorebi-leaves-width) * var(--komorebi-leaves-offset-y));
+  z-index: var(--z-komorebi, 50);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.diffusion {
+  position: absolute;
+  top: var(--komorebi-diffusion-top);
+  right: var(--komorebi-diffusion-right);
+  width: var(--komorebi-diffusion-width);
+  height: var(--komorebi-diffusion-height);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.progressiveBlur {
+  position: absolute;
+  inset: 0;
+}
+
+.blurLayer {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: linear-gradient(246deg, transparent 16%, transparent var(--stop-1), rgba(0, 0, 0, 0.35) calc(var(--stop-1) + 6%), black var(--stop-2), black);
+  mask-image: linear-gradient(246deg, transparent 16%, transparent var(--stop-1), rgba(0, 0, 0, 0.35) calc(var(--stop-1) + 6%), black var(--stop-2), black);
+  -webkit-backdrop-filter: blur(var(--blur-amount));
+  backdrop-filter: blur(var(--blur-amount));
+  opacity: var(--layer-opacity);
+}
+
+.blurLayerNear {
+  --blur-amount: 6px;
+  --layer-opacity: 0.52;
+  --stop-1: 0%;
+  --stop-2: 16%;
+}
+
+.blurLayerMid {
+  --blur-amount: 14px;
+  --layer-opacity: 0.7;
+  --stop-1: 26%;
+  --stop-2: 56%;
+}
+
+.blurLayerFar {
+  --blur-amount: 28px;
+  --layer-opacity: 0.82;
+  --stop-1: 50%;
+  --stop-2: 78%;
+}
+
+.perspective {
+  position: absolute;
+  top: var(--komorebi-perspective-top);
+  right: 0;
+  width: var(--komorebi-perspective-width);
+  height: var(--komorebi-perspective-height);
+  transform-origin: right center;
+  -webkit-transform: skewY(-4deg) scaleX(0.75);
+  transform: skewY(-4deg) scaleX(0.75);
+}
+
+.leaves {
+  position: absolute;
+  bottom: var(--komorebi-leaves-bottom);
+  right: var(--komorebi-leaves-right);
+  width: var(--komorebi-leaves-width);
+  aspect-ratio: 8/7;
+  will-change: transform, filter, opacity;
+  -webkit-transform-origin: center center;
+  transform-origin: center center;
+}
+
+.leavesPrimary {
+  -webkit-animation: billow-ios 10s ease-in-out infinite alternate;
+  animation: billow-ios 10s ease-in-out infinite alternate;
+}
+
+.leavesSecondary {
+  -webkit-animation: billow-ios-secondary 13s ease-in-out infinite alternate;
+  animation: billow-ios-secondary 13s ease-in-out infinite alternate;
+}
+
+
+@-webkit-keyframes billow-ios {
+  0% {
+    -webkit-transform: translate(0, 0) scale(1);
+    transform: translate(0, 0) scale(1);
+  }
+  20% {
+    -webkit-transform: translate(-0.8%, -0.4%) scale(1.01);
+    transform: translate(-0.8%, -0.4%) scale(1.01);
+  }
+  40% {
+    -webkit-transform: translate(0.3%, 0.3%) scale(0.99);
+    transform: translate(0.3%, 0.3%) scale(0.99);
+  }
+  60% {
+    -webkit-transform: translate(0.6%, -0.3%) scale(1.02);
+    transform: translate(0.6%, -0.3%) scale(1.02);
+  }
+  80% {
+    -webkit-transform: translate(-0.4%, 0.2%) scale(1.005);
+    transform: translate(-0.4%, 0.2%) scale(1.005);
+  }
+  100% {
+    -webkit-transform: translate(0, 0) scale(1);
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes billow-ios {
+  0% {
+    -webkit-transform: translate(0, 0) scale(1);
+    transform: translate(0, 0) scale(1);
+  }
+  20% {
+    -webkit-transform: translate(-0.8%, -0.4%) scale(1.01);
+    transform: translate(-0.8%, -0.4%) scale(1.01);
+  }
+  40% {
+    -webkit-transform: translate(0.3%, 0.3%) scale(0.99);
+    transform: translate(0.3%, 0.3%) scale(0.99);
+  }
+  60% {
+    -webkit-transform: translate(0.6%, -0.3%) scale(1.02);
+    transform: translate(0.6%, -0.3%) scale(1.02);
+  }
+  80% {
+    -webkit-transform: translate(-0.4%, 0.2%) scale(1.005);
+    transform: translate(-0.4%, 0.2%) scale(1.005);
+  }
+  100% {
+    -webkit-transform: translate(0, 0) scale(1);
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@-webkit-keyframes billow-ios-secondary {
+  0% {
+    -webkit-transform: translate(0.7%, 0.3%) scale(1.045);
+    transform: translate(0.7%, 0.3%) scale(1.045);
+  }
+  20% {
+    -webkit-transform: translate(-0.5%, -0.4%) scale(1.02);
+    transform: translate(-0.5%, -0.4%) scale(1.02);
+  }
+  40% {
+    -webkit-transform: translate(0.9%, 0.2%) scale(1.035);
+    transform: translate(0.9%, 0.2%) scale(1.035);
+  }
+  60% {
+    -webkit-transform: translate(-0.2%, 0.6%) scale(1.01);
+    transform: translate(-0.2%, 0.6%) scale(1.01);
+  }
+  80% {
+    -webkit-transform: translate(0.5%, -0.5%) scale(1.05);
+    transform: translate(0.5%, -0.5%) scale(1.05);
+  }
+  100% {
+    -webkit-transform: translate(0.1%, 0.1%) scale(1.04);
+    transform: translate(0.1%, 0.1%) scale(1.04);
+  }
+}
+
+@keyframes billow-ios-secondary {
+  0% {
+    -webkit-transform: translate(0.7%, 0.3%) scale(1.045);
+    transform: translate(0.7%, 0.3%) scale(1.045);
+  }
+  20% {
+    -webkit-transform: translate(-0.5%, -0.4%) scale(1.02);
+    transform: translate(-0.5%, -0.4%) scale(1.02);
+  }
+  40% {
+    -webkit-transform: translate(0.9%, 0.2%) scale(1.035);
+    transform: translate(0.9%, 0.2%) scale(1.035);
+  }
+  60% {
+    -webkit-transform: translate(-0.2%, 0.6%) scale(1.01);
+    transform: translate(-0.2%, 0.6%) scale(1.01);
+  }
+  80% {
+    -webkit-transform: translate(0.5%, -0.5%) scale(1.05);
+    transform: translate(0.5%, -0.5%) scale(1.05);
+  }
+  100% {
+    -webkit-transform: translate(0.1%, 0.1%) scale(1.04);
+    transform: translate(0.1%, 0.1%) scale(1.04);
+  }
+}

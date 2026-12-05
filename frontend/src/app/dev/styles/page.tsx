@@ -1,110 +1,108 @@
 import { DevShell, DevSection } from '../_components/DevShell';
-import styles from '../dev.module.sass';
+import { dev } from '../_components/devClasses';
+import { cn } from '@/lib/cn';
 
 export const metadata = { title: 'Style system · Dev' };
 
-// Snapshot of styles/cssVars.sass and styles/vars.sass.
+// Snapshot of the tokens in styles/app.css.
 
 const THEMES = {
   light: {
     '--color-app': 'hsla(0, 0%, 100%, 1)',
-    '--color-app-secondary': 'hsla(0, 0%, 96%, 1)',
-    '--color-text': 'hsla(0, 0%, 15%, 1)',
-    '--color-text-secondary': 'hsla(0, 0%, 15%, 0.5)',
-    '--color-text-inactive': 'hsla(0, 0%, 15%, 0.3)',
+    '--color-surface': 'hsla(0, 0%, 96%, 1)',
+    '--color-fg': 'hsla(0, 0%, 15%, 1)',
+    '--color-fg-muted': 'hsla(0, 0%, 15%, 0.5)',
+    '--color-fg-faint': 'hsla(0, 0%, 15%, 0.3)',
   },
   dark: {
     '--color-app': 'hsla(0, 0%, 0%, 1)',
-    '--color-app-secondary': 'hsla(0, 0%, 4%, 1)',
-    '--color-text': 'hsla(0, 0%, 85%, 1)',
-    '--color-text-secondary': 'hsla(0, 0%, 85%, 0.5)',
-    '--color-text-inactive': 'hsla(0, 0%, 85%, 0.3)',
+    '--color-surface': 'hsla(0, 0%, 4%, 1)',
+    '--color-fg': 'hsla(0, 0%, 85%, 1)',
+    '--color-fg-muted': 'hsla(0, 0%, 85%, 0.5)',
+    '--color-fg-faint': 'hsla(0, 0%, 85%, 0.3)',
   },
   night: {
     '--color-app': 'hsla(0, 0%, 0%, 1)',
-    '--color-app-secondary': 'hsla(0, 100%, 46%, 0.1)',
-    '--color-text': 'hsla(0, 100%, 46%, 1)',
-    '--color-text-secondary': 'hsla(0, 100%, 46%, 0.5)',
-    '--color-text-inactive': 'hsla(0, 100%, 46%, 0.3)',
+    '--color-surface': 'hsla(0, 100%, 46%, 0.1)',
+    '--color-fg': 'hsla(0, 100%, 46%, 1)',
+    '--color-fg-muted': 'hsla(0, 100%, 46%, 0.5)',
+    '--color-fg-faint': 'hsla(0, 100%, 46%, 0.3)',
   },
 } as const;
 
 const LIVE_COLORS = [
   '--color-app',
-  '--color-app-secondary',
-  '--color-text',
-  '--color-text-secondary',
-  '--color-text-inactive',
-  '--color-modal-bg',
-  '--color-text-inverted',
+  '--color-surface',
+  '--color-fg',
+  '--color-fg-muted',
+  '--color-fg-faint',
+  '--color-line',
+  '--color-scrim',
 ];
 
+// Utility, size in px. The bar is drawn at that width.
 const SPACING_SCALE = [
-  ['--quarter-rem', '4px'],
-  ['--half-rem', '8px'],
-  ['--one-rem', '16px'],
-  ['--one-half-rem', '24px'],
-  ['--two-rem', '32px'],
-  ['--three-rem', '48px'],
+  ['p-1', '4px'],
+  ['p-2', '8px'],
+  ['p-4', '16px'],
+  ['p-6', '24px'],
+  ['p-8', '32px'],
+  ['p-12', '48px'],
 ];
 
 const SPACING_LAYOUT = [
-  ['--space-sides-general', '8px, 16px from 745px'],
-  ['--space-sides-general-wide', '8px, 16px from 745px, 2px with Wide spacing (portrait)'],
-  ['--space-sides-stories', '16px, 32px from 745px'],
-  ['--space-sides-stories-wide', '16px, 32px from 745px, 8px with Wide spacing (portrait)'],
-  ['--space-content-top', '128px'],
-  ['--space-content-bottom', '64px'],
-  ['--space-headcontent-gap', '64px'],
-  ['--space-titlemeta-gap', '4px'],
-  ['--space-sides-modal', '16px, 2px with Wide spacing (portrait)'],
-  ['--space-top-modal', '48px'],
-  ['--space-bottom-modal', '48px'],
-  ['--space-buttons-gap', '8px'],
-  ['--space-icons-gap', '8px'],
+  ['--spacing-indent', '8px, 16px from 745px'],
+  ['--spacing-gutter', '8px, 16px from 745px, 2px with Wide spacing (portrait)'],
+  ['--spacing-indent-story', '16px, 32px from 745px'],
+  ['--spacing-gutter-story', '16px, 32px from 745px, 8px with Wide spacing (portrait)'],
+  ['--spacing-page-top', '128px'],
+  ['--spacing-page-bottom', '64px'],
+  ['--spacing-section', '64px'],
+  ['--spacing-gutter-modal', '16px, 2px with Wide spacing (portrait)'],
+  ['--spacing-modal-y', '48px (top and bottom)'],
+  ['gap-1', '4px, between a title and its meta line'],
+  ['gap-2', '8px, between buttons and between icons'],
 ];
 
 const BORDERS = [
-  ['--border-radius-image', '0'],
-  ['--border-radius-containers', '4px'],
-  ['--border-radius-buttons', '4px'],
-  ['--border-buttons-inactive', '1px solid var(--color-text-secondary)'],
-  ['--border-containers', '1px solid var(--color-text)'],
-  ['--border-header', '1px solid color-mix(--color-text 10%)'],
+  ['--radius-image', '0'],
+  ['--radius-sm (rounded-sm)', '4px, containers and buttons'],
+  ['border border-fg', '1px solid --color-fg, containers'],
+  ['border border-fg-muted', '1px solid --color-fg-muted, inactive buttons'],
+  ['border border-line', '1px solid --color-line (fg at 10%), header and dividers'],
 ];
 
 const MISC = [
-  ['--disabled-opacity', '0.33'],
-  ['--hover-opacity', '0.7'],
-  ['--icon-size', '16px (18px larger)'],
-  ['--icon-size-small', '12px (14px larger)'],
-  ['--icon-size-wide', '32px (36px larger)'],
-  ['--transition-theme', '0.33s ease'],
-  ['--transition-buttons', '0.25s ease'],
-  ['--transition-header-toggle', '0.33s ease-in'],
-  ['--transition-header-border', '0.165s ease'],
-  ['--index-komorebi', '0'],
-  ['--index-newsfeed', '100'],
-  ['--index-slidepanel', '500'],
-  ['--index-modal', '600'],
-  ['$res-tablet (Sass)', '745px, the only breakpoint'],
+  ['--opacity-disabled', '0.33'],
+  ['--opacity-hover', '0.7'],
+  ['--size-icon', '16px (18px larger)'],
+  ['--size-icon-sm', '12px (14px larger)'],
+  ['--size-icon-lg', '32px (36px larger)'],
+  ['--duration-slow', '330ms, theme change and header toggle'],
+  ['--duration-base', '250ms, buttons'],
+  ['--duration-fast', '165ms, header border'],
+  ['--z-komorebi', '0'],
+  ['--z-feed', '100'],
+  ['--z-panel', '500'],
+  ['--z-modal', '600'],
+  ['--breakpoint-tablet (tablet:)', '745px, the only breakpoint'],
 ];
 
 function TokenTable({ rows }: { rows: string[][] }) {
   return (
-    <div className={styles.tableScroll}>
-      <table className={styles.table}>
+    <div className={dev.tableScroll}>
+      <table className={dev.table}>
         <thead>
           <tr>
-            <th>Token</th>
-            <th>Value</th>
+            <th className={dev.th}>Token</th>
+            <th className={dev.th}>Value</th>
           </tr>
         </thead>
         <tbody>
           {rows.map(([token, value]) => (
             <tr key={token}>
-              <td className={styles.code}>{token}</td>
-              <td>{value}</td>
+              <td className={dev.tdCode}>{token}</td>
+              <td className={dev.td}>{value}</td>
             </tr>
           ))}
         </tbody>
@@ -117,53 +115,52 @@ export default function StyleSystemPage() {
   return (
     <DevShell
       current="/dev/styles"
-      intro="Colors, spacing, borders, motion and layers, from styles/cssVars.sass. Themes are set on :root with data-theme."
+      intro="Colors, spacing, borders, motion and layers, from styles/app.css. Themes are set on html with data-theme."
     >
       <DevSection
         title="Colors in the current theme"
         note="Live values. Switch theme in Settings to compare."
       >
-        <div className={styles.swatchGrid}>
+        <div className={dev.swatchGrid}>
           {LIVE_COLORS.map((token) => (
-            <div key={token} className={styles.swatch}>
+            <div key={token} className={dev.swatch}>
               <div
-                className={styles.swatchChip}
+                className={dev.swatchChip}
                 style={{ background: `var(${token})` }}
               />
-              <span className={styles.code}>{token}</span>
+              <span className={dev.code}>{token}</span>
             </div>
           ))}
         </div>
       </DevSection>
 
       <DevSection title="Theme palettes" note="Values per data-theme.">
-        <div className={styles.rows}>
+        <div className={dev.rows}>
           {Object.entries(THEMES).map(([theme, colors]) => (
             <div
               key={theme}
-              className={styles.themeBlock}
+              className={dev.themeBlock}
               style={{
                 background: colors['--color-app'],
-                color: colors['--color-text'],
-                border: `1px solid ${colors['--color-text-inactive']}`,
+                color: colors['--color-fg'],
+                border: `1px solid ${colors['--color-fg-faint']}`,
               }}
             >
-              <span style={{ color: colors['--color-text'] }}>{theme}</span>
-              <div className={styles.themeRow}>
+              <span style={{ color: colors['--color-fg'] }}>{theme}</span>
+              <div className={dev.themeRow}>
                 {Object.entries(colors).map(([token, value]) => (
-                  <div key={token} className={styles.swatch}>
+                  <div key={token} className={dev.swatch}>
                     <div
-                      className={styles.swatchChip}
+                      className={cn(dev.swatchChip, 'w-30')}
                       style={{
                         background: value,
-                        width: 120,
-                        borderColor: colors['--color-text-inactive'],
+                        borderColor: colors['--color-fg-faint'],
                       }}
                     />
-                    <span style={{ color: colors['--color-text'] }}>
+                    <span style={{ color: colors['--color-fg'] }}>
                       {token.replace('--color-', '')}
                     </span>
-                    <span style={{ color: colors['--color-text-secondary'] }}>
+                    <span style={{ color: colors['--color-fg-muted'] }}>
                       {value}
                     </span>
                   </div>
@@ -174,18 +171,18 @@ export default function StyleSystemPage() {
         </div>
       </DevSection>
 
-      <DevSection title="Spacing scale">
-        <div className={styles.rows}>
+      <DevSection
+        title="Spacing scale"
+        note="Base unit --spacing is 4px, so p-1 is 4px, gap-4 is 16px, and so on."
+      >
+        <div className={dev.rows}>
           {SPACING_SCALE.map(([token, value]) => (
-            <div key={token} className={styles.row}>
-              <div className={styles.rowMeta}>
-                <span className={styles.code}>{token}</span>
-                <span className={styles.muted}>{value}</span>
+            <div key={token} className={dev.row}>
+              <div className={dev.rowMeta}>
+                <span className={dev.code}>{token}</span>
+                <span className={dev.muted}>{value}</span>
               </div>
-              <div
-                className={styles.spaceBar}
-                style={{ width: `var(${token})` }}
-              />
+              <div className={dev.spaceBar} style={{ width: value }} />
             </div>
           ))}
         </div>
@@ -193,25 +190,16 @@ export default function StyleSystemPage() {
 
       <DevSection
         title="Layout spacing"
-        note="Semantic spacing; some change at 745px or with the Wide spacing setting."
+        note="Named spacing, used as px-gutter, pt-page-top, gap-section and so on. Some change at 745px or with the Wide spacing setting."
       >
         <TokenTable rows={SPACING_LAYOUT} />
       </DevSection>
 
       <DevSection title="Radii and borders">
-        <div className={styles.preview}>
-          <div
-            className={styles.radiusBox}
-            style={{ borderRadius: 'var(--border-radius-containers)' }}
-          />
-          <div
-            className={styles.radiusBox}
-            style={{ border: 'var(--border-header)' }}
-          />
-          <div
-            className={styles.radiusBox}
-            style={{ border: 'var(--border-buttons-inactive)' }}
-          />
+        <div className={dev.preview}>
+          <div className={cn(dev.radiusBox, 'rounded-sm')} />
+          <div className={cn(dev.radiusBox, 'border-line')} />
+          <div className={cn(dev.radiusBox, 'border-fg-muted')} />
         </div>
         <TokenTable rows={BORDERS} />
       </DevSection>

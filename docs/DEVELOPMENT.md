@@ -86,5 +86,13 @@ history remain in the source reader. Importing only changes the local reader.
 You can also download subscriptions with **Export OPML** in the same settings.
 
 ## Styling Convention
-- Keep component styles in a co-located `.module.sass` next to each component.
-- Use `frontend/src/styles/vars.sass` as the guide for shared spacing, colors, and typography variables when implementing styling.
+- Style components with Tailwind v4 utility classes in the TSX. Combine conditional classes with `cn()` from `frontend/src/lib/cn.ts`, and use `class-variance-authority` for components with variants (see `Button`).
+- The design tokens live in `frontend/src/styles/app.css`, in `@theme`. Use only those: colors `app`, `surface`, `fg`, `fg-muted`, `fg-faint`, `line`, `scrim`; text sizes `title`, `body`, `small`, `micro`, `label`; spacing on a 4px base plus `gutter`, `gutter-story`, `gutter-modal`, `indent`, `indent-story`, `modal-y`, `section`, `page-top`, `page-bottom`. Tailwind's default palette and sizes are switched off.
+- Themes and reader preferences swap token values through attributes (`data-theme` on html; `data-font-family`, `data-type-size` and `data-spacing-wide` on body), so components need no theme variants.
+- Feed article HTML is styled by element in `frontend/src/styles/entry-content.css`. The Komorebi shader keeps plain CSS modules.
+- Tailwind only generates classes it finds as whole strings in the source. Never build class names with template strings.
+
+## Visual Regression Check
+Playwright screenshots guard styling changes. Baselines contain feed content, so they stay local in `frontend/e2e/.local/` (gitignored).
+- Run against a production build: `next build` and `next start`, then `VISUAL_BASE_URL=http://localhost:<port> pnpm visual` in `frontend/`.
+- `pnpm visual:record` records fresh API fixtures and baselines. It signs in as the local user with the most feeds (or `E2E_USER_ID`) and blocks every write to the API.

@@ -1,17 +1,23 @@
-import styles from './Footer.module.sass';
+const linkClass = 'text-body/[1.25] text-fg no-underline';
 
 export function Footer() {
   return (
-    <div className={styles.footer}>
-      <ul className={styles.footer_List}>
-        <li className={styles.footer_Item}>
-          <a href="mailto:info@driesbos.com">Feedback</a>
+    <div className="flex h-[200px] flex-col">
+      <ul className="flex list-none items-center justify-between">
+        <li>
+          <a className={linkClass} href="mailto:info@driesbos.com">
+            Feedback
+          </a>
         </li>
-        <li className={styles.footer_Item}>
-          <a href="https://peace.blog/newsletter">Newsletter</a>
+        <li>
+          <a className={linkClass} href="https://peace.blog/newsletter">
+            Newsletter
+          </a>
         </li>
-        <li className={styles.footer_Item}>
-          <a href="https://www.instagram.com/dries_bos">IG</a>
+        <li>
+          <a className={linkClass} href="https://www.instagram.com/dries_bos">
+            IG
+          </a>
         </li>
       </ul>
     </div>

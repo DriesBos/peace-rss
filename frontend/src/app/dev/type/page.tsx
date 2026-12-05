@@ -1,99 +1,104 @@
 import { DevShell, DevSection } from '../_components/DevShell';
-import styles from '../dev.module.sass';
+import { dev } from '../_components/devClasses';
+import { cn } from '@/lib/cn';
 
 export const metadata = { title: 'Type system · Dev' };
 
-// Snapshot of styles/vars.sass mixins and styles/cssVars.sass type tokens.
-// Samples render with the real mixins, so they follow the Type size and
-// Font family settings in the menu.
+// Snapshot of the type tokens in styles/app.css and the Tailwind text utilities.
+// Samples use the real classes, so they follow the Type size and Font family
+// settings in the menu. Class names are literal strings so Tailwind generates them.
 const TYPE_STYLES = [
   {
-    mixin: 'font-title',
-    token: '--type-title',
+    utility: 'text-title',
+    token: '--text-title',
     size: '20px / 22px',
     lineHeight: '1.45',
     letterSpacing: 'normal',
-    usedIn: 'EntryPanel; also h1/h2 in globals.sass and page section titles',
-    className: styles.sample_title,
+    usedIn: 'EntryPanel; also h1/h2 in app.css and page section titles',
+    className: 'text-title font-display font-(weight:--display-weight)',
     sample: 'The pattern of sunlight filtering through the leaves',
   },
   {
-    mixin: 'font-body',
-    token: '--type-body',
+    utility: 'text-body',
+    token: '--text-body',
     size: '16px / 18px',
     lineHeight: '1.54',
     letterSpacing: '0.02em',
     usedIn:
-      'AddModal, EntryList, EntryPanel, LabeledInput, LabeledSelect, MenuModal, app page; p/span default in globals.sass',
-    className: styles.sample_body,
+      'AddModal, EntryList, EntryPanel, LabeledInput, LabeledSelect, MenuModal, app page; p/span default in app.css',
+    className: 'text-body',
     sample:
       'Reading should give energy. In the right space, reading becomes a joyful habit.',
   },
   {
-    mixin: 'font-nav',
-    token: '--type-nav',
+    utility: 'text-body/[1.25]',
+    token: '--text-body',
     size: '16px / 18px',
     lineHeight: '1.25',
     letterSpacing: 'normal',
     usedIn: 'BackButton, Button (nav), Footer, MenuModal, TheHeader',
-    className: styles.sample_nav,
+    className: 'text-body/[1.25]',
     sample: 'Organise  Settings  Info',
   },
   {
-    mixin: 'font-button',
-    token: '--type-button',
+    utility: 'text-body/[1.25]',
+    token: '--text-body',
     size: '16px / 18px',
     lineHeight: '1.25',
     letterSpacing: 'normal',
     usedIn: 'Button (primary)',
-    className: styles.sample_button,
+    className: 'text-body/[1.25]',
     sample: 'Add feed',
   },
   {
-    mixin: 'font-caption',
-    token: '--type-caption',
+    utility: 'text-small/[1.45]',
+    token: '--text-small',
     size: '14px / 16px',
     lineHeight: '1.45',
     letterSpacing: 'normal',
     usedIn: 'app page',
-    className: styles.sample_caption,
+    className: 'text-small/[1.45]',
     sample: 'Caption text under an image',
   },
   {
-    mixin: 'font-meta',
-    token: '--type-meta',
+    utility: 'text-small',
+    token: '--text-small',
     size: '14px / 16px',
     lineHeight: '1.25',
     letterSpacing: 'normal',
     usedIn: 'EntryItem, EntryPanel, app page',
-    className: styles.sample_meta,
+    className: 'text-small',
     sample: '12.11.26 — By: The Guardian',
   },
   {
-    mixin: 'font-summary',
-    token: '--type-summary',
+    utility: 'text-small',
+    token: '--text-small',
     size: '14px / 16px',
     lineHeight: '1.25',
     letterSpacing: 'normal',
     usedIn: 'EntryItem (preview)',
-    className: styles.sample_summary,
+    className: 'text-small',
     sample: 'A short preview of the article, cut after a few lines.',
   },
   {
-    mixin: 'font-count',
-    token: '--type-count',
+    utility: 'text-micro',
+    token: '--text-micro',
     size: '10px / 11px',
     lineHeight: '1',
     letterSpacing: 'normal',
     usedIn: 'Button (count), LabelWithCount',
-    className: styles.sample_count,
+    className: 'text-micro',
     sample: '128',
   },
 ];
 
 const OTHER_TOKENS = [
-  { token: '--type-data', size: '14px / 16px', note: 'Defined, used once' },
-  { token: '--type-input', size: '16px / 18px', note: 'Form inputs' },
+  {
+    token: '--text-label',
+    size: '14px / 16px',
+    note: 'text-label: line-height 1.25, tracking 0.2em',
+  },
+  { token: '--text-body', size: '16px / 18px', note: 'Form inputs use text-body' },
 ];
 
 const FAMILIES = [
@@ -130,37 +135,37 @@ const FAMILIES = [
 const ONE_OFFS = [
   'LandingPage: font-size 3.5rem / 15vw / 16px, letter-spacing -0.02em',
   'AddModal, EditModal: font-size 13px',
-  'app page.module.sass: font-size 13px and 14px, letter-spacing 0.24em and 0.18em',
+  'app page: font-size 13px and 14px, letter-spacing 0.24em and 0.18em',
   'TheHeader: line-height 1',
   'EntryPanel article content: line-height 1.1 !important on headings',
-  'about, updates, tips, notifications: section titles at --type-title, weight 400',
+  'about, updates, tips, notifications: section titles at --text-title, weight 400',
 ];
 
 export default function TypeSystemPage() {
   return (
     <DevShell
       current="/dev/type"
-      intro="Every typography style in the app today, from styles/vars.sass and styles/cssVars.sass. Sizes read default / larger type size."
+      intro="Every typography style in the app today, from styles/app.css. Sizes read default / larger type size."
     >
       <DevSection
         title="Type styles"
-        note="Sass mixins. Each sample uses the real mixin."
+        note="Tailwind text utilities, each set by a --text-* token. Each sample uses the real classes."
       >
-        <div className={styles.rows}>
+        <div className={dev.rows}>
           {TYPE_STYLES.map((style) => (
-            <div key={style.mixin} className={styles.row}>
-              <div className={styles.rowMeta}>
-                <span>@include {style.mixin}</span>
-                <span className={styles.code}>
+            <div key={style.utility + style.usedIn} className={dev.row}>
+              <div className={dev.rowMeta}>
+                <span>{style.utility}</span>
+                <span className={dev.code}>
                   {style.token} · {style.size}
                 </span>
-                <span className={styles.code}>
+                <span className={dev.code}>
                   line-height {style.lineHeight} · tracking{' '}
                   {style.letterSpacing}
                 </span>
-                <span className={styles.muted}>{style.usedIn}</span>
+                <span className={dev.muted}>{style.usedIn}</span>
               </div>
-              <div className={`${style.className} ${styles.sampleText}`}>
+              <div className={cn(style.className, dev.sampleText)}>
                 {style.sample}
               </div>
             </div>
@@ -168,22 +173,22 @@ export default function TypeSystemPage() {
         </div>
       </DevSection>
 
-      <DevSection title="Other type tokens" note="Sizes without a mixin.">
-        <div className={styles.tableScroll}>
-          <table className={styles.table}>
+      <DevSection title="Other type tokens" note="Sizes outside the style rows above.">
+        <div className={dev.tableScroll}>
+          <table className={dev.table}>
             <thead>
               <tr>
-                <th>Token</th>
-                <th>Size</th>
-                <th>Use</th>
+                <th className={dev.th}>Token</th>
+                <th className={dev.th}>Size</th>
+                <th className={dev.th}>Use</th>
               </tr>
             </thead>
             <tbody>
               {OTHER_TOKENS.map((token) => (
                 <tr key={token.token}>
-                  <td className={styles.code}>{token.token}</td>
-                  <td>{token.size}</td>
-                  <td>{token.note}</td>
+                  <td className={dev.tdCode}>{token.token}</td>
+                  <td className={dev.td}>{token.size}</td>
+                  <td className={dev.td}>{token.note}</td>
                 </tr>
               ))}
             </tbody>
@@ -193,18 +198,18 @@ export default function TypeSystemPage() {
 
       <DevSection
         title="Font families"
-        note="Loaded with next/font/local in app/layout.tsx. The menu's Font setting swaps --type-family and --type-family-display."
+        note="Loaded with next/font/local in app/layout.tsx. The menu's Font setting swaps --font-sans, --font-display and --display-weight."
       >
-        <div className={styles.rows}>
+        <div className={dev.rows}>
           {FAMILIES.map((family) => (
-            <div key={family.token} className={styles.row}>
-              <div className={styles.rowMeta}>
+            <div key={family.token} className={dev.row}>
+              <div className={dev.rowMeta}>
                 <span>{family.name}</span>
-                <span className={styles.code}>{family.token}</span>
-                <span className={styles.muted}>{family.role}</span>
+                <span className={dev.code}>{family.token}</span>
+                <span className={dev.muted}>{family.role}</span>
               </div>
               <div
-                className={styles.sampleText}
+                className={dev.sampleText}
                 style={{
                   fontFamily: family.family,
                   fontWeight: family.weight,
@@ -221,11 +226,11 @@ export default function TypeSystemPage() {
 
       <DevSection
         title="One-off values"
-        note="Hardcoded type values outside the mixins. Candidates to fold into tokens."
+        note="Hardcoded type values outside the text-* utilities. Candidates to fold into tokens."
       >
-        <ul className={styles.rows}>
+        <ul className={dev.rows}>
           {ONE_OFFS.map((item) => (
-            <li key={item} className={styles.code}>
+            <li key={item} className={dev.code}>
               {item}
             </li>
           ))}

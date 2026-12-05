@@ -1,4 +1,4 @@
-import styles from './page.module.sass';
+import { textPage } from '@/lib/textPage';
 import { EscapeToHome } from '@/components/EscapeToHome/EscapeToHome';
 import { BackButton } from '@/components/BackButton/BackButton';
 
@@ -19,14 +19,14 @@ const TIPS = [
 
 export default function TipsPage() {
   return (
-    <div className={styles.tipsPage}>
+    <div className={textPage.root}>
       <EscapeToHome />
-      <div className={styles.content}>
+      <div className={textPage.content}>
         <BackButton />
 
-        <div className={styles.textBlock}>
-          <h2 className={styles.sectionTitle}>Tips</h2>
-          <ol className={styles.tipsList}>
+        <div className={textPage.textBlock}>
+          <h2 className={textPage.sectionTitle}>Tips</h2>
+          <ol className={textPage.numberedList}>
             {TIPS.map((tip) => (
               <li key={tip}>{tip}</li>
             ))}

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import KomorebiShader from '@/components/KomorebiShader/KomorebiShader';
-import styles from './MainKomorebiLayer.module.sass';
+import { cn } from '@/lib/cn';
 import {
   DEFAULT_KOMOREBI_MAIN,
   getAppliedKomorebiMain,
@@ -98,12 +98,10 @@ export function MainKomorebiLayer() {
   return (
     <div
       aria-hidden="true"
-      className={[
-        styles.layer,
-        isVisible ? styles.layerVisible : '',
-      ]
-        .filter(Boolean)
-        .join(' ')}
+      className={cn(
+        'pointer-events-none opacity-0 transition-opacity duration-[320ms] ease-[ease] will-change-[opacity]',
+        isVisible && 'opacity-100',
+      )}
     >
       <KomorebiShader opacity={0.08} />
     </div>

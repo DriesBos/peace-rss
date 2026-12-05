@@ -5,7 +5,7 @@ A minimalist RSS reader built on Miniflux, wrapped in a modern Next.js UI with s
 ## What This Repo Contains
 
 - Next.js App Router frontend with API routes for Miniflux proxying
-- UI components in `frontend/src/components`, each with a co-located `.module.sass`
+- UI components in `frontend/src/components`, styled with Tailwind CSS v4
 - Miniflux + Postgres via Docker Compose
 - Caddy reverse proxy for local routing
 
@@ -18,7 +18,7 @@ A minimalist RSS reader built on Miniflux, wrapped in a modern Next.js UI with s
 docker compose up -d --build
 ```
 
-Note: the `frontend` container runs a production Next.js build, so edits to files (e.g. `.module.sass`) won’t show up until you rebuild (`--build`) and restart the `frontend` service.
+Note: the `frontend` container runs a production Next.js build, so edits to files (e.g. components or styles) won’t show up until you rebuild (`--build`) and restart the `frontend` service.
 
 3. Open the app:
 

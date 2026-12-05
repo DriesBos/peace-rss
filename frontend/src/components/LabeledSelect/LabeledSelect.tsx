@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import styles from './LabeledSelect.module.sass';
 
 type SelectOption = {
   value: string;
@@ -33,14 +32,14 @@ export function LabeledSelect({
   const [isActive, setIsActive] = useState(false);
 
   return (
-    <div className={styles.field}>
+    <div className="flex w-full flex-col gap-2">
       {label ? (
-        <label htmlFor={id} className={styles.label}>
+        <label htmlFor={id} className="text-body text-fg">
           {label}
         </label>
       ) : null}
 
-      <div className={styles.control}>
+      <div className="relative flex w-full items-center rounded-sm bg-fg px-4 pt-[5px] pb-[6px]">
         <select
           id={id}
           value={value}
@@ -48,7 +47,12 @@ export function LabeledSelect({
           onFocus={() => setIsActive(true)}
           onBlur={() => setIsActive(false)}
           disabled={disabled}
-          className={styles.select}
+          className={[
+            'size-full cursor-pointer appearance-none border-0 bg-transparent pr-16',
+            'text-(length:--text-body) text-app',
+            'transition-[border-color,opacity] duration-(--duration-base) ease-[ease]',
+            'focus:outline-none disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
+          ].join(' ')}
         >
           {placeholder ? (
             <option value="" disabled hidden={isActive}>
@@ -63,7 +67,7 @@ export function LabeledSelect({
         </select>
 
         {optionalHint && isEmpty ? (
-          <span className={styles.hint}>{optionalHint}</span>
+          <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-body text-fg-muted">{optionalHint}</span>
         ) : null}
       </div>
     </div>

@@ -1,6 +1,5 @@
 'use client';
 
-import styles from './EditModal.module.sass';
 import { ModalContainer } from '@/components/ModalContainer/ModalContainer';
 import { TagPicker } from '@/components/TagPicker/TagPicker';
 import { LabeledInput } from '@/components/LabeledInput/LabeledInput';
@@ -113,10 +112,10 @@ export function EditModal({
       onClose={onClose}
       ariaLabel={editType === 'feed' ? 'Edit Feed' : 'Edit Tag'}
     >
-      <div className={styles.editModal}>
+      <div className="flex flex-col gap-4 px-gutter-modal py-12">
         {editType === 'tag' ? (
-          <form onSubmit={handleSubmitTag} className={styles.editForm}>
-            <div className={styles.formField}>
+          <form onSubmit={handleSubmitTag} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
               <LabeledInput
                 id="edit-tag-title"
                 label="Tag name"
@@ -127,7 +126,7 @@ export function EditModal({
               />
             </div>
 
-            <div className={styles.formActions}>
+            <div className="flex items-center justify-between">
               <Button
                 variant="primary"
                 type="submit"
@@ -153,11 +152,11 @@ export function EditModal({
               </Button>
             </div>
 
-            {editError && <div className={styles.error}>{editError}</div>}
+            {editError && <div className="border border-fg-muted bg-surface px-3 py-[10px] text-[13px] whitespace-pre-wrap text-fg wrap-anywhere">{editError}</div>}
           </form>
         ) : (
-          <form onSubmit={handleSubmitFeed} className={styles.editForm}>
-            <div className={styles.formField}>
+          <form onSubmit={handleSubmitFeed} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
               <LabeledInput
                 id="edit-feed-title"
                 label="Feed name"
@@ -168,7 +167,7 @@ export function EditModal({
               />
             </div>
 
-            <div className={styles.formField}>
+            <div className="flex flex-col gap-2">
               <LabeledInput
                 id="edit-feed-url"
                 label="Feed web address"
@@ -194,7 +193,7 @@ export function EditModal({
               emptyHint="No tags yet. Add one from the menu."
             />
 
-            <div className={styles.formActions}>
+            <div className="flex items-center justify-between">
               <Button
                 variant="primary"
                 type="submit"
@@ -222,7 +221,7 @@ export function EditModal({
               </Button>
             </div>
 
-            {editError && <div className={styles.error}>{editError}</div>}
+            {editError && <div className="border border-fg-muted bg-surface px-3 py-[10px] text-[13px] whitespace-pre-wrap text-fg wrap-anywhere">{editError}</div>}
           </form>
         )}
       </div>

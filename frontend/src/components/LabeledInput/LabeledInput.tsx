@@ -1,7 +1,6 @@
 'use client';
 
 import type { HTMLInputTypeAttribute } from 'react';
-import styles from './LabeledInput.module.sass';
 
 type LabeledInputProps = {
   id: string;
@@ -23,8 +22,8 @@ export function LabeledInput({
   type = 'text',
 }: LabeledInputProps) {
   return (
-    <div className={styles.field}>
-      <label htmlFor={id} className={styles.label}>
+    <div className="flex w-full flex-col gap-2">
+      <label htmlFor={id} className="text-body text-fg">
         {label}
       </label>
       <input
@@ -34,7 +33,12 @@ export function LabeledInput({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         disabled={disabled}
-        className={styles.input}
+        className={[
+          'w-full min-w-[150px] appearance-none rounded-sm border border-fg-muted bg-transparent px-2 pt-[5px] pb-[6px]',
+          'text-(length:--text-body) text-fg placeholder:text-(length:--text-body) placeholder:text-fg-muted',
+          'transition-[border-color,opacity] duration-(--duration-base) ease-[ease]',
+          'focus:border-fg focus:outline-none disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
+        ].join(' ')}
       />
     </div>
   );

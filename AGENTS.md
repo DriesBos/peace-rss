@@ -21,7 +21,8 @@ Guidance for AI coding agents (Claude, Codex, etc.) working in this repo. Keep i
 ## Code conventions
 
 - Frontend: Next.js App Router in `frontend/`, pnpm, Node 24.
-- Each component lives in its own folder in `frontend/src/components/` with a co-located `.module.sass`. Shared variables are in `frontend/src/styles/vars.sass`.
+- Each component lives in its own folder in `frontend/src/components/`. Style with Tailwind v4 utilities and only the design tokens in `frontend/src/styles/app.css`; see Styling Convention in `docs/DEVELOPMENT.md`.
+- After styling changes, run the visual check (`pnpm visual` in `frontend/`, see `docs/DEVELOPMENT.md`).
 - API routes in `frontend/src/app/api/` proxy Miniflux. Auth is self-hosted Better Auth (`frontend/src/lib/auth.ts`); routes get the user's Miniflux token through `requireMinifluxToken()`.
 - Run `pnpm lint` in `frontend/` before finishing.
 

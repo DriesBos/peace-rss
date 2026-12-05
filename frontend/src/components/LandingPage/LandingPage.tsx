@@ -6,7 +6,6 @@ import { Button } from '@/components/Button/Button';
 import KomorebiShader from '@/components/KomorebiShader/KomorebiShader';
 import { LabeledInput } from '@/components/LabeledInput/LabeledInput';
 import { authClient } from '@/lib/authClient';
-import styles from './LandingPage.module.sass';
 
 type Mode = 'form' | 'check-email' | 'verifying';
 
@@ -81,28 +80,32 @@ export function LandingPage() {
   return (
     <>
       <KomorebiShader opacity={0.1} />
-      <div className={styles.landingPage}>
-        <div className={styles.content}>
-          <div className={styles.intro}>
-            <h1 className={styles.soulSister}>Komorebi</h1>
-            <p>Enjoy your reading</p>
+      <div className="relative z-1 flex size-full min-h-lvh flex-col items-center justify-center">
+        <div className="flex flex-col items-center justify-center gap-16">
+          <div className="flex flex-col items-center gap-4">
+            <h1 className="text-center font-logo text-[3.5rem] tracking-[-0.02em] [@media(max-width:768px)]:text-[15vw]">Komorebi</h1>
+            <p className="text-center text-[16px] text-fg-muted">Enjoy your reading</p>
           </div>
 
           {mode === 'verifying' && (
-            <div className={styles.form}>
-              <p className={styles.hint}>Signing you in…</p>
+            <div className="flex w-[min(320px,calc(100vw-2rem))] flex-col items-center gap-6">
+              <p className="text-center text-[14px] text-fg-muted">Signing you in…</p>
             </div>
           )}
 
           {mode === 'check-email' && (
-            <div className={styles.form}>
-              <p className={styles.message}>We sent a sign-in link to {email}.</p>
-              <p className={styles.hint}>
+            <div className="flex w-[min(320px,calc(100vw-2rem))] flex-col items-center gap-6">
+              <p className="text-center text-[14px] text-fg">We sent a sign-in link to {email}.</p>
+              <p className="text-center text-[14px] text-fg-muted">
                 Open it on this device. It expires in 15 minutes.
               </p>
-              <ul className={styles.secondary}>
+              <ul className="flex flex-col items-center gap-2">
                 <li>
-                  <button type="button" onClick={() => setMode('form')}>
+                  <button
+                    type="button"
+                    className="cursor-pointer text-[14px] text-fg-muted transition-colors duration-(--duration-fast) ease-[ease] hover:text-fg"
+                    onClick={() => setMode('form')}
+                  >
                     Use a different email
                   </button>
                 </li>
@@ -111,7 +114,7 @@ export function LandingPage() {
           )}
 
           {mode === 'form' && (
-            <form className={styles.form} onSubmit={handleSubmit} noValidate>
+            <form className="flex w-[min(320px,calc(100vw-2rem))] flex-col items-center gap-6" onSubmit={handleSubmit} noValidate>
               <LabeledInput
                 id="auth-email"
                 label="Email"
@@ -122,12 +125,12 @@ export function LandingPage() {
               />
 
               {error && (
-                <p className={styles.error} role="alert">
+                <p className="text-center text-[14px] text-fg opacity-85" role="alert">
                   {error}
                 </p>
               )}
 
-              <ul className={styles.links}>
+              <ul className="flex justify-center">
                 <li>
                   <Button variant="primary" type="submit" disabled={pending}>
                     <span>{pending ? 'One moment…' : 'Send sign-in link'}</span>

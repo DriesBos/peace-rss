@@ -11,7 +11,7 @@ import {
 import { createPortal } from 'react-dom';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
-import styles from './SlidePanel.module.sass';
+import { cn } from '@/lib/cn';
 import { Button } from '@/components/Button/Button';
 import { IconArrowLeft } from '@/components/icons/IconArrowLeft';
 import { useDisableScroll } from '@/hooks/useDisableScroll';
@@ -293,7 +293,7 @@ export function SlidePanel({
     <>
       {/* Backdrop overlay */}
       <div
-        className={styles.slidePanel_Backdrop}
+        className="pointer-events-none fixed inset-0 z-[calc(var(--z-panel)-1)] bg-scrim opacity-0 data-[open=true]:pointer-events-auto"
         ref={overlayRef}
         onClick={() => {
           if (!isOpen) return;
@@ -305,12 +305,16 @@ export function SlidePanel({
 
       {/* Slide panel */}
         <div
-          className={styles.slidePanel_Frame}
+          className="pointer-events-none fixed inset-0 z-(--z-panel) flex justify-end"
           aria-hidden={ariaHidden}
           data-open={isOpen}
         >
           <div
-            className={styles.slidePanel_Container}
+            className={cn(
+              'pointer-events-auto relative h-dvh min-h-dvh w-screen max-w-full overflow-hidden bg-app outline-none',
+              // GSAP animates transform inline, so the start offset is a transform too, not translate.
+              '[transform:translate3d(100%,0,0)] backface-hidden [contain:paint] overscroll-none will-change-transform',
+            )}
             ref={panelRef}
             role="dialog"
             aria-modal="true"
@@ -319,18 +323,22 @@ export function SlidePanel({
             data-open={isOpen}
             onKeyDown={(event) => trapTabFocus(event, panelRef.current)}
           >
-            <div className={styles.slidePanel_Background} aria-hidden="true">
+            <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-[color-mix(in_srgb,var(--color-app)_82%,transparent)]" aria-hidden="true">
               <MainKomorebiLayer />
             </div>
             <div
-              className={styles.slidePanel_Scroller}
+              className="relative z-1 h-full min-h-full overflow-y-auto overscroll-contain [scrollbar-width:none] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden"
               ref={containerRef}
               tabIndex={-1}
             >
-              <div className={styles.slidePanel_Content}>
+              <div className="relative flex min-h-full grow flex-col gap-section pt-page-top">
                 <div
                   ref={headerRef}
-                  className={styles.slidePanel_Header}
+                  className={cn(
+                    'sticky top-0 z-1 flex h-[50px] shrink-0 items-center px-gutter',
+                    'border-b-0 border-b-line bg-transparent data-[stuck=true]:border-b data-[stuck=true]:bg-app',
+                    '[transition:background-color_var(--duration-slow)_ease,border-bottom-width_var(--duration-fast)_ease]',
+                  )}
                   data-stuck={isHeaderStuck}
                 >
                   <Button

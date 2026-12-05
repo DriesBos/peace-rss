@@ -5,7 +5,8 @@
 - Next.js
 - React
 - TypeScript
-- Sass modules (one `.module.sass` per component)
+- Tailwind CSS v4 (tokens in `frontend/src/styles/app.css`), `clsx` + `tailwind-merge` via `cn()`, `class-variance-authority`
+- Playwright for visual regression screenshots
 
 ## Auth
 

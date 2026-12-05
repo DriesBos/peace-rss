@@ -1,4 +1,4 @@
-import styles from './page.module.sass';
+import { textPage } from '@/lib/textPage';
 import { EscapeToHome } from '@/components/EscapeToHome/EscapeToHome';
 import { BackButton } from '@/components/BackButton/BackButton';
 
@@ -33,25 +33,25 @@ const UPDATE_ITEMS = [
 
 export default function UpdatesPage() {
   return (
-    <div className={styles.updatesPage}>
+    <div className={textPage.root}>
       <EscapeToHome />
-      <div className={styles.content}>
+      <div className={textPage.content}>
         <BackButton />
 
-        <div className={styles.textBlock}>
-          <h2 className={styles.sectionTitle}>Update Log</h2>
-          <div className={styles.updateList}>
+        <div className={textPage.textBlock}>
+          <h2 className={textPage.sectionTitle}>Update Log</h2>
+          <div className="flex flex-col gap-6">
             {UPDATE_ITEMS.map((update, index) => (
               <article
-                className={styles.updateItem}
+                className="flex flex-col gap-2"
                 key={`${update.title}-${index}`}
               >
-                <div className={styles.updateHeader}>
-                  <span className={styles.updateDate}>{update.date}</span>
-                  <span className={styles.updateDash}>—</span>
-                  <span className={styles.updateTitle}>{update.title}</span>
+                <div className="flex items-center gap-1">
+                  <span className="text-fg-muted">{update.date}</span>
+                  <span className="text-fg-muted">—</span>
+                  <span className="text-body">{update.title}</span>
                 </div>
-                <ol className={styles.updatePoints}>
+                <ol className="ml-8 flex list-outside list-decimal flex-col gap-[2px] [&>li]:list-outside [&>li]:list-decimal">
                   {update.items.map((item) => (
                     <li key={item}>{item}</li>
                   ))}

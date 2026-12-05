@@ -9,10 +9,11 @@
 ## Frontend (Next.js)
 - `frontend/src/app/`: App Router routes, API endpoints, and page UI
 - `frontend/src/app/_lib/`: route-level utilities and types
-- `frontend/src/components/`: UI components, each in its own folder with a co-located `.module.sass`
+- `frontend/src/components/`: UI components, each in its own folder
 - `frontend/src/hooks/`: shared hooks
 - `frontend/src/lib/`: shared utilities
-- `frontend/src/styles/`: Sass variables and shared styles
+- `frontend/src/styles/`: `app.css` (Tailwind setup and design tokens), `entry-content.css` (article HTML), `reset.css`
+- `frontend/e2e/`: Playwright visual regression screenshots
 
 ## Infra
 - `infra/proxy/Caddyfile.local`: local routing

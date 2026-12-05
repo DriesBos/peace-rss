@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
-import styles from './EntryList.module.sass';
 import { EntryItem } from '@/components/EntryItem/EntryItem';
 import { Button } from '@/components/Button/Button';
 import type { Entry, Feed } from '@/app/_lib/types';
@@ -140,10 +139,10 @@ export function EntryList({
     : 'No unread entries.';
 
   return (
-    <div className={styles.entryList}>
+    <div className="flex flex-col px-gutter">
       {entries.length === 0 && isLoading ? (
         <div
-          className={styles.entryList_Skeleton}
+          className="grid gap-6"
           style={{
             gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
           }}
@@ -153,24 +152,24 @@ export function EntryList({
           {Array.from({ length: SKELETON_CARD_COUNT }, (_, index) => (
             <div
               key={index}
-              className={styles.entryList_SkeletonCard}
+              className="h-24 rounded-sm"
               data-loading="true"
             />
           ))}
         </div>
       ) : entries.length === 0 ? (
-        <div className={styles.muted}>{emptyMessage}</div>
+        <div className="py-2 text-body text-fg-muted italic">{emptyMessage}</div>
       ) : (
         <div
           ref={listRef}
-          className={styles.entryList_Items}
+          className="relative"
           style={{ height: `${rowVirtualizer.getTotalSize()}px` }}
         >
           {/* Rows sit in normal flow inside one translated wrapper, so a row
               that grows after measuring pushes the next one down instead of
               overlapping it. */}
           <div
-            className={styles.entryList_Window}
+            className="absolute top-0 left-0 flex w-full flex-col"
             style={{
               gap: `${ROW_GAP}px`,
               transform: `translateY(${
@@ -186,7 +185,7 @@ export function EntryList({
                   key={virtualRow.key}
                   data-index={virtualRow.index}
                   ref={rowVirtualizer.measureElement}
-                  className={styles.entryList_Row}
+                  className="grid gap-6"
                   style={{
                     gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
                   }}
@@ -224,7 +223,7 @@ export function EntryList({
           </div>
         </div>
       )}
-      <div className={styles.entryList_Footer}>
+      <div className="flex justify-center px-gutter py-8">
         {canLoadMore && (
           <Button
             variant="primary"

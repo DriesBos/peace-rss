@@ -1,6 +1,6 @@
 "use client";
 
-import styles from "./KomorebiIOS.module.sass";
+import styles from "./KomorebiIOS.module.css";
 
 type KomorebiIOSProps = {
   opacity?: number;

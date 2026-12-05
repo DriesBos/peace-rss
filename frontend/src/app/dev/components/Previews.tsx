@@ -20,7 +20,8 @@ import { IconPlus } from '@/components/icons/IconPlus';
 import { IconSearch } from '@/components/icons/IconSearch';
 import { IconStar } from '@/components/icons/IconStar';
 import { Loader } from '@/components/Loader/Loader';
-import styles from '../dev.module.sass';
+import { cn } from '@/lib/cn';
+import { dev } from '../_components/devClasses';
 
 const ICONS = [
   ['IconArrowLeft', IconArrowLeft],
@@ -52,15 +53,13 @@ function Row({
   children: React.ReactNode;
 }) {
   return (
-    <div className={styles.row}>
-      <div className={styles.rowMeta}>
+    <div className={dev.row}>
+      <div className={dev.rowMeta}>
         <span>{name}</span>
-        <span className={styles.code}>{path}</span>
-        {props ? <span className={styles.muted}>{props}</span> : null}
+        <span className={dev.code}>{path}</span>
+        {props ? <span className={dev.muted}>{props}</span> : null}
       </div>
-      <div
-        className={`${styles.preview} ${stack ? styles.previewStack : ''}`}
-      >
+      <div className={cn(dev.preview, stack && dev.previewStack)}>
         {children}
       </div>
     </div>
@@ -73,7 +72,7 @@ export function PrimitivePreviews() {
   const [activePlus, setActivePlus] = useState(false);
 
   return (
-    <div className={styles.rows}>
+    <div className={dev.rows}>
       <Row
         name="Button · primary"
         path="components/Button"
@@ -210,12 +209,12 @@ export function PrimitivePreviews() {
           <span
             key={name}
             title={name}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
+            className="inline-flex items-center gap-2"
           >
             <IconWrapper>
               <Icon />
             </IconWrapper>
-            <span className={styles.code}>{name.replace('Icon', '')}</span>
+            <span className={dev.code}>{name.replace('Icon', '')}</span>
           </span>
         ))}
       </Row>
@@ -246,29 +245,22 @@ export function PrimitivePreviews() {
         props="label, fill · sweep underline, always centered"
         stack
       >
-        <div style={{ height: 160 }}>
+        <div className="h-40">
           <Loader fill />
         </div>
       </Row>
       <Row
         name="Loading surface"
-        path="styles/loading.sass"
+        path="styles/app.css"
         props='data-loading="true" pulses · "false" loaded · "error" still block'
       >
         {(['true', 'error', 'false'] as const).map((value) => (
           <div
             key={value}
             data-loading={value}
-            style={{
-              width: 120,
-              aspectRatio: '4 / 3',
-              borderRadius: 'var(--border-radius-containers)',
-              display: 'flex',
-              alignItems: 'flex-end',
-              padding: 8,
-            }}
+            className="flex aspect-[4/3] w-30 items-end rounded-sm p-2"
           >
-            <span className={styles.code}>{value}</span>
+            <span className={dev.code}>{value}</span>
           </div>
         ))}
       </Row>

@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo } from 'react';
-import styles from './AddModal.module.sass';
 import { ModalContainer } from '@/components/ModalContainer/ModalContainer';
 import { LabeledInput } from '@/components/LabeledInput/LabeledInput';
 import { LabeledSelect } from '@/components/LabeledSelect/LabeledSelect';
@@ -98,8 +97,8 @@ export function AddModal({
 
   return (
     <ModalContainer isOpen={isOpen} onClose={onClose} ariaLabel="Add">
-      <div className={styles.modalAdd}>
-        <form onSubmit={handleAddFeed} className={styles.formBlock}>
+      <div className="flex flex-col gap-12 px-gutter-modal py-12">
+        <form onSubmit={handleAddFeed} className="flex flex-col gap-4">
           <LabeledInput
             id="add-feed-url"
             label="Add content"
@@ -133,7 +132,7 @@ export function AddModal({
                 options={discoveredFeedOptions}
                 disabled={addFeedLoading || isLoading}
               />
-              <div className={styles.help}>
+              <div className="text-body text-fg-muted">
                 Choose a discovered feed and submit again.
               </div>
             </>
@@ -141,7 +140,7 @@ export function AddModal({
           <button
             type="submit"
             disabled={addFeedLoading || isLoading || !canSubmitFeed}
-            className={styles.linkButton}
+            className="w-fit cursor-pointer appearance-none border-0 bg-transparent p-0 text-body text-fg underline underline-offset-2 disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)"
           >
             {addFeedLoading
               ? 'Adding...'
@@ -149,10 +148,10 @@ export function AddModal({
                 ? 'Subscribe selected feed'
                 : 'Add feed'}
           </button>
-          {addFeedError && <div className={styles.error}>{addFeedError}</div>}
+          {addFeedError && <div className="border border-fg-muted bg-surface px-3 py-[10px] text-[13px] whitespace-pre-wrap text-fg wrap-anywhere">{addFeedError}</div>}
         </form>
 
-        <form onSubmit={handleAddTag} className={styles.formBlock}>
+        <form onSubmit={handleAddTag} className="flex flex-col gap-4">
           <LabeledInput
             id="add-tag-title"
             label="New tag"
@@ -168,7 +167,7 @@ export function AddModal({
           >
             {addTagLoading ? 'Adding...' : 'Add tag'}
           </Button>
-          {addTagError && <div className={styles.error}>{addTagError}</div>}
+          {addTagError && <div className="border border-fg-muted bg-surface px-3 py-[10px] text-[13px] whitespace-pre-wrap text-fg wrap-anywhere">{addTagError}</div>}
         </form>
       </div>
     </ModalContainer>

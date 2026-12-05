@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
-import '@/styles/vars.sass';
-import '@/styles/reset.css';
-import '@/styles/globals.sass';
+import '@/styles/app.css';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { FontFamilyController } from '@/components/FontFamilyController/FontFamilyController';
 import Notifications from '@/components/Notifications/Notifications';
@@ -153,7 +151,7 @@ export default async function RootLayout({
               ) : (
                 <>
                   <MainKomorebiLayer />
-                  <div className="mainContentLayer">
+                  <div className="relative z-1 min-h-[inherit]">
                     <GlobalKeybindings />
                     {children}
                   </div>

@@ -1,7 +1,7 @@
 import { BackButton } from '@/components/BackButton/BackButton';
 import { DevShell, DevSection } from '../_components/DevShell';
+import { dev } from '../_components/devClasses';
 import { PrimitivePreviews } from './Previews';
-import styles from '../dev.module.sass';
 
 export const metadata = { title: 'Component system · Dev' };
 
@@ -35,19 +35,19 @@ const UTILITIES = [
 
 function CatalogTable({ rows }: { rows: string[][] }) {
   return (
-    <div className={styles.tableScroll}>
-      <table className={styles.table}>
+    <div className={dev.tableScroll}>
+      <table className={dev.table}>
         <thead>
           <tr>
-            <th>Component</th>
-            <th>Role</th>
+            <th className={dev.th}>Component</th>
+            <th className={dev.th}>Role</th>
           </tr>
         </thead>
         <tbody>
           {rows.map(([name, role]) => (
             <tr key={name}>
-              <td className={styles.code}>{name}</td>
-              <td>{role}</td>
+              <td className={dev.tdCode}>{name}</td>
+              <td className={dev.td}>{role}</td>
             </tr>
           ))}
         </tbody>
@@ -64,13 +64,13 @@ export default function ComponentSystemPage() {
     >
       <DevSection title="Primitives" note="Live, with their real styles.">
         <PrimitivePreviews />
-        <div className={styles.row}>
-          <div className={styles.rowMeta}>
+        <div className={dev.row}>
+          <div className={dev.rowMeta}>
             <span>BackButton</span>
-            <span className={styles.code}>components/BackButton</span>
-            <span className={styles.muted}>href, label, ariaLabel</span>
+            <span className={dev.code}>components/BackButton</span>
+            <span className={dev.muted}>href, label, ariaLabel</span>
           </div>
-          <div className={styles.preview}>
+          <div className={dev.preview}>
             <BackButton href="/dev/components" label="Back" />
           </div>
         </div>

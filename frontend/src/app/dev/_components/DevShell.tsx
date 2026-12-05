@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { EscapeToHome } from '@/components/EscapeToHome/EscapeToHome';
 import { BackButton } from '@/components/BackButton/BackButton';
 import { DEV_PAGES } from '@/lib/devTools';
-import styles from '../dev.module.sass';
+import { cn } from '@/lib/cn';
+import { dev } from './devClasses';
 
 type DevShellProps = {
   current: (typeof DEV_PAGES)[number]['href'];
@@ -14,25 +15,29 @@ export function DevShell({ current, intro, children }: DevShellProps) {
   const page = DEV_PAGES.find((item) => item.href === current);
 
   return (
-    <div className={styles.devPage}>
+    <div className="relative min-h-full w-full text-fg">
       <EscapeToHome />
-      <div className={styles.content}>
+      <div className="flex flex-col gap-section pt-page-top pb-page-bottom">
         <BackButton />
-        <div className={styles.inner}>
-          <nav className={styles.devNav} aria-label="Dev pages">
+        <div className="flex flex-col gap-12 px-gutter-story select-text">
+          <nav className="flex flex-wrap gap-4" aria-label="Dev pages">
             {DEV_PAGES.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 data-active={item.href === current}
+                className={cn(
+                  'text-body/[1.25] text-fg-muted transition-colors duration-(--duration-base) ease-[ease] hover:text-fg',
+                  'data-[active=true]:text-fg',
+                )}
               >
                 {item.label}
               </Link>
             ))}
           </nav>
-          <header className={styles.pageHeader}>
+          <header className="flex flex-col gap-2">
             <h1>{page?.label}</h1>
-            {intro ? <p className={styles.muted}>{intro}</p> : null}
+            {intro ? <p className={dev.muted}>{intro}</p> : null}
           </header>
           {children}
         </div>
@@ -49,10 +54,10 @@ type SectionProps = {
 
 export function DevSection({ title, note, children }: SectionProps) {
   return (
-    <section className={styles.section}>
-      <div className={styles.sectionHeader}>
+    <section className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1 border-b border-line pb-2">
         <h2>{title}</h2>
-        {note ? <p className={styles.muted}>{note}</p> : null}
+        {note ? <p className={dev.muted}>{note}</p> : null}
       </div>
       {children}
     </section>

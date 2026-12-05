@@ -1,6 +1,6 @@
 'use client';
 
-import styles from './LabelWithCount.module.sass';
+import { cn } from '@/lib/cn';
 
 type LabelWithCountProps = {
   count: number | string;
@@ -13,14 +13,18 @@ export function LabelWithCount({
   count,
   children,
   as: Component = 'div',
-  className = '',
+  className,
 }: LabelWithCountProps) {
   return (
-    <Component className={`${styles.labelWithCount} ${className}`.trim()}>
+    <Component
+      className={cn('flex items-baseline justify-between text-fg', className)}
+    >
       {children}
       {(typeof count === 'string' ||
         (typeof count === 'number' && count > 0)) && (
-        <span className={styles.count}>{count}</span>
+        <span className="translate-x-px -translate-y-1.5 text-micro text-fg-muted">
+          {count}
+        </span>
       )}
     </Component>
   );

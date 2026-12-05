@@ -1,4 +1,4 @@
-import styles from './page.module.sass';
+import { textPage } from '@/lib/textPage';
 import { EscapeToHome } from '@/components/EscapeToHome/EscapeToHome';
 import { BackButton } from '@/components/BackButton/BackButton';
 
@@ -10,21 +10,21 @@ const VALUES = [
 
 export default function AboutPage() {
   return (
-    <div className={styles.aboutPage}>
+    <div className={textPage.root}>
       <EscapeToHome />
-      <div className={styles.content}>
+      <div className={textPage.content}>
         <BackButton />
 
-        <div className={styles.textBlock}>
-          <p className={styles.lead}>
+        <div className={textPage.textBlock}>
+          <p className={textPage.lead}>
             <i>ko-mo-re-bi </i>
             (木漏れ日) — Japanese — meaning the pattern of sunlight filtering
             through the leaves of trees, creating dappled patterns on an
             surface. The word evokes tranquility and captures both the physical
             place and gentle moments.
           </p>
-          <h2 className={styles.sectionTitle}>Our Values</h2>
-          <ol className={styles.valuesList}>
+          <h2 className={textPage.sectionTitle}>Our Values</h2>
+          <ol className={textPage.numberedList}>
             {VALUES.map((value) => (
               <li key={value}>{value}</li>
             ))}
