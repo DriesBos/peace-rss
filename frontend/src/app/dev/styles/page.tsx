@@ -36,16 +36,7 @@ const LIVE_COLORS = [
   '--color-text-secondary',
   '--color-text-inactive',
   '--color-modal-bg',
-  '--color-white',
-  '--color-black',
-];
-
-const UNDEFINED_TOKENS = [
-  { token: '--color-text-inverted', usedIn: 'IconWrapper' },
-  { token: '--color-bg-secondary', usedIn: 'EntryItem' },
-  { token: '--color-border (fallback #e6e6e6)', usedIn: 'app page' },
-  { token: '--color-text-primary (fallback #000)', usedIn: 'app page' },
-  { token: '--hover-opacity', usedIn: 'app page' },
+  '--color-text-inverted',
 ];
 
 const SPACING_SCALE = [
@@ -55,19 +46,16 @@ const SPACING_SCALE = [
   ['--one-half-rem', '24px'],
   ['--two-rem', '32px'],
   ['--three-rem', '48px'],
-  ['--four-rem', '64px'],
-  ['--eight-rem', '128px'],
 ];
 
 const SPACING_LAYOUT = [
   ['--space-sides-general', '8px, 16px from 745px'],
-  ['--space-sides-general-wide', '8px, 2px with Wide spacing (portrait)'],
+  ['--space-sides-general-wide', '8px, 16px from 745px, 2px with Wide spacing (portrait)'],
   ['--space-sides-stories', '16px, 32px from 745px'],
-  ['--space-sides-stories-wide', '16px, 8px with Wide spacing (portrait)'],
+  ['--space-sides-stories-wide', '16px, 32px from 745px, 8px with Wide spacing (portrait)'],
   ['--space-content-top', '128px'],
   ['--space-content-bottom', '64px'],
   ['--space-headcontent-gap', '64px'],
-  ['--space-caption-gap', '6px'],
   ['--space-titlemeta-gap', '4px'],
   ['--space-sides-modal', '16px, 2px with Wide spacing (portrait)'],
   ['--space-top-modal', '48px'],
@@ -80,30 +68,26 @@ const BORDERS = [
   ['--border-radius-image', '0'],
   ['--border-radius-containers', '4px'],
   ['--border-radius-buttons', '4px'],
-  ['--border-buttons', '1px solid var(--color-text)'],
   ['--border-buttons-inactive', '1px solid var(--color-text-secondary)'],
   ['--border-containers', '1px solid var(--color-text)'],
   ['--border-header', '1px solid color-mix(--color-text 10%)'],
 ];
 
 const MISC = [
-  ['--padding-buttons', '8px 16px'],
   ['--disabled-opacity', '0.33'],
+  ['--hover-opacity', '0.7'],
   ['--icon-size', '16px (18px larger)'],
   ['--icon-size-small', '12px (14px larger)'],
   ['--icon-size-wide', '32px (36px larger)'],
-  ['--transition-general', '0.33s ease'],
   ['--transition-theme', '0.33s ease'],
   ['--transition-buttons', '0.25s ease'],
-  ['--transition-modal', '0.33s ease-in'],
   ['--transition-header-toggle', '0.33s ease-in'],
   ['--transition-header-border', '0.165s ease'],
   ['--index-komorebi', '0'],
   ['--index-newsfeed', '100'],
   ['--index-slidepanel', '500'],
   ['--index-modal', '600'],
-  ['--index-menu', '700'],
-  ['$res-tabled (Sass)', '745px, the only breakpoint'],
+  ['$res-tablet (Sass)', '745px, the only breakpoint'],
 ];
 
 function TokenTable({ rows }: { rows: string[][] }) {
@@ -188,20 +172,6 @@ export default function StyleSystemPage() {
             </div>
           ))}
         </div>
-      </DevSection>
-
-      <DevSection
-        title="Used but not defined"
-        note="Referenced in styles with no definition, so they fall back or resolve to nothing."
-      >
-        <ul className={styles.rows}>
-          {UNDEFINED_TOKENS.map((item) => (
-            <li key={item.token} className={styles.warn}>
-              <span className={styles.code}>{item.token}</span>{' '}
-              <span className={styles.muted}>in {item.usedIn}</span>
-            </li>
-          ))}
-        </ul>
       </DevSection>
 
       <DevSection title="Spacing scale">

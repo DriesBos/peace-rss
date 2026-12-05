@@ -2,12 +2,11 @@
 
 :root
   // Colors
-  --color-white: #ffffff
-  --color-black: #000000
   --color-modal-bg: rgba(0, 0, 0, 0.4)
   --color-text: white
   --color-text-secondary: rgba(255, 255, 255, 0.5)
   --color-text-inactive: rgba(255, 255, 255, 0.25)
+  --color-text-inverted: var(--color-app)
   // Spacing
   --quarter-rem: 4px
   --half-rem: 8px
@@ -15,8 +14,6 @@
   --one-half-rem: 24px
   --two-rem: 32px
   --three-rem: 48px
-  --four-rem: 64px
-  --eight-rem: 128px
   // Spacing Content
   --space-sides-general: 8px
   --space-sides-general-wide: 8px
@@ -26,7 +23,6 @@
   --space-content-bottom: 64px
   //// Gap between content container items
   --space-headcontent-gap: 64px
-  --space-caption-gap: 6px
   --space-titlemeta-gap: 4px
   // Spacing Modals
   --space-sides-modal: 16px
@@ -35,32 +31,32 @@
   // Spacing btns
   --space-buttons-gap: 8px
   --space-icons-gap: 8px
-  @media (min-width: $res-tabled)
+  @media (min-width: $res-tablet)
     --space-sides-general: 16px
+    --space-sides-general-wide: 16px
     --space-sides-stories: 32px
+    --space-sides-stories-wide: 32px
 
   // Borders
   --border-radius-image: 0
   --border-radius-containers: 4px
   --border-radius-buttons: 4px
-  --border-buttons: 1px solid var(--color-text)
   --border-buttons-inactive: 1px solid var(--color-text-secondary)
   --border-containers: 1px solid var(--color-text)
   --border-header: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent)
 
   // Buttons
   --disabled-opacity: 0.33
-  --padding-buttons: 8px 16px
+  --hover-opacity: 0.7
   --icon-size: 16px
   --icon-size-small: 12px
   --icon-size-wide: 32px
 
   // Transitions
-  --transition-general: 0.33s ease
   --transition-theme: 0.33s ease
   --transition-buttons: 0.25s ease
-  --transition-modal: 0.33s ease-in
   --transition-header-toggle: 0.33s ease-in
+  --transition-header-border: 0.165s ease
 
   // Type
   --type-body: 16px
@@ -75,18 +71,12 @@
   --type-input: 16px
   --type-family: var(--font-untitled-sans), Helvetica, sans-serif
   --type-family-display: var(--font-untitled-sans), Helvetica, sans-serif
-  
-  // Transitions
-  --transition-general: 0.33s ease
-  --transition-theme: 0.33s ease
-  --transition-header-border: 0.165s ease
 
   // Z-index
   --index-newsfeed: 100
   --index-komorebi: 0
   --index-slidepanel: 500
   --index-modal: 600
-  --index-menu: 700
 
   // Theme Light
   &[data-theme="light"]
@@ -122,17 +112,6 @@ body
     --type-family-display-weight: 700
 
   // Font size
-  &[data-type-size='default']
-    --type-body: 16px
-    --type-title: 20px
-    --type-nav: 16px
-    --type-data: 14px
-    --type-button: 16px
-    --type-caption: 14px
-    --type-meta: 14px
-    --type-summary: 14px
-    --type-count: 10px
-    --type-input: 16px
   &[data-type-size="larger"]
     --type-body: 18px
     --type-title: 22px
