@@ -80,7 +80,7 @@ export function EntryItem({
                 aria-label={`Stack of ${stackCount} posts`}
               >
                 <IconStack />
-                <span aria-hidden="true">Stack {stackCount}</span>
+                <span aria-hidden="true">stack ({stackCount})</span>
               </span>
             ) : null}
           </div>

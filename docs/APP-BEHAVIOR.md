@@ -10,7 +10,7 @@
 ## Entry Loading
 
 - Lists are read from our own `reader` tables (see Tags And The Reader Database). Feeds with `hide_globally=true` stay out of `Unread` and `All` until a tag is selected.
-- List layout (Menu > Theme > List, stored per device in `localStorage`): `Stacked` (default) or `Chronological`. Stacked shows one card per source: its newest post that matches the current view, with a `Stack N` label in the meta line when the source has more than one. N counts unread posts in `Unread` and all posts in `All`. Clicking the card opens that newest post. Search and `Starred` are always chronological. The API side is `GET /api/entries?stack=feed`, which pages over sources.
+- List layout (Menu > Theme > List, stored per device in `localStorage`): `Stacked` (default) or `Chronological`. Stacked shows one card per source: its newest post that matches the current view, with a `stack (N)` label in the meta line when the source has more than one. N counts unread posts in `Unread` and all posts in `All`. Clicking the card opens that newest post. Search and `Starred` are always chronological. The API side is `GET /api/entries?stack=feed`, which pages over sources.
 - Original article fetching is manual. The reader shows Miniflux entry content by default, and `Fetch source` updates the entry through Miniflux when requested.
 
 ## Tags And The Reader Database
