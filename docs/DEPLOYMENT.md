@@ -53,3 +53,18 @@ Before the workflow can succeed, the server needs:
 - The deploy checks out the exact pushed commit, not a floating `git pull`.
 - The server checkout will be in detached `HEAD` state after deploy. That is intentional for deterministic releases.
 - If you prefer a pinned SSH host key instead of `ssh-keyscan`, set `DEPLOY_HOST_KEY`.
+
+## Database Backups
+
+`scripts/backup.sh` dumps both databases on the server's Postgres into `/opt/peace-rss/backups/`, gzipped, keeping the last 12 of each:
+
+- `miniflux_<timestamp>.sql.gz`: Miniflux tables and the app's `reader` schema (`POSTGRES_DB`).
+- `komorebi_auth_<timestamp>.sql.gz`: Better Auth users, sessions and accounts (`AUTH_POSTGRES_DB`).
+
+Restore one database (stop the frontend first so nothing writes to it):
+
+```bash
+gunzip -c backups/komorebi_auth_<timestamp>.sql.gz | docker compose -f docker-compose.prod.yml exec -T postgres psql -U "$POSTGRES_USER" -d komorebi_auth
+```
+
+The dump has no `DROP` statements, so restore into an empty database.

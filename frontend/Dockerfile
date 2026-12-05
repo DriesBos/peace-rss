@@ -1,10 +1,10 @@
-FROM node:24.22.2-bookworm AS deps
+FROM node:24.23.0-bookworm AS deps
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
-FROM node:24.22.2-bookworm AS builder
+FROM node:24.23.0-bookworm AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -16,7 +16,7 @@ RUN corepack enable && pnpm build
 
 
 
-FROM node:24.22.2-bookworm-slim AS runner
+FROM node:24.23.0-bookworm-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
