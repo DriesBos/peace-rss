@@ -1,12 +1,11 @@
 import 'server-only';
 
 import { betterAuth } from 'better-auth';
-import { hashPassword, verifyPassword } from 'better-auth/crypto';
 import { nextCookies } from 'better-auth/next-js';
-import bcrypt from 'bcryptjs';
+import { magicLink } from 'better-auth/plugins';
 import { headers } from 'next/headers';
 import { authPool } from '@/lib/authDb';
-import { sendPasswordResetEmail, sendVerificationEmail } from '@/lib/authEmail';
+import { sendMagicLinkEmail } from '@/lib/authEmail';
 
 const DAY = 60 * 60 * 24;
 
@@ -15,34 +14,6 @@ export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
   secret: process.env.BETTER_AUTH_SECRET,
   database: authPool,
-  emailAndPassword: {
-    enabled: true,
-    requireEmailVerification: true,
-    minPasswordLength: 8,
-    revokeSessionsOnPasswordReset: true,
-    password: {
-      // New passwords use Better Auth's default (scrypt). Users migrated from
-      // Clerk keep their bcrypt hash until they next change their password.
-      hash: hashPassword,
-      verify: async ({ hash, password }) => {
-        if (hash.startsWith('$2')) {
-          return bcrypt.compare(password, hash);
-        }
-        return verifyPassword({ hash, password });
-      },
-    },
-    sendResetPassword: async ({ user, url }) => {
-      await sendPasswordResetEmail(user.email, url);
-    },
-  },
-  emailVerification: {
-    sendOnSignUp: true,
-    sendOnSignIn: true,
-    autoSignInAfterVerification: true,
-    sendVerificationEmail: async ({ user, url }) => {
-      await sendVerificationEmail(user.email, url);
-    },
-  },
   session: {
     // 90-day sliding session: each day of use pushes expiry 90 days out.
     expiresIn: 90 * DAY,
@@ -52,7 +23,24 @@ export const auth = betterAuth({
       maxAge: 5 * 60,
     },
   },
-  plugins: [nextCookies()],
+  plugins: [
+    // Sign-in is an email link only: the same flow signs up new users and
+    // signs in existing ones, so there are no passwords to manage.
+    magicLink({
+      expiresIn: 15 * 60,
+      sendMagicLink: async ({ email, url, token }) => {
+        // Point the link at our own page, which verifies the token from the
+        // browser. Mail scanners that pre-open links (Outlook Safe Links) then
+        // can't use up the one-time token before the user clicks.
+        const link = new URL('/', url);
+        link.searchParams.set('mode', 'magic');
+        link.searchParams.set('token', token);
+        await sendMagicLinkEmail(email, link.toString());
+      },
+    }),
+    // Must stay last so plugin endpoints can set cookies in Next.js.
+    nextCookies(),
+  ],
 });
 
 export type Session = typeof auth.$Infer.Session;

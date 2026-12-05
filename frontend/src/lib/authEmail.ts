@@ -34,18 +34,10 @@ async function send(to: string, subject: string, text: string) {
   }
 }
 
-export function sendVerificationEmail(to: string, url: string) {
+export function sendMagicLinkEmail(to: string, url: string) {
   return send(
     to,
-    'Confirm your email for Komorebi',
-    `Welcome to Komorebi.\n\nConfirm your email address to start reading:\n${url}\n\nIf you did not sign up, you can ignore this email.`,
-  );
-}
-
-export function sendPasswordResetEmail(to: string, url: string) {
-  return send(
-    to,
-    'Reset your Komorebi password',
-    `Someone asked to reset the password for this Komorebi account.\n\nChoose a new password here (the link expires in 1 hour):\n${url}\n\nIf this was not you, you can ignore this email.`,
+    'Sign in to Komorebi',
+    `Open this link to sign in to Komorebi Reader:\n${url}\n\nThe link works once and expires in 15 minutes. If you did not ask for it, you can ignore this email.`,
   );
 }

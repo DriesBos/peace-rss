@@ -9,7 +9,7 @@
 
 ## Auth
 
-- Better Auth (self-hosted, email + password, Resend for emails)
+- Better Auth (self-hosted, email sign-in link, Resend for emails)
 
 ## Backend Services
 

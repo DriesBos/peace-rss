@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { NextResponse } from 'next/server';
-import { getSession } from '@/lib/auth';
+import { getSession, type Session } from '@/lib/auth';
 import { getMinifluxAccount, saveMinifluxAccount } from '@/lib/minifluxAccount';
 import { randomBytes, randomInt } from 'node:crypto';
 import { apiErrorResponse } from '@/lib/apiErrors';
@@ -118,12 +118,40 @@ async function prepareReader(userId: string, token: string): Promise<void> {
  * 4. Store the (encrypted) token in miniflux_account
  */
 export async function POST() {
+  const session = await getSession().catch(() => null);
+  if (!session) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  return withUserLock(session.user.id, () => provision(session));
+}
+
+/**
+ * The app can call bootstrap twice at once right after sign-in. Run them one
+ * after the other per user, so the second finds the account the first made
+ * instead of racing it to create the same Miniflux user.
+ */
+const userLocks = new Map<string, Promise<unknown>>();
+
+async function withUserLock<T>(userId: string, fn: () => Promise<T>): Promise<T> {
+  const previous = userLocks.get(userId) ?? Promise.resolve();
+  const current = previous.catch(() => undefined).then(fn);
+  userLocks.set(userId, current);
   try {
-    // 1. Require a session
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    return await current;
+  } finally {
+    if (userLocks.get(userId) === current) userLocks.delete(userId);
+  }
+}
+
+function isDuplicateUser(err: unknown): boolean {
+  return (
+    err instanceof MinifluxApiError &&
+    (err.body.includes('already exists') || err.body.includes('users_username_key'))
+  );
+}
+
+async function provision(session: Session): Promise<NextResponse> {
+  try {
     const userId = session.user.id;
 
     // 2-3. Check if already provisioned, and that Miniflux still accepts
@@ -175,7 +203,7 @@ export async function POST() {
         });
       } catch (err) {
         // If username already exists, try with random suffix
-        if (err instanceof MinifluxApiError && err.body.includes('already exists')) {
+        if (isDuplicateUser(err)) {
           const randomSuffix = randomBytes(2).toString('hex');
           username = `${username}-${randomSuffix}`;
 

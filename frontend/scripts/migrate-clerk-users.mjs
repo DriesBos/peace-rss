@@ -2,22 +2,19 @@
 /**
  * One-time migration of Clerk users into Better Auth.
  *
- * Copies every Clerk user with their Clerk ID, email, verification status,
- * bcrypt password hash (from the dashboard CSV export) and Miniflux token
- * (from Clerk privateMetadata). Safe to re-run: existing rows are skipped.
+ * Copies every Clerk user with their Clerk ID, email, verification status and
+ * Miniflux token (from Clerk privateMetadata). Sign-in is by email link, so no
+ * passwords move. Safe to re-run: existing rows are skipped.
  *
  * Env:
  *   CLERK_SECRET_KEY     Clerk production secret key (sk_live_...)
  *   AUTH_DATABASE_URL    Better Auth database (tables must exist: start the app once)
  *   MINIFLUX_TOKEN_KEY   Same value the app uses to encrypt Miniflux tokens
- *   CLERK_EXPORT_CSV     Optional path to the Clerk dashboard user export (for passwords)
  *
  * Usage:
  *   node scripts/migrate-clerk-users.mjs --dry-run
  *   node scripts/migrate-clerk-users.mjs
  */
-import { readFileSync } from 'node:fs';
-import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { symmetricEncrypt } from 'better-auth/crypto';
 
@@ -31,67 +28,6 @@ function requireEnv(name) {
     process.exit(1);
   }
   return value;
-}
-
-/** Minimal RFC 4180 CSV parser (quoted fields, escaped quotes, newlines in quotes). */
-function parseCsv(text) {
-  const rows = [];
-  let row = [];
-  let field = '';
-  let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') {
-        field += '"';
-        i++;
-      } else if (c === '"') {
-        quoted = false;
-      } else {
-        field += c;
-      }
-    } else if (c === '"') {
-      quoted = true;
-    } else if (c === ',') {
-      row.push(field);
-      field = '';
-    } else if (c === '\n' || c === '\r') {
-      if (c === '\r' && text[i + 1] === '\n') i++;
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = '';
-    } else {
-      field += c;
-    }
-  }
-  if (field || row.length) {
-    row.push(field);
-    rows.push(row);
-  }
-  const [header, ...data] = rows.filter((r) => r.some((v) => v !== ''));
-  return data.map((r) => Object.fromEntries(header.map((h, i) => [h.trim(), r[i] ?? ''])));
-}
-
-function loadPasswordDigests() {
-  const path = process.env.CLERK_EXPORT_CSV;
-  const digests = new Map();
-  if (!path) {
-    console.warn('CLERK_EXPORT_CSV not set: users will need "Forgot password" to sign in.');
-    return digests;
-  }
-  for (const row of parseCsv(readFileSync(path, 'utf8'))) {
-    const hasher = (row.password_hasher || 'bcrypt').toLowerCase();
-    if (row.id && row.password_digest) {
-      if (hasher !== 'bcrypt') {
-        console.warn(`Skipping password for ${row.id}: unsupported hasher ${hasher}`);
-        continue;
-      }
-      digests.set(row.id, row.password_digest);
-    }
-  }
-  console.log(`Loaded ${digests.size} password hashes from CSV`);
-  return digests;
 }
 
 async function fetchClerkUsers(secretKey) {
@@ -118,14 +54,13 @@ async function main() {
   const dbUrl = requireEnv('AUTH_DATABASE_URL');
   const tokenKey = requireEnv('MINIFLUX_TOKEN_KEY');
 
-  const digests = loadPasswordDigests();
   const clerkUsers = await fetchClerkUsers(secretKey);
   console.log(`Fetched ${clerkUsers.length} users from Clerk${dryRun ? ' (dry run)' : ''}`);
 
   const db = new pg.Client({ connectionString: dbUrl });
   await db.connect();
 
-  const stats = { users: 0, passwords: 0, miniflux: 0, skipped: 0, noEmail: 0, socialOnly: 0 };
+  const stats = { users: 0, miniflux: 0, skipped: 0, noEmail: 0 };
 
   try {
     for (const u of clerkUsers) {
@@ -141,13 +76,11 @@ async function main() {
       const email = primary.email_address.toLowerCase();
       const name = [u.first_name, u.last_name].filter(Boolean).join(' ') || email.split('@')[0];
       const verified = primary.verification?.status === 'verified';
-      const digest = digests.get(u.id);
       const meta = u.private_metadata ?? {};
-      if (!digest && (u.external_accounts?.length ?? 0) > 0) stats.socialOnly++;
 
       if (dryRun) {
         console.log(
-          `${u.id} ${email} verified=${verified} password=${digest ? 'yes' : 'no'} miniflux=${meta.minifluxToken ? meta.minifluxUsername : 'none'}`,
+          `${u.id} ${email} verified=${verified} miniflux=${meta.minifluxToken ? meta.minifluxUsername : 'none'}`,
         );
         continue;
       }
@@ -166,15 +99,6 @@ async function main() {
           continue;
         }
         stats.users++;
-
-        if (digest) {
-          await db.query(
-            `INSERT INTO account (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
-             VALUES ($1, $2, 'credential', $2, $3, now(), now())`,
-            [randomUUID(), u.id, digest],
-          );
-          stats.passwords++;
-        }
 
         if (meta.minifluxToken && meta.minifluxUsername) {
           await db.query(
@@ -196,9 +120,6 @@ async function main() {
   }
 
   console.log('Done:', stats);
-  if (stats.socialOnly) {
-    console.log(`${stats.socialOnly} users only had social sign-in; they can use "Forgot password" to set one.`);
-  }
 }
 
 main().catch((err) => {

@@ -1,6 +1,6 @@
 # Clerk → Better Auth cutover
 
-One-time steps to move production users from Clerk to Better Auth. Users keep their Clerk IDs and passwords; Miniflux data does not move. Every user signs in once after cutover because Clerk sessions cannot be carried over.
+One-time steps to move production users from Clerk to Better Auth. Users keep their Clerk IDs, so their feeds and tags stay linked; Miniflux data does not move. Sign-in is by email link, so no passwords move. Every user signs in once after cutover because Clerk sessions cannot be carried over.
 
 ## 1. Prepare (before deploying)
 
@@ -14,7 +14,7 @@ One-time steps to move production users from Clerk to Better Auth. Users keep th
    AUTH_EMAIL_FROM="Komorebi Reader <no-reply@komorebi-reader.com>"
    ```
    Keep `CLERK_SECRET_KEY` in `.env` until step 3 is done; the app no longer reads it.
-3. Export users from the Clerk dashboard (Users → Export, CSV). The CSV holds the bcrypt password hashes; keep it private and delete it after.
+   Resend is required: without it nobody can sign in.
 
 ## 2. Deploy
 
@@ -33,11 +33,10 @@ cd /opt/peace-rss
 set -a; . ./.env; set +a
 docker run --rm -it \
   --network "$(basename "$PWD")_default" \
-  -v "$PWD/frontend":/app -v /path/to/clerk-export.csv:/export.csv:ro \
+  -v "$PWD/frontend":/app \
   -w /app \
   -e CLERK_SECRET_KEY -e MINIFLUX_TOKEN_KEY \
   -e AUTH_DATABASE_URL="postgres://$POSTGRES_USER:$POSTGRES_PASSWORD@postgres:5432/komorebi_auth?sslmode=disable" \
-  -e CLERK_EXPORT_CSV=/export.csv \
   node:24-bookworm sh -c "corepack enable && pnpm install --frozen-lockfile && node scripts/migrate-clerk-users.mjs --dry-run"
 ```
 
@@ -48,5 +47,5 @@ Expected result: the number of migrated users matches Clerk, and `miniflux` matc
 ## 4. After cutover
 
 - Announce the one-time sign-in in Updates.
-- Users who only used social sign-in in Clerk have no password; they use "Forgot password" once.
+- Users sign in with their email address; the link signs them into their migrated account.
 - Remove `CLERK_SECRET_KEY` from `.env`. Keep the Clerk app for 30 days as a fallback, then delete it.

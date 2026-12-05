@@ -69,8 +69,8 @@ docker compose up -d --build frontend
 The local Miniflux/Postgres services use their own Docker volume. Auth uses a
 separate `komorebi_auth` database on the same local Postgres, so logging in with
 the same email address as production creates a separate development account.
-Without `RESEND_API_KEY`, verification and password-reset links are printed to
-the Next.js log instead of emailed.
+Without `RESEND_API_KEY`, sign-in links are printed to the Next.js log instead
+of emailed.
 
 To copy subscriptions into local development:
 
