@@ -5,8 +5,15 @@ import { BackButton } from '@/components/BackButton/BackButton';
 const UPDATE_ITEMS = [
   {
     date: '05.12.2026',
-    title: 'Simpler background',
-    items: ['Removed the komorebi background effect'],
+    title: 'Stacked list and simpler background',
+    items: [
+      'New stacked list: one card per source with its newest post, so busy feeds no longer bury quieter ones',
+      'Tap "stack (N)" to see all posts from that source',
+      'Switch between Stacked and Chronological under Menu > Theme',
+      'Sign in with a link sent to your email',
+      'Removed the komorebi background effect',
+      'General optimizations and refactoring',
+    ],
   },
     {
     date: '21.03.2026',
