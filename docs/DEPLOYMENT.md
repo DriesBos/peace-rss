@@ -80,3 +80,7 @@ Root's cron runs the script every day at 03:30 server time (the VPS clock is set
 Check the last runs with `journalctl -t peace-rss-backup --since -3d`, and the files with `sudo ls -lh /opt/peace-rss/backups`. The dumps are created mode 600 by root, so read them with `sudo`.
 
 The cron file lives on the server, not in the repo, so deploys leave it alone. The script path stays the same across deploys.
+
+### Off-server copy
+
+Lightsail automatic snapshots are on for the `peace-rss` instance (eu-central-1), daily at 20:00 UTC (05:00 JST), so each snapshot includes that night's dumps. Lightsail keeps the last 7.
