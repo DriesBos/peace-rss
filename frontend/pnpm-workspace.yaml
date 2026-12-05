@@ -5,3 +5,7 @@ allowBuilds:
 
 overrides:
   postcss: 8.5.32
+  cross-spawn: ^7.1.1
+  typescript-eslint: ^8.74.0
+  '@typescript-eslint/eslint-plugin': ^8.74.0
+  '@typescript-eslint/parser': ^8.74.0
