@@ -38,6 +38,6 @@ export function sendMagicLinkEmail(to: string, url: string) {
   return send(
     to,
     'Sign in to Komorebi',
-    `Open this link to sign in to Komorebi Reader:\n${url}\n\nThe link works once and expires in 15 minutes. If you did not ask for it, you can ignore this email.`,
+    `Open this link to sign in to Komorebi Reader:\n${url}\n\nUsing Komorebi from your home screen? Copy the link and paste it into the email field there.\n\nThe link works once and expires in 15 minutes. If you did not ask for it, you can ignore this email.`,
   );
 }

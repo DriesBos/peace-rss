@@ -1,42 +1,65 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/Button/Button';
 import { LabeledInput } from '@/components/LabeledInput/LabeledInput';
 import { authClient } from '@/lib/authClient';
 
-type Mode = 'form' | 'check-email' | 'verifying';
+type Mode = 'form' | 'verifying';
 
 const EXPIRED = 'That link has expired or was already used. Request a new one.';
 
+// Sign-in tokens are 32 letters (Better Auth's default generator).
+const BARE_TOKEN = /^[A-Za-z0-9]{32}$/;
+const TOKEN_PARAM = /[?&]token=([A-Za-z0-9%_-]+)/;
+
+/**
+ * The token of a pasted sign-in link, or null if the text isn't one. People
+ * paste more than the bare link: surrounding words, angle brackets, a whole
+ * copied email, an HTML-escaped `&amp;`, or a link broken over lines. So look
+ * for the `token=` parameter anywhere in the text, and also accept the token
+ * on its own. Email addresses never match, so typing one is unaffected.
+ */
+function linkToken(text: string): string | null {
+  const trimmed = text.trim();
+  if (BARE_TOKEN.test(trimmed)) return trimmed;
+  const normalized = trimmed.replace(/&amp;/gi, '&');
+  const match = normalized.match(TOKEN_PARAM) ?? normalized.replace(/\s+/g, '').match(TOKEN_PARAM);
+  if (!match) return null;
+  try {
+    const token = decodeURIComponent(match[1]);
+    return BARE_TOKEN.test(token) ? token : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Sign-in by email link. The same form signs up new users and signs in
- * existing ones: enter an email, open the link, done.
+ * existing ones: enter an email, open the link, done. The field also takes a
+ * pasted sign-in link, which is how the iOS home-screen app signs in: the
+ * link itself opens in Safari, whose cookies the app doesn't share.
  */
 export function LandingPage() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('form');
   const [email, setEmail] = useState('');
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const verifying = useRef(false);
 
-  // The emailed link lands here as /?mode=magic&token=...
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get('token');
-    if (params.get('mode') !== 'magic' || !token || verifying.current) return;
-    verifying.current = true;
-    window.history.replaceState(null, '', '/');
-    setMode('verifying');
-
-    (async () => {
+  const verifyToken = useCallback(
+    async (token: string) => {
+      if (verifying.current) return;
+      verifying.current = true;
+      setMode('verifying');
+      setError(null);
       try {
-        await authClient.magicLink.verify({ query: { token } });
-        const { data } = await authClient.getSession();
+        const { error: authError } = await authClient.magicLink.verify({ query: { token } });
+        const { data } = authError ? { data: null } : await authClient.getSession();
         if (data?.session) {
-          // Drop the used token from the address bar and load the reader.
           router.replace('/');
           router.refresh();
           return;
@@ -44,14 +67,41 @@ export function LandingPage() {
       } catch {
         // Fall through to the error below.
       }
+      verifying.current = false;
       setMode('form');
       setError(EXPIRED);
-    })();
-  }, [router]);
+    },
+    [router],
+  );
+
+  // The emailed link lands here as /?mode=magic&token=...
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token');
+    if (params.get('mode') !== 'magic' || !token) return;
+    // Drop the token from the address bar before using it.
+    window.history.replaceState(null, '', '/');
+    void verifyToken(token);
+  }, [verifyToken]);
+
+  function handleChange(value: string) {
+    const token = linkToken(value);
+    if (token) {
+      setEmail('');
+      void verifyToken(token);
+      return;
+    }
+    setEmail(value);
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (pending) return;
+    const token = linkToken(email);
+    if (token) {
+      void verifyToken(token);
+      return;
+    }
     if (!email.includes('@')) {
       setError('Enter your email address.');
       return;
@@ -68,7 +118,8 @@ export function LandingPage() {
         setError(authError.message ?? 'Something went wrong. Try again.');
         return;
       }
-      setMode('check-email');
+      setSentTo(email.trim());
+      setEmail('');
     } catch {
       setError('Something went wrong. Try again.');
     } finally {
@@ -91,26 +142,6 @@ export function LandingPage() {
             </div>
           )}
 
-          {mode === 'check-email' && (
-            <div className="flex w-[min(320px,calc(100vw-2rem))] flex-col items-center gap-6">
-              <p className="text-center text-[14px] text-fg">We sent a sign-in link to {email}.</p>
-              <p className="text-center text-[14px] text-fg-muted">
-                Open it on this device. It expires in 15 minutes.
-              </p>
-              <ul className="flex flex-col items-center gap-2">
-                <li>
-                  <button
-                    type="button"
-                    className="cursor-pointer text-[14px] text-fg-muted transition-colors duration-(--duration-fast) ease-[ease] hover:text-fg"
-                    onClick={() => setMode('form')}
-                  >
-                    Use a different email
-                  </button>
-                </li>
-              </ul>
-            </div>
-          )}
-
           {mode === 'form' && (
             <form className="flex w-[min(320px,calc(100vw-2rem))] flex-col items-center gap-6" onSubmit={handleSubmit} noValidate>
               <LabeledInput
@@ -118,9 +149,15 @@ export function LandingPage() {
                 label="Email"
                 type="email"
                 value={email}
-                onChange={setEmail}
+                onChange={handleChange}
                 disabled={pending}
               />
+
+              {sentTo && !error && (
+                <p className="text-center text-[14px] text-fg-muted" role="status">
+                  We sent a sign-in link to {sentTo}. Open it, or paste it above. It expires in 15 minutes.
+                </p>
+              )}
 
               {error && (
                 <p className="text-center text-[14px] text-fg opacity-85" role="alert">
