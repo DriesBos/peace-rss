@@ -27,7 +27,8 @@ Guidance for AI coding agents (Claude, Codex, etc.) working in this repo. Keep i
 ## Design
 
 - Figma file: https://www.figma.com/design/nNpzosPQh4AZHWt8v8o34O/komorebi-reader?node-id=26-11&m=dev
-- The "App" page in that file holds the app designs. Check it before building or restyling UI.
+- The "App" page in that file holds the app designs. 
+- The 'Inspiration" page in that file holds the app inspiration. 
 
 ## Docs
 
