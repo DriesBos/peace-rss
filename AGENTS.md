@@ -24,6 +24,11 @@ Guidance for AI coding agents (Claude, Codex, etc.) working in this repo. Keep i
 - API routes in `frontend/src/app/api/` proxy Miniflux. Auth is Clerk.
 - Run `pnpm lint` in `frontend/` before finishing.
 
+## Design
+
+- Figma file: https://www.figma.com/design/nNpzosPQh4AZHWt8v8o34O/komorebi-reader?node-id=26-11&m=dev
+- The "App" page in that file holds the app designs. Check it before building or restyling UI.
+
 ## Docs
 
 - Start at `docs/README.md` (stack, architecture, structure, development, deployment, app behavior).
