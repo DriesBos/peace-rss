@@ -10,7 +10,7 @@ services:
     restart: unless-stopped
 
   miniflux:
-    image: miniflux/miniflux:latest
+    image: miniflux/miniflux:2.3.6
     depends_on:
       - postgres
     environment:

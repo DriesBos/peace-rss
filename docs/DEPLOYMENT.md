@@ -56,7 +56,7 @@ Before the workflow can succeed, the server needs:
 
 ## Database Backups
 
-`scripts/backup.sh` dumps both databases on the server's Postgres into `/opt/peace-rss/backups/`, gzipped, keeping the last 12 of each:
+`scripts/backup.sh` dumps both databases on the server's Postgres into `/opt/peace-rss/backups/`, gzipped, keeping the last 14 of each (`KEEP`):
 
 - `miniflux_<timestamp>.sql.gz`: Miniflux tables and the app's `reader` schema (`POSTGRES_DB`).
 - `komorebi_auth_<timestamp>.sql.gz`: Better Auth users, sessions and accounts (`AUTH_POSTGRES_DB`).
@@ -68,3 +68,15 @@ gunzip -c backups/komorebi_auth_<timestamp>.sql.gz | docker compose -f docker-co
 ```
 
 The dump has no `DROP` statements, so restore into an empty database.
+
+### Daily schedule
+
+Root's cron runs the script every day at 03:30 server time (the VPS clock is set to JST), from `/etc/cron.d/peace-rss-backup`, and sends its output to the journal:
+
+```
+30 3 * * * root KEEP=14 /opt/peace-rss/scripts/backup.sh 2>&1 | logger -t peace-rss-backup
+```
+
+Check the last runs with `journalctl -t peace-rss-backup --since -3d`, and the files with `sudo ls -lh /opt/peace-rss/backups`. The dumps are created mode 600 by root, so read them with `sudo`.
+
+The cron file lives on the server, not in the repo, so deploys leave it alone. The script path stays the same across deploys.
