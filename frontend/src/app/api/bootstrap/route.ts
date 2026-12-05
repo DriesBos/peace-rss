@@ -1,7 +1,8 @@
 import 'server-only';
 
 import { NextResponse } from 'next/server';
-import { auth, clerkClient } from '@clerk/nextjs/server';
+import { getSession, type Session } from '@/lib/auth';
+import { getMinifluxAccount, saveMinifluxAccount } from '@/lib/minifluxAccount';
 import { randomBytes, randomInt } from 'node:crypto';
 import { apiErrorResponse } from '@/lib/apiErrors';
 import {
@@ -29,7 +30,7 @@ type MinifluxApiKey = {
 };
 
 /**
- * Generate a stable, sanitized username from Clerk user data
+ * Generate a stable, sanitized username from the user's email and id
  * Format: emailPrefix-userIdSuffix (e.g., driesbos-7h3k)
  */
 function generateUsername(email: string | undefined, userId: string): string {
@@ -69,7 +70,7 @@ function generateRandomPassword(): string {
 
 /**
  * True if Miniflux still accepts the token. A token goes stale when the
- * Miniflux database is reset (common locally) while Clerk keeps the old one.
+ * Miniflux database is reset (common locally) while our database keeps the old one.
  */
 async function tokenIsValid(token: string): Promise<boolean> {
   try {
@@ -107,38 +108,62 @@ async function prepareReader(userId: string, token: string): Promise<void> {
 /**
  * POST /api/bootstrap
  *
- * Provisions a Miniflux user for the currently authenticated Clerk user.
+ * Provisions a Miniflux user for the currently signed-in user.
  * If already provisioned, returns success immediately.
  *
  * Steps:
- * 1. Check if user already has minifluxToken in Clerk privateMetadata
+ * 1. Check if user already has a miniflux_account row
  * 2. If not, create Miniflux user (admin endpoint)
  * 3. Create API key for that user (authenticated as the new user)
- * 4. Store token in Clerk privateMetadata
+ * 4. Store the (encrypted) token in miniflux_account
  */
 export async function POST() {
+  const session = await getSession().catch(() => null);
+  if (!session) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  return withUserLock(session.user.id, () => provision(session));
+}
+
+/**
+ * The app can call bootstrap twice at once right after sign-in. Run them one
+ * after the other per user, so the second finds the account the first made
+ * instead of racing it to create the same Miniflux user.
+ */
+const userLocks = new Map<string, Promise<unknown>>();
+
+async function withUserLock<T>(userId: string, fn: () => Promise<T>): Promise<T> {
+  const previous = userLocks.get(userId) ?? Promise.resolve();
+  const current = previous.catch(() => undefined).then(fn);
+  userLocks.set(userId, current);
   try {
-    // 1. Require Clerk authentication
-    const { userId } = await auth();
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    return await current;
+  } finally {
+    if (userLocks.get(userId) === current) userLocks.delete(userId);
+  }
+}
 
-    // 2. Get Clerk user data
-    const client = await clerkClient();
-    const user = await client.users.getUser(userId);
+function isDuplicateUser(err: unknown): boolean {
+  return (
+    err instanceof MinifluxApiError &&
+    (err.body.includes('already exists') || err.body.includes('users_username_key'))
+  );
+}
 
-    // 3. Check if already provisioned
-    const metadata = user.privateMetadata as
-      | { minifluxToken?: string; minifluxUsername?: string }
-      | undefined;
-    if (metadata?.minifluxToken) {
-      if (await tokenIsValid(metadata.minifluxToken)) {
-        await prepareReader(userId, metadata.minifluxToken);
+async function provision(session: Session): Promise<NextResponse> {
+  try {
+    const userId = session.user.id;
+
+    // 2-3. Check if already provisioned, and that Miniflux still accepts
+    // the token (it goes stale when the Miniflux database is reset).
+    const existingAccount = await getMinifluxAccount(userId);
+    if (existingAccount) {
+      if (await tokenIsValid(existingAccount.token)) {
+        await prepareReader(userId, existingAccount.token);
         return NextResponse.json({
           ok: true,
           provisioned: true,
-          minifluxUsername: metadata.minifluxUsername ?? null,
+          minifluxUsername: existingAccount.username,
         });
       }
       console.warn(
@@ -147,16 +172,16 @@ export async function POST() {
     }
 
     // 4. Provision new Miniflux user
-    const email = user.emailAddresses[0]?.emailAddress;
+    const email = session.user.email;
     let username = generateUsername(email, userId);
     const password = generateRandomPassword();
 
-    // 5. Reuse the Miniflux user from metadata if it still exists (reset its
+    // 5. Reuse the linked Miniflux user if it still exists (reset its
     // password so we can mint a new API key), otherwise create one.
     let minifluxUser: MinifluxUser | null = null;
     let createdUser = false;
-    if (metadata?.minifluxUsername) {
-      minifluxUser = await findMinifluxUser(metadata.minifluxUsername);
+    if (existingAccount?.username) {
+      minifluxUser = await findMinifluxUser(existingAccount.username);
       if (minifluxUser) {
         await mfFetchAdmin(`/v1/users/${minifluxUser.id}`, {
           method: 'PUT',
@@ -178,7 +203,7 @@ export async function POST() {
         });
       } catch (err) {
         // If username already exists, try with random suffix
-        if (err instanceof MinifluxApiError && err.body.includes('already exists')) {
+        if (isDuplicateUser(err)) {
           const randomSuffix = randomBytes(2).toString('hex');
           username = `${username}-${randomSuffix}`;
 
@@ -222,7 +247,7 @@ export async function POST() {
         {
           method: 'POST',
           body: JSON.stringify({
-            description: `Auto-generated for Clerk user ${userId} (${new Date().toISOString()})`,
+            description: `Auto-generated for Komorebi user ${userId} (${new Date().toISOString()})`,
           }),
         }
       );
@@ -243,19 +268,16 @@ export async function POST() {
       );
     }
 
-    // 7. Store token in Clerk privateMetadata (merge, don't overwrite)
+    // 7. Store token in miniflux_account
     try {
-      const existing = (user.privateMetadata ?? {}) as Record<string, unknown>;
-
-      await client.users.updateUser(userId, {
-        privateMetadata: {
-          ...existing,
-          minifluxToken: apiKey.token,
-          minifluxUsername: username,
-        },
+      await saveMinifluxAccount({
+        userId,
+        minifluxUserId: minifluxUser?.id ?? null,
+        username,
+        token: apiKey.token,
       });
     } catch (err) {
-      console.error('Failed to update Clerk metadata:', err);
+      console.error('Failed to save Miniflux account link:', err);
       return NextResponse.json(
         { error: 'Failed to save user token' },
         { status: 500 }

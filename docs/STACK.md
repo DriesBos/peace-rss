@@ -9,7 +9,7 @@
 
 ## Auth
 
-- Clerk (frontend + server-side keys)
+- Better Auth (self-hosted, email sign-in link, Resend for emails)
 
 ## Backend Services
 
