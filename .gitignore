@@ -24,11 +24,6 @@ build/
 .env.test
 .env.*.local
 
-# Clerk
-.clerk/
-clerk.dev.json
-clerk.production.json
-
 ############################################
 # PostgreSQL
 ############################################

@@ -10,7 +10,7 @@
 
 - Frontend: Next.js (App Router, TS)
 - Styling: Tailwind CSS v4 (tokens in `frontend/src/styles/app.css`)
-- Auth: Clerk (open signup)
+- Auth: Better Auth (open signup, email sign-in link via Resend)
 - RSS backend: Miniflux v2
 - Infra: Docker Compose, single AWS Lightsail VM
 
@@ -19,11 +19,11 @@
 - Public: Next.js app only
 - Private: Miniflux + Postgres (internal network)
 - API flow: Browser → Next.js → Miniflux REST API
-- User mapping: Clerk user ↔ Miniflux user + API key
+- User mapping: Better Auth user ↔ Miniflux user + API key
 
 ## Auth & Users
 
-- Clerk handles signup/login/reset
+- Better Auth handles signup/login (email link, no passwords)
 - Open signup + email verification
 - First login → provision Miniflux user
 - Store mapping + encrypted API key server-side
@@ -100,7 +100,7 @@
 
 **Goal:** Turn project into shared product
 
-- Add Clerk auth (open signup + email verification)
+- Add auth (open signup + email verification)
 - On first login:
   - Provision Miniflux user
   - Create API key

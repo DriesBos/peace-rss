@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/Button/Button';
 import { authClient } from '@/lib/authClient';
 
-/** Replaces Clerk's UserButton: shows who is signed in, with a sign-out action. */
+/** Shows who is signed in, with a sign-out action. */
 export function AccountMenu() {
   const router = useRouter();
   const queryClient = useQueryClient();
