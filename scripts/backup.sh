@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Komorebi Reader - Weekly DB backup (Miniflux Postgres)
-PROJECT_DIR="/opt/peace-rss"
-BACKUP_DIR="${PROJECT_DIR}/backups"
-ENV_FILE="${PROJECT_DIR}/.env"
+# Komorebi Reader - Weekly DB backup
+# Dumps both databases on the shared Postgres:
+#   - POSTGRES_DB (Miniflux tables + the app's `reader` schema)
+#   - AUTH_POSTGRES_DB (Better Auth users, sessions, accounts)
+PROJECT_DIR="${PROJECT_DIR:-/opt/peace-rss}"
+COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
+BACKUP_DIR="${BACKUP_DIR:-${PROJECT_DIR}/backups}"
+ENV_FILE="${ENV_FILE:-${PROJECT_DIR}/.env}"
+KEEP="${KEEP:-12}"
 
 mkdir -p "${BACKUP_DIR}"
 cd "${PROJECT_DIR}"
 
-# Load env vars (POSTGRES_USER/POSTGRES_DB) if present
+# Load env vars (POSTGRES_USER/POSTGRES_DB/AUTH_POSTGRES_DB) if present
 if [ -f "${ENV_FILE}" ]; then
   set -a
   # shellcheck disable=SC1090
@@ -18,22 +23,23 @@ if [ -f "${ENV_FILE}" ]; then
 fi
 
 DB_USER="${POSTGRES_USER:-miniflux}"
-DB_NAME="${POSTGRES_DB:-miniflux}"
-
+DATABASES=("${POSTGRES_DB:-miniflux}" "${AUTH_POSTGRES_DB:-komorebi_auth}")
 TS="$(date +%F_%H%M%S)"
-OUT_SQL="${BACKUP_DIR}/miniflux_${TS}.sql"
 
-# Dump then compress
-docker compose exec -T postgres pg_dump -U "${DB_USER}" "${DB_NAME}" > "${OUT_SQL}"
-gzip -f "${OUT_SQL}"
+for DB_NAME in "${DATABASES[@]}"; do
+  OUT_GZ="${BACKUP_DIR}/${DB_NAME}_${TS}.sql.gz"
 
-OUT_GZ="${OUT_SQL}.gz"
-if [ ! -s "${OUT_GZ}" ]; then
-  echo "Backup failed: ${OUT_GZ} is empty" >&2
-  exit 1
-fi
+  # Dump and compress in one go; pipefail makes a failed pg_dump fail the script.
+  docker compose -f "${COMPOSE_FILE}" exec -T postgres \
+    pg_dump -U "${DB_USER}" "${DB_NAME}" | gzip > "${OUT_GZ}"
 
-# Retention: keep last 12 backups
-ls -1t "${BACKUP_DIR}"/miniflux_*.sql.gz 2>/dev/null | tail -n +13 | xargs -r rm -f
+  if ! gzip -dc "${OUT_GZ}" | grep -q "PostgreSQL database dump complete"; then
+    echo "Backup failed: ${OUT_GZ} is empty or incomplete" >&2
+    exit 1
+  fi
 
-echo "Backup complete: ${OUT_GZ}"
+  # Retention: keep the last ${KEEP} backups per database
+  ls -1t "${BACKUP_DIR}/${DB_NAME}"_*.sql.gz 2>/dev/null | tail -n +"$((KEEP + 1))" | xargs -r rm -f
+
+  echo "Backup complete: ${OUT_GZ}"
+done
