@@ -1,8 +1,4 @@
-import {
-  extractThumbnailFromHtml,
-  resolveAbsoluteUrl,
-} from '@/lib/entryThumbnail';
-import { createEntryPreview } from '@/lib/entryListMeta';
+import { createEntryPreview, getEntryListMeta } from '@/lib/entryListMeta';
 
 /**
  * Automatic tags: set on a post when it is mirrored.
@@ -127,16 +123,11 @@ export type DerivedEntryFields = {
 const MAX_SEARCH_TEXT_LENGTH = 20000;
 
 export function deriveEntryFields(entry: DetectableEntry): DerivedEntryFields {
-  const imageEnclosure = (entry.enclosures ?? []).find((enclosure) =>
-    (enclosure.mime_type ?? '').toLowerCase().startsWith('image/'),
-  );
-  const thumbnail =
-    resolveAbsoluteUrl(extractThumbnailFromHtml(entry.content), entry.url) ||
-    imageEnclosure?.url ||
-    null;
-
+  // Same rule as the Miniflux-backed list: image enclosures first (also
+  // when Miniflux stores them as application/octet-stream, as it does for
+  // The Guardian's media:content), then the first image in the HTML.
   return {
-    thumbnailUrl: thumbnail,
+    thumbnailUrl: getEntryListMeta(entry).thumbnail_url ?? null,
     preview: createEntryPreview(entry.content, 200) || null,
     contentText: htmlToText(entry.content).slice(0, MAX_SEARCH_TEXT_LENGTH),
     autoTags: detectAutoTags(entry),

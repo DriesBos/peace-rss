@@ -87,5 +87,12 @@ export const MIGRATIONS: Migration[] = [
       );
       CREATE INDEX entry_tags_tag_idx ON reader.entry_tags (tag_id);
     `,
+  },  {
+    // Thumbnails were only taken from enclosures typed image/*, so feeds
+    // whose image enclosures Miniflux stores as application/octet-stream
+    // (The Guardian) had none in the list. Rewinding the change cursor makes
+    // the next background sync re-mirror every entry with the fixed rule.
+    version: 2,
+    sql: `UPDATE reader.accounts SET last_changed_cursor = 0;`,
   },
 ];
