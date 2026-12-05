@@ -4,7 +4,8 @@ Guidance for AI coding agents (Claude, Codex, etc.) working in this repo. Keep i
 
 ## Branches and releases
 
-- Work on the local `preview` branch. Commit there and push to `origin/preview` (`git push origin preview`).
+- Work directly on the local `preview` branch in the main checkout (`~/Code/peace-rss`). Don't create feature branches or git worktrees unless the owner asks for one, even when another agent is working in the same checkout; keep to your own files instead.
+- Leave changes uncommitted for the owner to review. Commit and push to `origin/preview` (`git push origin preview`) when the owner asks.
 - Pushes to `preview` do not deploy.
 - `main` is production. Every push to `main` deploys to the VPS (`.github/workflows/deploy.yml`).
 - Only merge `preview` into `main` when the owner explicitly asks. Never push straight to `main`.
