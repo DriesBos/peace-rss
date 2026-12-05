@@ -5,15 +5,12 @@ import { ThemeProvider } from '@/components/ThemeProvider';
 import { FontFamilyController } from '@/components/FontFamilyController/FontFamilyController';
 import Notifications from '@/components/Notifications/Notifications';
 import { GlobalKeybindings } from '@/components/GlobalKeybindings/GlobalKeybindings';
-import { KomorebiMainController } from '@/components/KomorebiMainController/KomorebiMainController';
 import { LandingPage } from '@/components/LandingPage/LandingPage';
-import { MainKomorebiLayer } from '@/components/MainKomorebiLayer/MainKomorebiLayer';
 import { QueryProvider } from '@/components/QueryProvider/QueryProvider';
 import { SpacingWideController } from '@/components/SpacingWideController/SpacingWideController';
 import { TypeSizeController } from '@/components/TypeSizeController/TypeSizeController';
 import { getSession } from '@/lib/auth';
 import { DEFAULT_FONT_FAMILY } from '@/lib/fontFamily';
-import { DEFAULT_KOMOREBI_MAIN } from '@/lib/komorebi';
 import { DEFAULT_THEME, THEME_OPTIONS } from '@/lib/theme';
 import { DEFAULT_TYPE_SIZE } from '@/lib/typeSize';
 
@@ -128,7 +125,6 @@ export default async function RootLayout({
       <body
         className={`${untitledSans.variable} ${soulSister.variable} ${cheltenham.variable} ${imperial.variable}`}
         data-font-family={DEFAULT_FONT_FAMILY}
-        data-komorebi-main={DEFAULT_KOMOREBI_MAIN}
         data-spacing-wide="false"
         data-type-size={DEFAULT_TYPE_SIZE}
       >
@@ -142,7 +138,6 @@ export default async function RootLayout({
           <SpacingWideController />
           <FontFamilyController />
           <TypeSizeController />
-          <KomorebiMainController />
           <Notifications />
           <QueryProvider>
             <main>
@@ -150,7 +145,6 @@ export default async function RootLayout({
                 <LandingPage />
               ) : (
                 <>
-                  <MainKomorebiLayer />
                   <div className="relative z-1 min-h-[inherit]">
                     <GlobalKeybindings />
                     {children}

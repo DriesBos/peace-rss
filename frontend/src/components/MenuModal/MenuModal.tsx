@@ -44,14 +44,6 @@ import {
   type TypeSize,
 } from "@/lib/typeSize";
 import {
-  DEFAULT_KOMOREBI_MAIN,
-  getAppliedKomorebiMain,
-  isKomorebiMainPreference,
-  KOMOREBI_MAIN_LABELS,
-  setKomorebiMain,
-  type KomorebiMainPreference,
-} from "@/lib/komorebi";
-import {
   DEFAULT_THEME,
   isThemeOption,
   THEME_LABELS,
@@ -142,8 +134,6 @@ export function MenuModal({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [fontFamily, setFontFamilyChoice] =
     useState<FontFamilyPreference>(DEFAULT_FONT_FAMILY);
-  const [komorebiMain, setKomorebiMainChoice] =
-    useState<KomorebiMainPreference>(DEFAULT_KOMOREBI_MAIN);
   const [typeSize, setTypeSizeChoice] = useState<TypeSize>(DEFAULT_TYPE_SIZE);
   const { theme, setTheme } = useTheme();
   const queryClient = useQueryClient();
@@ -264,7 +254,6 @@ export function MenuModal({
     }
 
     setFontFamilyChoice(getAppliedFontFamily());
-    setKomorebiMainChoice(getAppliedKomorebiMain());
     setTypeSizeChoice(getAppliedTypeSize());
   }, [isOpen]);
 
@@ -474,27 +463,11 @@ export function MenuModal({
     [],
   );
 
-  const komorebiMainOptions = useMemo(
-    () =>
-      Object.entries(KOMOREBI_MAIN_LABELS).map(([value, label]) => ({
-        value,
-        label,
-      })),
-    [],
-  );
-
   const handleFontFamilyChange = useCallback((nextFontFamily: string) => {
     if (!isFontFamilyPreference(nextFontFamily)) return;
 
     setFontFamilyChoice(nextFontFamily);
     setFontFamily(nextFontFamily);
-  }, []);
-
-  const handleKomorebiMainChange = useCallback((nextKomorebiMain: string) => {
-    if (!isKomorebiMainPreference(nextKomorebiMain)) return;
-
-    setKomorebiMainChoice(nextKomorebiMain);
-    setKomorebiMain(nextKomorebiMain);
   }, []);
 
   return (
@@ -799,19 +772,6 @@ export function MenuModal({
                   onChange={handleFontFamilyChange}
                   options={fontFamilyOptions}
                   label="Typography"
-                  disabled={isLoading}
-                />
-              </div>
-            </div>
-
-            <div className={menuClasses.lookRow}>
-              <div className={menuClasses.lookField}>
-                <LabeledSelect
-                  id="komorebi-main-select"
-                  value={komorebiMain}
-                  onChange={handleKomorebiMainChange}
-                  options={komorebiMainOptions}
-                  label="Background effect"
                   disabled={isLoading}
                 />
               </div>

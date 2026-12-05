@@ -26,4 +26,3 @@
 
 - Serwist for PWA/service worker
 - React Intersection Observer + IntersectionImage for lazy entry rendering
-- React Three Fiber + Three for the background shader

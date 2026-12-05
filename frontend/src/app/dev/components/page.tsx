@@ -16,8 +16,6 @@ const COMPOSITES = [
   ['TheHeader', 'Top bar with category tabs and actions'],
   ['Footer', 'Page footer links'],
   ['LandingPage', 'Signed-out landing with wordmark'],
-  ['KomorebiShader', 'Leaf shadow layer; Desktop, Safari and iOS variants'],
-  ['MainKomorebiLayer', 'Places the shader behind content'],
 ];
 
 const UTILITIES = [
@@ -29,7 +27,6 @@ const UTILITIES = [
   ['FontFamilyController', 'Applies data-font-family to body'],
   ['TypeSizeController', 'Applies data-type-size to body'],
   ['SpacingWideController', 'Applies data-spacing-wide to body'],
-  ['KomorebiMainController', 'Applies the Komorebi setting'],
   ['Notifications', 'sonner toaster'],
 ];
 

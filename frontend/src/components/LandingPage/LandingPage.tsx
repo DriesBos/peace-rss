@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/Button/Button';
-import KomorebiShader from '@/components/KomorebiShader/KomorebiShader';
 import { LabeledInput } from '@/components/LabeledInput/LabeledInput';
 import { authClient } from '@/lib/authClient';
 
@@ -79,7 +78,6 @@ export function LandingPage() {
 
   return (
     <>
-      <KomorebiShader opacity={0.1} />
       <div className="relative z-1 flex size-full min-h-lvh flex-col items-center justify-center">
         <div className="flex flex-col items-center justify-center gap-16">
           <div className="flex flex-col items-center gap-4">

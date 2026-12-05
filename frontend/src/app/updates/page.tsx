@@ -3,6 +3,11 @@ import { EscapeToHome } from '@/components/EscapeToHome/EscapeToHome';
 import { BackButton } from '@/components/BackButton/BackButton';
 
 const UPDATE_ITEMS = [
+  {
+    date: '05.12.2026',
+    title: 'Simpler background',
+    items: ['Removed the komorebi background effect'],
+  },
     {
     date: '21.03.2026',
     title: 'Theming and minor fixes',

@@ -17,8 +17,15 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
   );
 }
 
+// Saved by the removed background effect setting.
+const LEGACY_KOMOREBI_STORAGE_KEY = 'peace-rss-komorebi-main';
+
 function ThemeStateBridge() {
   const { resolvedTheme, setTheme, theme } = useTheme();
+
+  useEffect(() => {
+    window.localStorage.removeItem(LEGACY_KOMOREBI_STORAGE_KEY);
+  }, []);
 
   useEffect(() => {
     const normalizedTheme = normalizeLegacyTheme(theme);

@@ -17,7 +17,6 @@ import { IconArrowLeft } from '@/components/icons/IconArrowLeft';
 import { useDisableScroll } from '@/hooks/useDisableScroll';
 import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
 import { useKeydown } from '@/hooks/useKeydown';
-import { MainKomorebiLayer } from '@/components/MainKomorebiLayer/MainKomorebiLayer';
 import { trapTabFocus } from '@/lib/focusTrap';
 
 gsap.registerPlugin(useGSAP);
@@ -323,9 +322,6 @@ export function SlidePanel({
             data-open={isOpen}
             onKeyDown={(event) => trapTabFocus(event, panelRef.current)}
           >
-            <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-[color-mix(in_srgb,var(--color-app)_82%,transparent)]" aria-hidden="true">
-              <MainKomorebiLayer />
-            </div>
             <div
               className="relative z-1 h-full min-h-full overflow-y-auto overscroll-contain [scrollbar-width:none] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden"
               ref={containerRef}

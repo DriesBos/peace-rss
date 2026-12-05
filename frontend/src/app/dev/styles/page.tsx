@@ -81,7 +81,6 @@ const MISC = [
   ['--duration-slow', '330ms, theme change and header toggle'],
   ['--duration-base', '250ms, buttons'],
   ['--duration-fast', '165ms, header border'],
-  ['--z-komorebi', '0'],
   ['--z-feed', '100'],
   ['--z-panel', '500'],
   ['--z-modal', '600'],
