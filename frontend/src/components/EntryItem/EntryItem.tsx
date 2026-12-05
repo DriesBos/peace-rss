@@ -17,6 +17,8 @@ type EntryItemProps = {
   starred?: boolean;
   /** Stacked layout: posts in this source's stack. Shown when above 1. */
   stackCount?: number;
+  /** Opens the source's own list (the posts in this stack). */
+  onStackClick?: () => void;
   onClick?: () => void;
 };
 
@@ -31,6 +33,7 @@ export function EntryItem({
   marked,
   starred,
   stackCount,
+  onStackClick,
   onClick,
 }: EntryItemProps) {
   const {
@@ -75,13 +78,23 @@ export function EntryItem({
               </span>
             ) : null}
             {isStack ? (
-              <span
+              <button
+                type="button"
                 className={styles.entryItem_Stack}
-                aria-label={`Stack of ${stackCount} posts`}
+                aria-label={`Show all ${stackCount} posts from ${
+                  feedTitle ?? 'this source'
+                }`}
+                onClick={(event) => {
+                  // The card opens the newest post; the label opens the stack.
+                  event.stopPropagation();
+                  onStackClick?.();
+                }}
+                onKeyDown={(event) => event.stopPropagation()}
+                disabled={!onStackClick}
               >
                 <IconStack />
                 <span aria-hidden="true">stack ({stackCount})</span>
-              </span>
+              </button>
             ) : null}
           </div>
         </div>

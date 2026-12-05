@@ -91,3 +91,31 @@
   &:disabled
     opacity: var(--disabled-opacity)
     cursor: not-allowed
+
+// Header of a stack opened from its label (?feed=<id>)
+.stackFilter
+  display: flex
+  align-items: center
+  gap: 8px
+  padding: 0 var(--space-sides-general)
+  &_Title
+    @include font-summary
+    color: var(--color-text)
+  &_Count
+    @include font-meta
+    color: var(--color-text-secondary)
+  &_Close
+    display: flex
+    align-items: center
+    justify-content: center
+    width: 44px
+    height: 44px
+    margin: -12px 0
+    padding: 0
+    border: 0
+    background: none
+    color: var(--color-text)
+    cursor: pointer
+    svg
+      width: 12px
+      height: 12px

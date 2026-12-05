@@ -15,6 +15,8 @@ type EntriesQueryOptions = {
   publishedAfter?: number;
   /** One post per feed (its newest), with a stack count. */
   stacked?: boolean;
+  /** Only this feed's posts. */
+  feedId?: number | null;
 };
 
 export function buildEntriesUrl({
@@ -30,6 +32,7 @@ export function buildEntriesUrl({
   changedAfter,
   publishedAfter,
   stacked = false,
+  feedId = null,
 }: EntriesQueryOptions): string {
   const qs = new URLSearchParams({
     limit: String(limit),
@@ -49,6 +52,10 @@ export function buildEntriesUrl({
 
   if (selectedTagIds.length > 0) {
     qs.set('tags', selectedTagIds.join(','));
+  }
+
+  if (feedId) {
+    qs.set('feed', String(feedId));
   }
 
   if (stacked && !trimmedQuery && !isStarredView) {

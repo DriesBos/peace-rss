@@ -11,6 +11,7 @@ import { EntryList } from '@/components/EntryList/EntryList';
 import { EntryPanel } from '@/components/EntryPanel/EntryPanel';
 import { TheHeader } from '@/components/TheHeader/TheHeader';
 import { MenuModal } from '@/components/MenuModal/MenuModal';
+import { IconClose } from '@/components/icons/IconClose';
 import { useKeydown } from '@/hooks/useKeydown';
 import { fetchJson } from '@/app/_lib/fetchJson';
 import type {
@@ -97,6 +98,13 @@ export default function Home() {
   // Read from localStorage after mount; null until then so the first
   // entries request already uses the stored layout.
   const [listLayout, setListLayout] = useState<ListLayout | null>(null);
+  // A stack opened from its label: one source's posts, kept in the URL
+  // (?feed=<id>) so back and reload work.
+  const urlParams = useSearchParams();
+  const feedFilterId = useMemo(() => {
+    const id = Number(urlParams.get('feed'));
+    return Number.isInteger(id) && id > 0 ? id : null;
+  }, [urlParams]);
   const [isStarredView, setIsStarredView] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeSearchQuery, setActiveSearchQuery] = useState('');
@@ -179,9 +187,12 @@ export default function Home() {
       isStarredView,
       selectedTagIds,
       statusFilter,
-      stacked: listLayout !== 'chronological',
+      // A single source's list is always chronological.
+      stacked: listLayout !== 'chronological' && feedFilterId === null,
+      feedId: feedFilterId,
     }),
     [
+      feedFilterId,
       searchMode,
       activeSearchQuery,
       isStarredView,
@@ -195,6 +206,7 @@ export default function Home() {
     feeds,
     tags,
     counts,
+    fetchEntriesData,
     entries,
     total,
     isLoading,
@@ -332,6 +344,9 @@ export default function Home() {
   }, [entries, selectedEntryId]);
 
   const selectedEntryRef = useRef<Entry | null>(null);
+  // Stacks whose top post was read while the panel was open. When the
+  // panel closes, each card swaps in place to its source's next unread post.
+  const stacksToAdvanceRef = useRef<Set<number>>(new Set());
   useEffect(() => {
     selectedEntryRef.current = selectedEntry;
   }, [selectedEntry]);
@@ -424,6 +439,16 @@ export default function Home() {
       const current = entriesRef.current.find((entry) => entry.id === entryId);
       if (!current || (current.status ?? 'unread') !== 'unread') return;
 
+      if (
+        view.stacked &&
+        view.statusFilter === 'unread' &&
+        !view.searchMode &&
+        !view.isStarredView &&
+        (current.stack_count ?? 0) > 0
+      ) {
+        stacksToAdvanceRef.current.add(current.feed_id);
+      }
+
       void markEntryStatus([entryId], 'read')
         .then(() => {
           // Keep the post in the loaded list (as read) so the open
@@ -442,7 +467,7 @@ export default function Home() {
           console.error('Failed to mark entry as read on open', e);
         });
     },
-    [markEntryStatus, queryClient, setEntries],
+    [markEntryStatus, queryClient, setEntries, view],
   );
 
   const markSelectedEntryReadForExternalLink = useCallback(() => {
@@ -1017,7 +1042,54 @@ export default function Home() {
     searchMode,
     readerDataEnabled,
     readerPreferences.entries_per_page,
+    feedFilterId,
+    listLayout,
   ]);
+
+  // Back on the list: move each read stack on to its next unread post,
+  // keeping the card where it is. A fully read stack stays, dimmed.
+  useEffect(() => {
+    if (selectedEntryId !== null) return;
+    const feedIds = [...stacksToAdvanceRef.current];
+    if (feedIds.length === 0) return;
+    stacksToAdvanceRef.current.clear();
+    let cancelled = false;
+    void Promise.all(
+      feedIds.map((feedId) =>
+        fetchEntriesData({
+          limit: 1,
+          offset: 0,
+          status: 'unread',
+          feedId,
+          stacked: true,
+        })
+          .then((res) => ({ feedId, next: res.entries[0] ?? null }))
+          .catch((e) => {
+            console.error('Failed to load the next post in a stack', e);
+            return { feedId, next: null };
+          }),
+      ),
+    ).then((results) => {
+      if (cancelled) return;
+      const nextByFeed = new Map(
+        results
+          .filter((r) => r.next)
+          .map((r) => [r.feedId, r.next as Entry]),
+      );
+      if (nextByFeed.size === 0) return;
+      setEntries((prev) =>
+        prev.map((entry) => {
+          const next = nextByFeed.get(entry.feed_id);
+          return next && entry.status === 'read' && entry.stack_count
+            ? next
+            : entry;
+        }),
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedEntryId, fetchEntriesData, setEntries]);
 
   const isEditableTarget = useCallback((target: EventTarget | null) => {
     if (!(target instanceof HTMLElement)) return false;
@@ -1032,6 +1104,24 @@ export default function Home() {
 
   const router = useRouter();
   const searchParams = useSearchParams();
+
+  const openStack = useCallback(
+    (feedId: number) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('feed', String(feedId));
+      const qs = params.toString().replace(/%2C/g, ',');
+      router.push(`/?${qs}`);
+      getBrowserWindow()?.scrollTo({ top: 0 });
+    },
+    [router, searchParams],
+  );
+
+  const closeStack = useCallback(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('feed');
+    const qs = params.toString().replace(/%2C/g, ',');
+    router.push(qs ? `/?${qs}` : '/');
+  }, [router, searchParams]);
 
   useEffect(() => {
     const win = getBrowserWindow();
@@ -1315,6 +1405,25 @@ export default function Home() {
 
             {error ? <div className={styles.error}>{error}</div> : null}
 
+            {feedFilterId !== null && !searchMode && !isStarredView ? (
+              <div className={styles.stackFilter}>
+                <span className={styles.stackFilter_Title}>
+                  {feedsById.get(feedFilterId)?.title ?? 'Source'}
+                </span>
+                <span className={styles.stackFilter_Count}>
+                  {total} {isUnreadMode ? 'unread' : 'posts'}
+                </span>
+                <button
+                  type="button"
+                  className={styles.stackFilter_Close}
+                  onClick={closeStack}
+                  aria-label="Back to all stacks"
+                >
+                  <IconClose />
+                </button>
+              </div>
+            ) : null}
+
             <EntryList
               entries={entries}
               selectedEntryId={selectedEntryId}
@@ -1326,6 +1435,7 @@ export default function Home() {
               searchMode={searchMode}
               isAllEntriesView={isAllMode}
               isStarredView={isStarredView}
+              onStackOpen={openStack}
             />
 
             <EntryPanel

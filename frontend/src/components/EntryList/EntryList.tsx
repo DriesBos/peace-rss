@@ -50,6 +50,8 @@ export type EntryListProps = {
   searchMode: boolean;
   isAllEntriesView: boolean;
   isStarredView: boolean;
+  /** Stacked layout: open one source's posts from its stack label. */
+  onStackOpen?: (feedId: number) => void;
 };
 
 export function EntryList({
@@ -63,6 +65,7 @@ export function EntryList({
   searchMode,
   isAllEntriesView,
   isStarredView,
+  onStackOpen,
 }: EntryListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const [columnCount, setColumnCount] = useState(1);
@@ -206,6 +209,11 @@ export function EntryList({
                         preview={entry.preview}
                         thumbnailUrl={entry.thumbnail_url}
                         stackCount={entry.stack_count}
+                        onStackClick={
+                          onStackOpen
+                            ? () => onStackOpen(entry.feed_id)
+                            : undefined
+                        }
                         onClick={() => onEntrySelect(entry.id)}
                       />
                     );

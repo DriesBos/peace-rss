@@ -24,7 +24,7 @@ function getNumberParam(url: URL, key: string, defaultValue: number): number {
  *
  * Query: status=unread|read|all, starred=true, search=…, tags=1,2,3
  * (posts that have all of them), globally_visible=true, limit, offset,
- * direction=asc|desc, stack=feed (one post per feed, its newest, with
+ * direction=asc|desc, feed=<id> (one feed's posts), stack=feed (one post per feed, its newest, with
  * stack_count; ignored for search and starred).
  */
 export async function GET(request: Request) {
@@ -60,6 +60,10 @@ export async function GET(request: Request) {
     const stacked =
       url.searchParams.get('stack') === 'feed' && !search && !starred;
 
+    const feedParam = Number(url.searchParams.get('feed'));
+    const feedId =
+      Number.isInteger(feedParam) && feedParam > 0 ? feedParam : null;
+
     const data = await listEntries(
       userId,
       {
@@ -67,6 +71,7 @@ export async function GET(request: Request) {
         starred,
         search,
         tagIds,
+        feedId,
         visibleOnly: url.searchParams.get('globally_visible') === 'true',
       },
       { limit, offset, direction, stacked },

@@ -6,6 +6,7 @@ export type EntriesQueryParams = {
   selectedTagIds: number[];
   statusFilter: 'unread' | 'all';
   stacked: boolean;
+  feedId: number | null;
 };
 
 export const readerQueryKeys = {

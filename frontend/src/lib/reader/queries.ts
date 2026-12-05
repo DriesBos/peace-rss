@@ -30,6 +30,8 @@ export type EntryFilter = {
   tagIds?: number[];
   /** Leave out feeds hidden from the main lists (social feeds). */
   visibleOnly?: boolean;
+  /** Only posts from this feed (a stack opened from the Stacked list). */
+  feedId?: number | null;
 };
 
 export type ListOptions = {
@@ -69,6 +71,11 @@ function buildWhere(userId: string, filter: EntryFilter): Where {
   for (const tagId of filter.tagIds ?? []) {
     params.push(tagId);
     parts.push(hasTagSql('e', `$${params.length}`));
+  }
+
+  if (filter.feedId) {
+    params.push(filter.feedId);
+    parts.push(`e.feed_id = $${params.length}`);
   }
 
   if (filter.visibleOnly) {

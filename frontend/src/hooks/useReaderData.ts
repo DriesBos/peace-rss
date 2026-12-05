@@ -34,6 +34,8 @@ export type ReaderView = {
   statusFilter: 'unread' | 'all';
   /** Stacked layout: one post per feed. Ignored for search and starred. */
   stacked: boolean;
+  /** One source's posts, opened from its stack label (?feed=<id>). */
+  feedId: number | null;
 };
 
 const EMPTY_TAGS: Tag[] = [];
@@ -46,6 +48,10 @@ type LoadEntriesOptions = {
   status?: 'read' | 'unread' | 'all' | null;
   changedAfter?: number;
   publishedAfter?: number;
+  /** Override the view's feed, e.g. to fetch one stack's next post. */
+  feedId?: number | null;
+  /** Override the view's layout. */
+  stacked?: boolean;
 };
 
 type ListUpdater<T> = T[] | ((prev: T[]) => T[]);
@@ -100,9 +106,11 @@ export function useReaderData({
       statusFilter:
         view.searchMode || view.isStarredView ? 'all' : view.statusFilter,
       stacked: view.stacked && !view.searchMode && !view.isStarredView,
+      feedId: view.searchMode || view.isStarredView ? null : view.feedId,
     }),
     [
       view.stacked,
+      view.feedId,
       pageSize,
       view.isStarredView,
       view.searchMode,
@@ -143,6 +151,7 @@ export function useReaderData({
         selectedTagIds: entriesParams.selectedTagIds,
         status: effectiveStatus,
         stacked: entriesParams.stacked,
+        feedId: entriesParams.feedId,
         // Feeds hidden from the main lists (social feeds) only show
         // up once a tag is selected, in search or when starred.
         globallyVisible:
@@ -183,6 +192,8 @@ export function useReaderData({
         status,
         changedAfter,
         publishedAfter: publishedAfterOverride,
+        feedId: feedIdOverride,
+        stacked: stackedOverride,
       } = options;
       const effectiveStatus =
         status ??
@@ -200,7 +211,16 @@ export function useReaderData({
           view.selectedTagIds.length === 0,
         changedAfter,
         publishedAfter: publishedAfterOverride,
-        stacked: view.stacked && !view.searchMode && !view.isStarredView,
+        stacked:
+          (stackedOverride ?? view.stacked) &&
+          !view.searchMode &&
+          !view.isStarredView,
+        feedId:
+          feedIdOverride !== undefined
+            ? feedIdOverride
+            : view.searchMode || view.isStarredView
+              ? null
+              : view.feedId,
       });
       return fetchEntries(url);
     },
