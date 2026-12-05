@@ -63,7 +63,7 @@ import { fetchJson } from '@/app/_lib/fetchJson';
 import { readerQueryKeys } from '@/lib/readerQueryKeys';
 import { DEV_PAGES, DEV_TOOLS_ENABLED } from '@/lib/devTools';
 
-type MenuView = 'feeds' | 'settings' | 'other' | 'dev';
+type MenuView = 'feeds' | 'theme' | 'settings' | 'other' | 'dev';
 
 export type MenuModalProps = {
   isOpen: boolean;
@@ -465,6 +465,14 @@ export function MenuModal({
             <Button
               variant="nav"
               type="button"
+              active={activeView === 'theme'}
+              onClick={() => setActiveView('theme')}
+            >
+              <span>Theme</span>
+            </Button>
+            <Button
+              variant="nav"
+              type="button"
               active={activeView === 'settings'}
               onClick={() => setActiveView('settings')}
             >
@@ -685,15 +693,8 @@ export function MenuModal({
           </div>
         )}
 
-        {activeView === 'settings' && (
+        {activeView === 'theme' && (
           <div className={styles.viewLook}>
-            <div className={styles.viewLook_profileRow}>
-              <div className={styles.viewLook_profileField}>
-                <span>Profile</span>
-                <UserButton />
-              </div>
-            </div>
-
             <div className={styles.viewLook_themeSelectRow}>
               <div className={styles.viewLook_themeSelectField}>
                 <LabeledSelect
@@ -744,6 +745,17 @@ export function MenuModal({
                   label="Background effect"
                   disabled={isLoading}
                 />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeView === 'settings' && (
+          <div className={styles.viewLook}>
+            <div className={styles.viewLook_profileRow}>
+              <div className={styles.viewLook_profileField}>
+                <span>Profile</span>
+                <UserButton />
               </div>
             </div>
 
