@@ -12,10 +12,7 @@ import { createPortal } from 'react-dom';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { cn } from '@/lib/cn';
-import { Button } from '@/components/Button/Button';
-import { IconArrowLeft } from '@/components/icons/IconArrowLeft';
 import { useDisableScroll } from '@/hooks/useDisableScroll';
-import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
 import { useKeydown } from '@/hooks/useKeydown';
 import { trapTabFocus } from '@/lib/focusTrap';
 
@@ -61,13 +58,11 @@ export function SlidePanel({
 
   const [portalTarget, setPortalTarget] = useState<Element | null>(null);
   const [isA11yHidden, setIsA11yHidden] = useState(!isOpen);
-  const [isHeaderStuck, setIsHeaderStuck] = useState(false);
 
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const internalContainerRef = useRef<HTMLDivElement | null>(null);
   const containerRef = scrollContainerRef ?? internalContainerRef;
-  const headerRef = useRef<HTMLDivElement | null>(null);
   const previouslyFocusedElementRef = useRef<HTMLElement | null>(null);
   const hasCapturedFocusRef = useRef(false);
   const hasPrimedEntranceRef = useRef(false);
@@ -123,16 +118,6 @@ export function SlidePanel({
 
   const shouldRender = isOpen || isPresent;
 
-  const syncHeaderStickyState = useCallback(() => {
-    const container = containerRef.current;
-    const header = headerRef.current;
-    if (!container || !header) return;
-
-    const containerTop = container.getBoundingClientRect().top;
-    const headerTop = header.getBoundingClientRect().top;
-    setIsHeaderStuck(headerTop <= containerTop + 0.5);
-  }, [containerRef]);
-
   useLayoutEffect(() => {
     if (typeof document === 'undefined') return;
 
@@ -173,30 +158,6 @@ export function SlidePanel({
     previouslyFocusedElementRef.current = null;
   }, [containerRef, isOpen, isPresent, restoreFocus]);
 
-  useEffect(() => {
-    if (!shouldRender) return;
-
-    syncHeaderStickyState();
-
-    const container = containerRef.current;
-    if (!container) return;
-
-    const onScroll = () => {
-      syncHeaderStickyState();
-    };
-
-    const onResize = () => {
-      syncHeaderStickyState();
-    };
-
-    container.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onResize);
-
-    return () => {
-      container.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onResize);
-    };
-  }, [containerRef, shouldRender, syncHeaderStickyState]);
 
   // Handle Escape key to close panel
   useKeydown(
@@ -328,27 +289,6 @@ export function SlidePanel({
               tabIndex={-1}
             >
               <div className="relative flex min-h-full grow flex-col gap-section pt-page-top">
-                <div
-                  ref={headerRef}
-                  className={cn(
-                    'sticky top-0 z-1 flex h-[50px] shrink-0 items-center px-gutter',
-                    'border-b-0 border-b-line bg-transparent data-[stuck=true]:border-b data-[stuck=true]:bg-app',
-                    '[transition:background-color_var(--duration-slow)_ease,border-bottom-width_var(--duration-fast)_ease]',
-                  )}
-                  data-stuck={isHeaderStuck}
-                >
-                  <Button
-                    type="button"
-                    variant="nav"
-                    onClick={requestClose}
-                    aria-label="Close detail panel"
-                  >
-                    <IconWrapper variant="wide">
-                      <IconArrowLeft />
-                    </IconWrapper>
-                    <span>Back</span>
-                  </Button>
-                </div>
                 {children}
               </div>
             </div>

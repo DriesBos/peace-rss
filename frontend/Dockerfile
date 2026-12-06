@@ -9,9 +9,6 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-# Set to true for preview builds to show the menu's Dev tab and /dev pages.
-ARG NEXT_PUBLIC_ENABLE_DEV_TOOLS
-ENV NEXT_PUBLIC_ENABLE_DEV_TOOLS=$NEXT_PUBLIC_ENABLE_DEV_TOOLS
 RUN corepack enable && pnpm build
 
 

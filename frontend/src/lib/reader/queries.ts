@@ -68,10 +68,12 @@ function buildWhere(userId: string, filter: EntryFilter): Where {
     );
   }
 
-  for (const tagId of filter.tagIds ?? []) {
+  // Tags are additive (OR): a post matches when it has any selected tag.
+  const tagChecks = (filter.tagIds ?? []).map((tagId) => {
     params.push(tagId);
-    parts.push(hasTagSql('e', `$${params.length}`));
-  }
+    return hasTagSql('e', `$${params.length}`);
+  });
+  if (tagChecks.length > 0) parts.push(`(${tagChecks.join(' OR ')})`);
 
   if (filter.feedId) {
     params.push(filter.feedId);

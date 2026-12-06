@@ -150,6 +150,23 @@
 }
 
 @layer base {
+  /* Nav variables live in this layer so the theme and menu-style overrides below win. */
+  :root {
+    /* Floating nav (Figma "Nav system", Glass). Light values; dark and night below. */
+    --z-nav: 700;
+    --nav-blur: 24px;
+    --nav-radius-item: 16px;
+    --nav-glass: rgb(236 236 234 / 0.62);
+    --nav-panel: rgb(255 255 255 / 0.78);
+    --nav-tab: rgb(255 255 255 / 0.55);
+    --nav-selected: rgb(255 255 255 / 0.95);
+    --nav-fg: hsl(0 0% 7%);
+    --nav-fg-muted: rgb(0 0 0 / 0.58);
+    --nav-on-fg: hsl(0 0% 100%);
+    /* In-flow cards (article footer, filter bar): two layers of this tint. */
+    --card-fill: color-mix(in srgb, var(--color-fg) 6%, transparent);
+  }
+
   /* Themes */
   [data-theme='dark'] {
     --color-app: hsl(0 0% 0%);
@@ -160,6 +177,34 @@
     --color-app: hsl(0 0% 0%);
     --color-surface: hsl(0 100% 46% / 0.1);
     --color-fg: hsl(0 100% 46%);
+  }
+  [data-theme='dark'],
+  [data-theme='night'] {
+    --nav-glass: rgb(255 255 255 / 0.08);
+    --nav-panel: rgb(255 255 255 / 0.14);
+    --nav-tab: rgb(255 255 255 / 0.1);
+    --nav-selected: rgb(255 255 255 / 0.24);
+    --nav-fg: var(--color-fg);
+    --nav-fg-muted: color-mix(in srgb, var(--color-fg) 62%, transparent);
+    --nav-on-fg: hsl(0 0% 0%);
+    --card-fill: color-mix(in srgb, var(--color-fg) 9%, transparent);
+  }
+
+  /* Menu style "Dark" (Figma Nav modes Bezel / Bezel dark): solid dark menu and dock. */
+  :root[data-nav-style='dark'] {
+    --nav-glass: rgb(12 12 12);
+    --nav-tab: rgb(38 38 38);
+    --nav-panel: rgb(53 53 53);
+    --nav-selected: rgb(74 74 74);
+    --nav-fg: rgb(244 244 244);
+    --nav-fg-muted: rgb(255 255 255 / 0.62);
+    --nav-on-fg: rgb(26 26 26);
+  }
+  :root[data-nav-style='dark']:is([data-theme='dark'], [data-theme='night']) {
+    --nav-glass: rgb(31 31 31);
+    --nav-tab: rgb(48 48 48);
+    --nav-panel: rgb(61 61 61);
+    --nav-selected: rgb(85 85 85);
   }
 
   @media (width >= 745px) {

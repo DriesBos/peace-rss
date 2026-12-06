@@ -6,17 +6,11 @@ import { Loader } from "@/components/Loader/Loader";
 import { useImageLoadState } from "@/hooks/useImageLoadState";
 import { SlidePanel } from "@/components/SlidePanel/SlidePanel";
 import { FormattedDate } from "@/components/FormattedDate";
-import { Button, buttonVariants } from "@/components/Button/Button";
 import { cn } from "@/lib/cn";
-import { IconArrowShortLeft } from "@/components/icons/IconArrowShortLeft";
-import { IconArrowShortRight } from "@/components/icons/IconArrowShortRight";
 import { ScrollToTop } from "@/components/ScrollToTop/ScrollToTop";
 import type { Entry, Feed, Tag } from "@/app/_lib/types";
-import { TagPicker } from "@/components/TagPicker/TagPicker";
+import { EntryFooterCard } from "@/components/Nav/EntryFooterCard";
 import { extractYouTubeVideoId, getYouTubeEmbedUrl } from "@/lib/youtube";
-import { IconWrapper } from "../icons/IconWrapper/IconWrapper";
-import { IconStar } from "../icons/IconStar";
-import { IconExit } from "../icons/IconExit";
 import {
   extractImageSrcSetFromElement,
   extractImageUrlFromElement,
@@ -576,7 +570,11 @@ export type EntryPanelProps = {
   entry: Entry | null;
   feedsById: Map<number, Feed>;
   tags: Tag[];
+  /** Tags a person can put on an article (footer "Add tag"). */
+  assignableTags: Tag[];
   onToggleTag: (tagId: number, on: boolean) => void;
+  /** Footer tag tap: back to the feed with only that tag on. */
+  onFilterByTag: (tagId: number) => void;
   onClose: () => void;
   onToggleStar: () => void;
   onOpenExternalLink: () => void;
@@ -596,7 +594,9 @@ export function EntryPanel({
   entry,
   feedsById,
   tags,
+  assignableTags,
   onToggleTag,
+  onFilterByTag,
   onClose,
   onToggleStar,
   onOpenExternalLink,
@@ -869,117 +869,39 @@ export function EntryPanel({
           )}
           <div
             className={cn(
-              "relative flex flex-col gap-16 bg-surface pt-8",
-              "pr-[calc(env(safe-area-inset-right)+var(--spacing-indent-story))]",
-              "pb-[calc(env(safe-area-inset-bottom)+var(--spacing-page-bottom))]",
-              "pl-[calc(env(safe-area-inset-left)+var(--spacing-indent-story))]",
+              "relative flex flex-col pt-8",
+              // Same side padding as the article copy (.entry-content).
+              "pr-[calc(env(safe-area-inset-right)+var(--spacing-gutter-story))]",
+              "pb-[calc(env(safe-area-inset-bottom)+96px)]",
+              "pl-[calc(env(safe-area-inset-left)+var(--spacing-gutter-story))]",
             )}
           >
-            {tags.length > 0 ? (
-              <TagPicker
-                label="Tags"
-                tags={tags}
-                selectedIds={currentEntry.tag_ids ?? []}
-                onToggle={onToggleTag}
-              />
-            ) : null}
-            <div className="flex flex-row flex-wrap gap-x-4 gap-y-3">
-              <Button
-                variant="primary"
-                onClick={onToggleStar}
-                disabled={isTogglingStar}
-                title={selectedIsStarred ? "Unstar" : "Star"}
-                aria-pressed={selectedIsStarred}
-                aria-label={selectedIsStarred ? "Unstar entry" : "Star entry"}
-                type="button"
-              >
-                <IconWrapper>
-                  <IconStar />
-                </IconWrapper>
-                <span>{selectedIsStarred ? "Unstar" : "Star"}</span>
-              </Button>
-              <a
-                href={currentEntry.url}
-                target="_blank"
-                rel="noreferrer"
-                title="Source link"
-                onClick={onOpenExternalLink}
-                onAuxClick={onOpenExternalLink}
-                className={buttonVariants({ variant: "primary" })}
-              >
-                <span>Source link</span>
-                <IconWrapper variant="small">
-                  <IconExit />
-                </IconWrapper>
-              </a>
-              <Button
-                onClick={onFetchOriginal}
-                disabled={fetchingOriginal}
-                title={
-                  fetchingOriginal
-                    ? "Fetching soure..."
-                    : originalFetchStatus === "success"
-                      ? "Refetch source"
-                      : originalFetchStatus === "error"
-                        ? "Retry fetching source"
-                        : "Fetch source"
-                }
-              >
-                <span>
-                  {fetchingOriginal
-                    ? "Fetching source..."
-                    : originalFetchStatus === "success"
-                      ? "Source fetched"
-                      : originalFetchStatus === "error"
-                        ? "Retry fetching source"
-                        : "Fetch source"}
-                </span>
-              </Button>
-              <Button
-                onClick={() =>
-                  onSetStatus(
-                    currentEntry.status === "unread" ? "read" : "unread",
-                  )
-                }
-                disabled={isUpdatingStatus}
-                type="button"
-                title={
-                  currentEntry.status === "unread"
-                    ? "Mark as read"
-                    : "Mark as unread"
-                }
-              >
-                <span>
-                  {currentEntry.status === "unread"
-                    ? "Mark as read"
-                    : "Mark as unread"}
-                </span>
-              </Button>
-            </div>
-            <div className="flex justify-between">
-              <Button
-                onClick={onNavigatePrev}
-                disabled={!hasPrev}
-                type="button"
-                variant="nav"
-              >
-                <IconWrapper>
-                  <IconArrowShortLeft />
-                </IconWrapper>
-                <span>Prev</span>
-              </Button>
-              <Button
-                onClick={onNavigateNext}
-                disabled={!hasNext}
-                type="button"
-                variant="nav"
-              >
-                <span>Next</span>
-                <IconWrapper mirrored>
-                  <IconArrowShortRight />
-                </IconWrapper>
-              </Button>
-            </div>
+            <EntryFooterCard
+              entryTags={tags.filter((tag) =>
+                (currentEntry.tag_ids ?? []).includes(tag.id),
+              )}
+              assignableTags={assignableTags}
+              entryTagIds={currentEntry.tag_ids ?? []}
+              onToggleTag={onToggleTag}
+              onFilterByTag={onFilterByTag}
+              isStarred={selectedIsStarred}
+              isTogglingStar={isTogglingStar}
+              onToggleStar={onToggleStar}
+              url={currentEntry.url}
+              onOpenExternalLink={onOpenExternalLink}
+              fetchingOriginal={fetchingOriginal}
+              originalFetchStatus={originalFetchStatus}
+              onFetchOriginal={onFetchOriginal}
+              isUnread={currentEntry.status === "unread"}
+              isUpdatingStatus={isUpdatingStatus}
+              onToggleStatus={() =>
+                onSetStatus(currentEntry.status === "unread" ? "read" : "unread")
+              }
+              hasPrev={hasPrev}
+              hasNext={hasNext}
+              onNavigatePrev={onNavigatePrev}
+              onNavigateNext={onNavigateNext}
+            />
           </div>
         </div>
       )}

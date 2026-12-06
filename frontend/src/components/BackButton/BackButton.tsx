@@ -1,41 +1,39 @@
 'use client';
 
-import Link from 'next/link';
-import type { ComponentProps } from 'react';
-import { IconArrowLeft } from '@/components/icons/IconArrowLeft';
-import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
-import { cn } from '@/lib/cn';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useRouter } from 'next/navigation';
+import { NavDock } from '@/components/Nav/NavMenu';
 
-export type BackButtonProps = Omit<
-  ComponentProps<typeof Link>,
-  'href' | 'children'
-> & {
-  href?: ComponentProps<typeof Link>['href'];
-  label?: string;
+export type BackButtonProps = {
+  /** Where the back arrow goes. Defaults to the home feed. */
+  href?: string;
   ariaLabel?: string;
 };
 
+/**
+ * Floating dock for secondary pages (About, Updates, Tips, Notifications):
+ * back arrow + burger, same as in an article. The burger returns home with
+ * the menu open, since the menu needs the feed's data.
+ */
 export function BackButton({
   href = '/',
-  className,
-  label = 'Back',
   ariaLabel = 'Back to home',
-  ...props
 }: BackButtonProps) {
-  return (
-    <Link
-      {...props}
-      href={href}
-      className={cn(
-        'sticky top-0 z-1 inline-flex items-end gap-2 px-gutter text-body/[1.25] text-fg',
-        className,
-      )}
-      aria-label={ariaLabel}
-    >
-      <IconWrapper variant="wide">
-        <IconArrowLeft />
-      </IconWrapper>
-      <span>{label}</span>
-    </Link>
+  const router = useRouter();
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    setPortalTarget(document.body);
+  }, []);
+
+  if (!portalTarget) return null;
+
+  return createPortal(
+    <NavDock
+      back={{ label: ariaLabel, onBack: () => router.push(href) }}
+      onOpen={() => router.push('/?menu=open')}
+    />,
+    portalTarget,
   );
 }

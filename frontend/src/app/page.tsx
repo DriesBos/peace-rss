@@ -4,12 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { AddModal } from '@/components/AddModal/AddModal';
-import { EditModal } from '@/components/EditModal/EditModal';
 import { EntryList } from '@/components/EntryList/EntryList';
 import { EntryPanel } from '@/components/EntryPanel/EntryPanel';
-import { TheHeader } from '@/components/TheHeader/TheHeader';
-import { MenuModal } from '@/components/MenuModal/MenuModal';
+import { NavMenu } from '@/components/Nav/NavMenu';
+import { FilterBar } from '@/components/Nav/FilterBar';
 import { IconClose } from '@/components/icons/IconClose';
 import { useKeydown } from '@/hooks/useKeydown';
 import { fetchJson } from '@/app/_lib/fetchJson';
@@ -22,7 +20,7 @@ import type {
 } from '@/app/_lib/types';
 import { useReaderData } from '@/hooks/useReaderData';
 import { useReaderGestures } from '@/hooks/useReaderGestures';
-import { fetchReaderPreferences, fetchStarredEntries } from '@/lib/readerApi';
+import { fetchReaderPreferences } from '@/lib/readerApi';
 import { cn } from '@/lib/cn';
 import { DEFAULT_ENTRIES_PAGE_SIZE } from '@/lib/entriesQuery';
 import { NOTIFICATION_COPY } from '@/lib/notificationCopy';
@@ -90,9 +88,12 @@ function normalizeReaderPreferences(
   };
 }
 
+/** Pause in typing before the feed shows search results. */
+const SEARCH_DEBOUNCE_MS = 700;
+
 export default function Home() {
   const [selectedEntryId, setSelectedEntryId] = useState<number | null>(null);
-  // Tags toggled on in the header; a post must have all of them.
+  // Tags toggled on in the menu; a post needs any one of them.
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
   const [statusFilter, setStatusFilter] = useState<'unread' | 'all'>('unread');
   // Read from localStorage after mount; null until then so the first
@@ -110,7 +111,6 @@ export default function Home() {
   const [activeSearchQuery, setActiveSearchQuery] = useState('');
   const [searchMode, setSearchMode] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const [isTogglingStar, setIsTogglingStar] = useState(false);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [isProvisioned, setIsProvisioned] = useState(false);
@@ -134,6 +134,16 @@ export default function Home() {
   >({});
   const [activeModal, setActiveModal] = useState<ActiveModal>('none');
   const [isOffline, setIsOffline] = useState(false);
+
+  // Secondary pages (About, Updates…) send their burger here as ?menu=open.
+  const openMenuFromUrl = urlParams.get('menu') === 'open';
+  useEffect(() => {
+    if (!openMenuFromUrl) return;
+    setActiveModal('menu');
+    const url = new URL(window.location.href);
+    url.searchParams.delete('menu');
+    window.history.replaceState(window.history.state, '', url);
+  }, [openMenuFromUrl]);
 
   // Edit modal form state
   const [editType, setEditType] = useState<'feed' | 'tag' | null>(null);
@@ -172,13 +182,6 @@ export default function Home() {
     }
   }, [readerPreferencesQuery.error]);
 
-  const starredEntriesQuery = useQuery({
-    queryKey: readerQueryKeys.starredEntries(readerPreferences.entries_per_page),
-    enabled: readerDataEnabled && activeModal === 'menu',
-    queryFn: ({ signal }) =>
-      fetchStarredEntries(readerPreferences.entries_per_page, { signal }),
-  });
-  const starredEntries = starredEntriesQuery.data?.entries ?? [];
 
   const view = useMemo(
     () => ({
@@ -231,10 +234,6 @@ export default function Home() {
 
   const openMenuModal = useCallback(() => {
     setActiveModal('menu');
-  }, []);
-
-  const closeMenuModal = useCallback(() => {
-    setActiveModal('none');
   }, []);
 
   // Tags a person can put on a feed: their own, minus the managed
@@ -565,20 +564,6 @@ export default function Home() {
     }
   }
 
-  const toggleEntryStar = useCallback(
-    async (entryId: number) => {
-      try {
-        await fetchJson<{ ok: true }>(`/api/entries/${entryId}/star`, {
-          method: 'POST',
-        });
-        await invalidateReaderData();
-      } catch (e) {
-        console.error('Failed to toggle entry star', e);
-      }
-    },
-    [invalidateReaderData],
-  );
-
   async function setSelectedStatus(status: 'read' | 'unread') {
     const current = selectedEntryRef.current;
     if (!current) return;
@@ -799,21 +784,7 @@ export default function Home() {
     }
   }
 
-  const toggleSearch = useCallback(() => {
-    setIsSearchOpen((prev) => {
-      const next = !prev;
-      if (!next) {
-        setSearchQuery('');
-        setActiveSearchQuery('');
-        setSearchMode(false);
-      }
-      return next;
-    });
-  }, []);
 
-  const toggleCategories = useCallback(() => {
-    setIsCategoriesOpen((prev) => !prev);
-  }, []);
 
   const closeSearch = useCallback(() => {
     setIsSearchOpen(false);
@@ -842,8 +813,8 @@ export default function Home() {
     setIsStarredView(true);
   }, [closeSearch]);
 
-  // Tags are toggles: several can be on at once and narrow the list
-  // to posts that have all of them.
+  // Tags are toggles: several can be on at once and widen the list
+  // to posts that have any of them.
   const handleToggleTag = useCallback((tagId: number) => {
     setIsStarredView(false);
     setSelectedTagIds((prev) =>
@@ -879,6 +850,7 @@ export default function Home() {
     [queryClient, setEntries],
   );
 
+  // Wait for a pause in typing before the feed switches to results.
   useEffect(() => {
     if (!readerDataEnabled || !isSearchOpen) return;
 
@@ -896,7 +868,7 @@ export default function Home() {
       setIsStarredView(false);
       setSelectedEntryId(null);
       setActiveSearchQuery(trimmedQuery);
-    }, 250);
+    }, SEARCH_DEBOUNCE_MS);
 
     return () => {
       win.clearTimeout(timeoutId);
@@ -1123,6 +1095,26 @@ export default function Home() {
     router.push(qs ? `/?${qs}` : '/');
   }, [router, searchParams]);
 
+  // Collapsing the nav drops any half-filled Add or Edit form.
+  const closeNav = useCallback(() => {
+    resetAddModalForm();
+    resetEditModalForm();
+    setActiveModal('none');
+  }, [resetAddModalForm, resetEditModalForm]);
+
+  // Footer tag tap: back to the feed with only that tag on.
+  const filterByTag = useCallback(
+    (tagId: number) => {
+      closeSearch();
+      setIsStarredView(false);
+      setSelectedTagIds([tagId]);
+      setSelectedEntryId(null);
+      if (feedFilterId !== null) closeStack();
+      getBrowserWindow()?.scrollTo({ top: 0 });
+    },
+    [closeSearch, closeStack, feedFilterId],
+  );
+
   useEffect(() => {
     const win = getBrowserWindow();
     if (!win) return;
@@ -1333,86 +1325,11 @@ export default function Home() {
                 Refreshing feeds...
               </div>
             )}
-            <MenuModal
-              isOpen={activeModal === 'menu'}
-              onClose={closeMenuModal}
-              tags={tags}
-              feeds={feeds}
-              openEditModal={openEditModal}
-              openAddModal={openAddModal}
-              isLoading={isLoading}
-              starredEntries={starredEntries}
-              onToggleEntryStar={toggleEntryStar}
-              listLayout={listLayout ?? 'stacked'}
-              onListLayoutChange={handleListLayoutChange}
-            />
-
-            <AddModal
-              isOpen={activeModal === 'add'}
-              onClose={closeAddModal}
-              tags={assignableTags}
-              newTagTitle={newTagTitle}
-              setNewTagTitle={setNewTagTitle}
-              addTagLoading={addTagLoading}
-              addTagError={addTagError}
-              addTag={addTag}
-              newFeedUrl={newFeedUrl}
-              setNewFeedUrl={handleSetNewFeedUrl}
-              newFeedTagIds={newFeedTagIds}
-              setNewFeedTagIds={setNewFeedTagIds}
-              discoveredFeeds={discoveredFeeds}
-              selectedDiscoveredFeedUrl={selectedDiscoveredFeedUrl}
-              setSelectedDiscoveredFeedUrl={setSelectedDiscoveredFeedUrl}
-              addFeedLoading={addFeedLoading}
-              addFeedError={addFeedError}
-              addFeed={addFeed}
-              isLoading={isLoading}
-            />
-
-            <EditModal
-              isOpen={activeModal === 'edit'}
-              editType={editType}
-              editItemId={editItemId}
-              tags={assignableTags}
-              editTitle={editTitle}
-              editFeedUrl={editFeedUrl}
-              editTagIds={editTagIds}
-              editLoading={editLoading}
-              editError={editError}
-              onClose={closeEditModal}
-              onDeleteTag={deleteTag}
-              onDeleteFeed={deleteFeed}
-              onUpdateTag={updateTag}
-              onUpdateFeed={updateFeed}
-              onChangeTitle={setEditTitle}
-              onChangeFeedUrl={setEditFeedUrl}
-              onChangeTagIds={setEditTagIds}
-            />
-
-            <TheHeader
-              isMenuOpen={activeModal === 'menu'}
-              onOpenMenu={openMenuModal}
-              isCategoriesOpen={isCategoriesOpen}
-              onToggleCategories={toggleCategories}
-              isOffline={isOffline}
-              tags={headerTags}
-              selectedTagIds={selectedTagIds}
-              isUnreadView={isUnreadMode}
-              isAllEntriesView={isAllMode}
-              isStarredView={isStarredView}
-              totalUnreadCount={counts.unread}
-              totalAllCount={counts.all}
-              totalStarredCount={counts.starred}
-              isLoading={isLoading}
-              isSearchOpen={isSearchOpen}
-              searchQuery={searchQuery}
-              onSearchQueryChange={setSearchQuery}
-              onToggleSearch={toggleSearch}
-              onSelectUnread={handleSelectUnread}
-              onSelectAll={handleSelectAll}
-              onSelectStarred={handleSelectStarred}
-              onToggleTag={handleToggleTag}
-            />
+            {isOffline ? (
+              <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+8px)] z-(--z-feed) flex justify-center text-small text-fg-muted">
+                Offline
+              </div>
+            ) : null}
 
             {error ? <div className="border-b border-fg-muted bg-surface px-3 py-[10px] text-[13px] whitespace-pre-wrap text-fg wrap-anywhere">{error}</div> : null}
 
@@ -1435,6 +1352,29 @@ export default function Home() {
               </div>
             ) : null}
 
+            <FilterBar
+              items={[
+                ...(isStarredView
+                  ? [
+                      {
+                        key: 'starred',
+                        label: 'Starred',
+                        onRemove: () => setIsStarredView(false),
+                      },
+                    ]
+                  : []),
+                ...selectedTagIds.map((tagId) => ({
+                  key: `tag-${tagId}`,
+                  label: tags.find((tag) => tag.id === tagId)?.title ?? 'Tag',
+                  onRemove: () => handleToggleTag(tagId),
+                })),
+              ]}
+              onClearAll={() => {
+                setIsStarredView(false);
+                setSelectedTagIds([]);
+              }}
+            />
+
             <EntryList
               entries={entries}
               selectedEntryId={selectedEntryId}
@@ -1453,6 +1393,8 @@ export default function Home() {
               entry={selectedEntry}
               feedsById={feedsById}
               tags={tags}
+              assignableTags={assignableTags}
+              onFilterByTag={filterByTag}
               onToggleTag={(tagId, on) => {
                 if (!selectedEntry) return;
                 void handleToggleEntryTag(selectedEntry.id, tagId, on);
@@ -1476,6 +1418,95 @@ export default function Home() {
               hasNext={hasNext}
               isTogglingStar={isTogglingStar}
               isUpdatingStatus={isUpdatingStatus}
+            />
+
+            <NavMenu
+              mode={activeModal === 'none' ? 'closed' : activeModal}
+              onOpen={openMenuModal}
+              onClose={closeNav}
+              back={
+                selectedEntry
+                  ? { label: 'Back to list', onBack: () => setSelectedEntryId(null) }
+                  : feedFilterId !== null
+                    ? { label: 'Back to all stacks', onBack: closeStack }
+                    : null
+              }
+              searchQuery={searchQuery}
+              onSearchQueryChange={(value) => {
+                setIsSearchOpen(true);
+                setSearchQuery(value);
+              }}
+              onClearSearch={closeSearch}
+              searchMode={searchMode}
+              searchResults={searchMode ? entries : []}
+              searchTotal={total}
+              onOpenSearchResult={handleEntrySelect}
+              tagsPanel={{
+                tags,
+                feeds,
+                tagCount: headerTags.length,
+                selectedTagIds,
+                view: isStarredView ? 'starred' : statusFilter,
+                counts,
+                isLoading,
+                onSelectView: (next) => {
+                  if (next === 'starred') handleSelectStarred();
+                  else if (next === 'all') handleSelectAll();
+                  else handleSelectUnread();
+                },
+                onToggleTag: handleToggleTag,
+                onClearTags: () => {
+                  setIsStarredView(false);
+                  setSelectedTagIds([]);
+                },
+                onOpenFeed: openStack,
+                onAddFeed: openAddModal,
+                onEditTag: (tag) => openEditModal('tag', tag),
+                onEditFeed: (feed) => openEditModal('feed', feed),
+              }}
+              settingsPanel={{
+                listLayout: listLayout ?? 'stacked',
+                onListLayoutChange: handleListLayoutChange,
+                isLoading,
+              }}
+              addPanel={{
+                tags: assignableTags,
+                newTagTitle,
+                setNewTagTitle,
+                addTagLoading,
+                addTagError,
+                addTag,
+                newFeedUrl,
+                setNewFeedUrl: handleSetNewFeedUrl,
+                newFeedTagIds,
+                setNewFeedTagIds,
+                discoveredFeeds,
+                selectedDiscoveredFeedUrl,
+                setSelectedDiscoveredFeedUrl,
+                addFeedLoading,
+                addFeedError,
+                addFeed,
+                isLoading,
+              }}
+              onCloseAdd={closeAddModal}
+              editPanel={{
+                editType,
+                editItemId,
+                tags: assignableTags,
+                editTitle,
+                editFeedUrl,
+                editTagIds,
+                editLoading,
+                editError,
+                onDeleteTag: deleteTag,
+                onDeleteFeed: deleteFeed,
+                onUpdateTag: updateTag,
+                onUpdateFeed: updateFeed,
+                onChangeTitle: setEditTitle,
+                onChangeFeedUrl: setEditFeedUrl,
+                onChangeTagIds: setEditTagIds,
+              }}
+              onCloseEdit={closeEditModal}
             />
           </div>
         )}

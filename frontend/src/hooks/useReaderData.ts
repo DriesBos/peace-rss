@@ -29,7 +29,7 @@ export type ReaderView = {
   searchMode: boolean;
   searchQuery: string;
   isStarredView: boolean;
-  /** Posts must have all of these tags. */
+  /** Posts need any one of these tags. */
   selectedTagIds: number[];
   statusFilter: 'unread' | 'all';
   /** Stacked layout: one post per feed. Ignored for search and starred. */

@@ -21,7 +21,7 @@
 - Tags replace categories in the UI. On first sync every Miniflux category becomes a tag on its feeds.
 - Feeds carry tags; a post has its feed's tags plus its own. Tags can be switched on or off per post in the entry panel.
 - Auto tags are set per post when it is synced: `Video`, `Audio`, `Images` (3+ images and under 150 words) and `Long-form` (10+ minutes reading time). An auto tag removed by hand stays removed.
-- The header bar shows `Unread`, `All`, `Starred` and all tags. Tags are toggles: several can be on at once and the list shows posts that have all of them. The selection lives in the URL as `?tags=slug,slug`.
+- The menu's Tags tab shows `All`, `Unread`, `Starred` and all tags. Tags are toggles: several can be on at once and the list shows posts that have any of them (OR). The selection lives in the URL as `?tags=slug,slug`.
 - Posts older than `READER_RETENTION_DAYS` (default 180) are dropped from the mirror unless starred or tagged by hand.
 
 ## Hidden Global Feeds

@@ -1,0 +1,400 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { cn } from '@/lib/cn';
+import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
+import { IconArrowShortLeft } from '@/components/icons/IconArrowShortLeft';
+import { IconArrowShortRight } from '@/components/icons/IconArrowShortRight';
+
+/*
+ * Building blocks of the floating nav (Figma: "Nav system" page).
+ * Grid: 40px module, 4px gutter, 4px padding; rows are 48px high.
+ * Colours come from the --nav-* tokens in styles/app.css.
+ */
+
+/** Frosted surface clipped to an SVG path. Sits behind the content it frames. */
+export function GlassShape({
+  d,
+  width,
+  height,
+  className,
+  style,
+}: {
+  d: string;
+  width: number;
+  height: number;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  if (!d || width <= 0 || height <= 0) return null;
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        'pointer-events-none absolute bg-(--nav-glass) backdrop-blur-(--nav-blur)',
+        className,
+      )}
+      style={{ width, height, clipPath: `path('${d}')`, ...style }}
+    />
+  );
+}
+
+/** Text pill inside a nav row: 40 high, radius 20. */
+export const pillClass = cn(
+  'relative flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-[20px] px-3.5',
+  'text-body/[1.25] text-(--nav-fg) transition-[background-color,opacity] duration-(--duration-fast)',
+  'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
+  'focus-visible:outline focus-visible:outline-1 focus-visible:outline-(--nav-fg)',
+);
+
+/** Round 40px icon button. */
+export const iconButtonClass = cn(
+  'relative flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-(--nav-fg)',
+  'transition-[background-color,opacity] duration-(--duration-fast) disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
+  'focus-visible:outline focus-visible:outline-1 focus-visible:outline-(--nav-fg)',
+);
+
+/** Count raised top-right of a label, like the app's LabelWithCount. */
+export function LabelCount({
+  label,
+  count,
+  className,
+}: {
+  label: ReactNode;
+  count?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <span className={cn('flex min-w-0 items-start gap-px', className)}>
+      <span className="truncate">{label}</span>
+      {count !== undefined && count !== null && count !== '' ? (
+        <span data-count className="-mt-0.5 text-micro text-(--nav-fg-muted)">
+          {count}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/** A row in a menu panel: optional lead button, label (+count), optional action. */
+export function NavRow({
+  label,
+  count,
+  selected,
+  muted,
+  indent,
+  lead,
+  action,
+  onClick,
+  disabled,
+  ariaPressed,
+  title,
+}: {
+  label: ReactNode;
+  count?: ReactNode;
+  selected?: boolean;
+  muted?: boolean;
+  indent?: boolean;
+  lead?: ReactNode;
+  action?: ReactNode;
+  onClick?: () => void;
+  disabled?: boolean;
+  ariaPressed?: boolean;
+  title?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        'flex h-10 shrink-0 items-center rounded-(--nav-radius-item) border border-transparent',
+        selected && 'border-(--nav-fg)',
+        indent ? 'pl-9' : lead ? 'pl-1' : 'pl-0',
+      )}
+    >
+      {lead}
+      <button
+        type="button"
+        className={cn(
+          'flex h-full min-w-0 flex-1 cursor-pointer items-center px-2.5 text-left text-body/[1.25]',
+          'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
+          selected || !muted ? 'text-(--nav-fg)' : 'text-(--nav-fg-muted)',
+        )}
+        onClick={onClick}
+        disabled={disabled || !onClick}
+        aria-pressed={ariaPressed}
+        title={title}
+      >
+        <LabelCount label={label} count={count} />
+      </button>
+      {action}
+    </div>
+  );
+}
+
+/** Small round button used inside rows (edit, expand, add, remove). */
+export function RowIconButton({
+  children,
+  className,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      className={cn(iconButtonClass, 'size-9 text-(--nav-fg)', className)}
+      {...props}
+    >
+      <IconWrapper>{children}</IconWrapper>
+    </button>
+  );
+}
+
+/** Row that opens a pushed panel or a page: label, value, → */
+export function NavLinkRow({
+  label,
+  value,
+  onClick,
+  disabled,
+}: {
+  label: ReactNode;
+  value?: ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={cn(
+        'flex h-10 w-full shrink-0 cursor-pointer items-center gap-2 rounded-(--nav-radius-item) pr-3 pl-2.5 text-left',
+        'text-body/[1.25] text-(--nav-fg) disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
+      )}
+    >
+      <LabelCount label={label} count={value} className="flex-1" />
+      <IconWrapper>
+        <IconArrowShortRight />
+      </IconWrapper>
+    </button>
+  );
+}
+
+/** Top of a pushed panel: ← and a title. */
+export function PanelHeader({
+  title,
+  onBack,
+}: {
+  title: ReactNode;
+  onBack: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onBack}
+      className="flex h-10 w-full shrink-0 cursor-pointer items-center gap-2 px-2.5 text-left text-body/[1.25] text-(--nav-fg)"
+      aria-label="Back"
+    >
+      <IconWrapper>
+        <IconArrowShortLeft />
+      </IconWrapper>
+      <span className="truncate">{title}</span>
+    </button>
+  );
+}
+
+/** Tag chip: just the word when off, circled by a thin outline when on. */
+export function Chip({
+  label,
+  on,
+  onClick,
+  disabled,
+  trailing,
+  className,
+}: {
+  label: ReactNode;
+  on?: boolean;
+  onClick?: () => void;
+  disabled?: boolean;
+  trailing?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-pressed={on}
+      className={cn(
+        'flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 text-body/[1.25] text-current',
+        on ? 'border-current' : 'border-transparent',
+        trailing && 'pr-2',
+        'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
+        className,
+      )}
+    >
+      <span>{label}</span>
+      {trailing}
+    </button>
+  );
+}
+
+/** Text input inside a panel. Focus = thin outline, like every active state. */
+export function NavField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  disabled,
+  autoFocus,
+  type = 'text',
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  autoFocus?: boolean;
+  type?: string;
+}) {
+  return (
+    <label htmlFor={id} className="flex w-full flex-col gap-1">
+      <span className="pl-3.5 text-small text-(--nav-fg-muted)">{label}</span>
+      <input
+        id={id}
+        type={type}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        disabled={disabled}
+        autoFocus={autoFocus}
+        className={cn(
+          'h-10 w-full rounded-(--nav-radius-item) border border-transparent bg-(--nav-selected) px-3.5',
+          'text-body/[1.25] text-(--nav-fg) outline-none placeholder:text-(--nav-fg-muted)',
+          'focus:border-(--nav-fg) disabled:opacity-(--opacity-disabled)',
+        )}
+      />
+    </label>
+  );
+}
+
+/** The one committing action of a panel (Add, Save): solid ink pill, label only. */
+export function PrimaryButton({
+  children,
+  className,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      className={cn(
+        'flex h-10 min-w-[84px] shrink-0 cursor-pointer items-center justify-center rounded-[20px] bg-(--nav-fg) px-3.5',
+        'text-body/[1.25] font-medium text-(--nav-on-fg)',
+        'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Quiet text action next to a primary button (Delete feed, Clear all). */
+export function QuietButton({
+  children,
+  className,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        'flex h-10 shrink-0 cursor-pointer items-center px-3.5 text-body/[1.25] text-(--nav-fg-muted)',
+        'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function Note({ children }: { children: ReactNode }) {
+  return (
+    <p className="px-3.5 text-small text-(--nav-fg-muted)">{children}</p>
+  );
+}
+
+/* Icons that only the nav uses. */
+
+export function IconCog() {
+  // Outlined cog (after Lucide "settings", ISC licence).
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+export function IconTheme() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden>
+      <circle cx="8" cy="8" r="7" stroke="currentColor" />
+      <path fill="currentColor" d="M8 1a7 7 0 0 1 0 14z" />
+    </svg>
+  );
+}
+
+export function IconMinus() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden>
+      <path fill="currentColor" d="M0 7.5h16v1H0z" />
+    </svg>
+  );
+}
+
+/**
+ * Menu icon: two lines that turn into a close (×) with a CSS transition.
+ * The dock and the open menu are separate elements, so the icon starts in
+ * the other state on mount and animates to `open` on the next frame.
+ */
+export function MenuToggleIcon({ open }: { open: boolean }) {
+  const [shown, setShown] = useState(!open);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setShown(open));
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
+
+  const line =
+    'absolute top-1/2 left-0 h-px w-full -mt-[0.5px] origin-center bg-current transition-transform duration-300 ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none';
+  return (
+    <span aria-hidden className="relative block size-full">
+      <span
+        className={line}
+        style={{
+          transform: shown
+            ? 'rotate(45deg) scaleX(1.24)'
+            : 'translateY(-2.5px)',
+        }}
+      />
+      <span
+        className={line}
+        style={{
+          transform: shown
+            ? 'rotate(-45deg) scaleX(1.24)'
+            : 'translateY(2.5px)',
+        }}
+      />
+    </span>
+  );
+}

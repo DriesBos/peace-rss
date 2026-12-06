@@ -7,7 +7,7 @@ type EntriesQueryOptions = {
   direction?: 'asc' | 'desc';
   searchQuery?: string;
   isStarredView?: boolean;
-  /** Posts must have all of these tags. */
+  /** Posts need any one of these tags. */
   selectedTagIds?: number[];
   status?: 'read' | 'unread' | 'all' | null;
   globallyVisible?: boolean;

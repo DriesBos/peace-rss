@@ -60,7 +60,7 @@ const entryCards = (page: Page) =>
 
 async function openReader(page: Page) {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Menu', exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible();
   await entryCards(page).first().waitFor();
   await settle(page);
 }
@@ -68,13 +68,15 @@ async function openReader(page: Page) {
 const readerScreens: Record<string, (page: Page) => Promise<void>> = {
   list: async () => {},
   tags: async (page) => {
-    await page.getByRole('button', { name: 'Toggle tags' }).click();
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await page.getByRole('button', { name: /^Tags/ }).click();
   },
   search: async (page) => {
-    await page.getByRole('button', { name: 'Open search' }).click();
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await page.getByRole('searchbox', { name: 'Search posts' }).fill('the');
   },
   menu: async (page) => {
-    await page.getByRole('button', { name: 'Menu', exact: true }).first().click();
+    await page.getByRole('button', { name: 'Open menu' }).click();
   },
   entry: async (page) => {
     await entryCards(page).first().getByRole('heading').click();
@@ -122,19 +124,5 @@ test.describe('signed out', () => {
       await settle(page);
       await expect(page).toHaveScreenshot(`public-${name}.png`, { fullPage: true });
     });
-  }
-});
-
-test.describe('dev pages', () => {
-  for (const pageName of ['type', 'components', 'styles']) {
-    for (const [variant, prefs] of Object.entries(VARIANTS)) {
-      if (variant !== 'light' && pageName === 'styles') continue;
-      test(`${pageName} ${variant}`, async ({ page }) => {
-        await prepare(page, `dev-${pageName}-${variant}`, prefs);
-        await page.goto(`/dev/${pageName}`);
-        await settle(page);
-        await expect(page).toHaveScreenshot(`dev-${pageName}-${variant}.png`, { fullPage: true });
-      });
-    }
   }
 });

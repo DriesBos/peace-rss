@@ -23,7 +23,7 @@ function getNumberParam(url: URL, key: string, defaultValue: number): number {
  * Reads from our own copy of the entries (see lib/reader).
  *
  * Query: status=unread|read|all, starred=true, search=…, tags=1,2,3
- * (posts that have all of them), globally_visible=true, limit, offset,
+ * (posts that have any of them), globally_visible=true, limit, offset,
  * direction=asc|desc, feed=<id> (one feed's posts), stack=feed (one post per feed, its newest, with
  * stack_count; ignored for search and starred).
  */
