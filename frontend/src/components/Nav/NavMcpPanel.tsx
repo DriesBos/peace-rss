@@ -8,13 +8,46 @@ import { cn } from '@/lib/cn';
 import { Note, PanelHeader, pillClass, RowIconButton } from './navUi';
 import { useHydrated } from '@/hooks/useHydrated';
 
-async function copy(text: string, what: string) {
+/**
+ * The Clipboard API only exists on https and localhost, so `pnpm dev` opened
+ * from a phone over plain http has none. Fall back to a selected textarea
+ * and execCommand('copy'), which still works there.
+ */
+function copyWithTextarea(text: string): boolean {
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.top = '0';
+  area.style.left = '0';
+  area.style.opacity = '0';
+  document.body.appendChild(area);
+  area.focus();
+  area.select();
+  area.setSelectionRange(0, text.length);
+  let ok = false;
   try {
-    await navigator.clipboard.writeText(text);
-    toast.success(`${what} copied`);
+    ok = document.execCommand('copy');
   } catch {
-    toast.error('Could not copy. Select the text and copy it by hand.');
+    ok = false;
   }
+  area.remove();
+  return ok;
+}
+
+async function copy(text: string, what: string) {
+  let ok = false;
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      ok = false;
+    }
+  }
+  if (!ok) ok = copyWithTextarea(text);
+  if (ok) toast.success(`${what} copied`);
+  else toast.error('Could not copy. Select the text and copy it by hand.');
 }
 
 /** A label, a value on one line, and a copy button. */
@@ -66,23 +99,31 @@ export function NavMcpPanel({ onBack }: { onBack: () => void }) {
     }
   };
 
-  const command = token
-    ? `claude mcp add --transport http komorebi ${serverUrl} --header "Authorization: Bearer ${token}"`
+  // Pasted into any agent: it connects itself, then knows what it can do.
+  const setupPrompt = token
+    ? [
+        'Connect to my Komorebi Reader (RSS reader) MCP server so you can manage my feeds.',
+        `Server URL: ${serverUrl} (remote MCP, Streamable HTTP)`,
+        `Auth header: Authorization: Bearer ${token}`,
+        `In Claude Code: claude mcp add -s user --transport http komorebi ${serverUrl} --header "Authorization: Bearer ${token}"`,
+        'Tools: list_feeds, list_tags, discover_feed, add_feed, set_feed_tags. You can add and tag feeds, not delete them.',
+        'When connected, show me my feeds and tags, then ask what kind of feeds I want you to find.',
+      ].join('\n')
     : '';
 
+  // Extra bottom padding (8px with the panel's 4px) shows the panel ends here.
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1 pb-1">
       <PanelHeader title="MCP" onBack={onBack} />
       <Note>
         Let your AI agent find feeds, add them and tag them for you. It can&apos;t delete
-        anything. Add this server to Claude Code, Cursor or Codex with the token as a Bearer
-        header.
+        anything. Copy the setup prompt into Claude Code, Cursor or Codex.
       </Note>
       <CopyRow label="Server URL" value={serverUrl} copyText={serverUrl} />
       {token ? (
         <>
           <CopyRow label="Token" value={`${token.slice(0, 8)}…${token.slice(-4)}`} copyText={token} />
-          <CopyRow label="Claude Code command" value="claude mcp add …" copyText={command} />
+          <CopyRow label="Setup prompt" value="Paste into your agent" copyText={setupPrompt} />
         </>
       ) : (
         <Note>{error ?? 'Loading token…'}</Note>
