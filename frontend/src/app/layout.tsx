@@ -7,7 +7,6 @@ import Notifications from '@/components/Notifications/Notifications';
 import { GlobalKeybindings } from '@/components/GlobalKeybindings/GlobalKeybindings';
 import { LandingPage } from '@/components/LandingPage/LandingPage';
 import { QueryProvider } from '@/components/QueryProvider/QueryProvider';
-import { SpacingWideController } from '@/components/SpacingWideController/SpacingWideController';
 import { TypeSizeController } from '@/components/TypeSizeController/TypeSizeController';
 import { getSession } from '@/lib/auth';
 import { DEFAULT_FONT_FAMILY } from '@/lib/fontFamily';
@@ -125,7 +124,6 @@ export default async function RootLayout({
       <body
         className={`${untitledSans.variable} ${soulSister.variable} ${cheltenham.variable} ${imperial.variable}`}
         data-font-family={DEFAULT_FONT_FAMILY}
-        data-spacing-wide="false"
         data-type-size={DEFAULT_TYPE_SIZE}
       >
         <ThemeProvider
@@ -135,7 +133,6 @@ export default async function RootLayout({
           enableSystem={true}
           storageKey="peace-rss-theme"
         >
-          <SpacingWideController />
           <FontFamilyController />
           <TypeSizeController />
           <Notifications />

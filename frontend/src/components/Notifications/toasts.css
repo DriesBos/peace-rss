@@ -1,0 +1,35 @@
+/*
+ * Toasts follow the active theme and menu style, using the floating nav's
+ * glass tokens from app.css. Sonner injects its own unlayered CSS at runtime,
+ * so these rules stay unlayered and use a leading `html` for specificity.
+ */
+html [data-sonner-toaster] {
+  --normal-bg: var(--nav-glass);
+  --normal-border: var(--nav-hairline);
+  --normal-text: var(--nav-fg);
+  --border-radius: var(--nav-radius-item);
+  --gray11: var(--nav-fg-muted); /* loading spinner bars */
+  font-family: var(--font-sans);
+}
+
+html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+  -webkit-backdrop-filter: blur(var(--nav-blur));
+  backdrop-filter: blur(var(--nav-blur));
+  box-shadow: 0 8px 24px var(--nav-shadow);
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+}
+
+html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-description] {
+  color: var(--nav-fg-muted);
+}
+
+html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-button] {
+  background: var(--nav-fg);
+  color: var(--nav-on-fg);
+}
+
+html [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-cancel] {
+  background: var(--nav-tab);
+  color: var(--nav-fg);
+}

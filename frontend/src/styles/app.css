@@ -6,7 +6,6 @@
  *   html[data-theme]          light | dark | night   colors
  *   body[data-font-family]    sans-serif | serif     families, display weight
  *   body[data-type-size]      default | larger       type and icon sizes
- *   body[data-spacing-wide]   true | false           gutters (portrait only)
  */
 
 @layer theme, base, components, utilities;
@@ -56,7 +55,6 @@
   --spacing: 4px;
   --spacing-gutter: 8px;
   --spacing-gutter-story: 16px;
-  --spacing-gutter-modal: 16px;
   --spacing-indent: 8px;
   --spacing-indent-story: 16px;
   --spacing-modal-y: 48px;
@@ -245,13 +243,6 @@
     --size-icon: 18px;
     --size-icon-sm: 14px;
     --size-icon-lg: 36px;
-  }
-  @media (orientation: portrait) {
-    body[data-spacing-wide='true'] {
-      --spacing-gutter: 2px;
-      --spacing-gutter-story: 8px;
-      --spacing-gutter-modal: 2px;
-    }
   }
 
   /* App structure */

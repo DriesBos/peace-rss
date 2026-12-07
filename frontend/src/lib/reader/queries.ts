@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { PublicApiError } from '@/lib/apiErrors';
+import { cleanTitle } from '@/lib/cleanTitle';
 import { dbQuery, dbTransaction } from '@/lib/reader/db';
 import { slugifyTag } from '@/lib/reader/slug';
 
@@ -135,6 +136,8 @@ function toEntryRow(row: RawEntryRow): EntryRow {
     ...(stack_count != null ? { stack_count: Number(stack_count) } : {}),
     id: Number(row.id),
     feed_id: Number(row.feed_id),
+    // Rows mirrored before titles were cleaned on sync still hold raw HTML.
+    title: cleanTitle(row.title),
     published_at: row.published_at.toISOString(),
     preview: row.preview ?? undefined,
     thumbnail_url: row.thumbnail_url ?? undefined,

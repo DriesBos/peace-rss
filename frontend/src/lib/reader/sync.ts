@@ -3,6 +3,7 @@ import 'server-only';
 import { mfFetchUser } from '@/lib/miniflux';
 import { listSyncAccounts, type ReaderContext } from '@/lib/reader/account';
 import { dbQuery, dbTransaction, isReaderConfigured } from '@/lib/reader/db';
+import { cleanTitle } from '@/lib/cleanTitle';
 import { deriveEntryFields, type Enclosure } from '@/lib/reader/detect';
 import { slugifyTag } from '@/lib/reader/slug';
 
@@ -159,7 +160,7 @@ export async function upsertEntries(
     rows.push({
       id: entry.id,
       feed_id: entry.feed_id,
-      title: clean(entry.title),
+      title: clean(cleanTitle(entry.title)),
       url,
       author: clean(entry.author),
       content,

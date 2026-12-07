@@ -95,4 +95,16 @@ export const MIGRATIONS: Migration[] = [
     version: 2,
     sql: `UPDATE reader.accounts SET last_changed_cursor = 0;`,
   },
+  {
+    // Some feeds put inline HTML in titles (The Atlantic: "<em>SNL</em> …").
+    // New syncs store cleaned titles (lib/cleanTitle); this strips tags from
+    // rows already mirrored so search matches the visible text. Entities
+    // are decoded when rows are read.
+    version: 3,
+    sql: `UPDATE reader.entries
+          SET title = btrim(regexp_replace(
+            regexp_replace(title, '</?[a-zA-Z][^<>]*>', '', 'g'),
+            '\\s+', ' ', 'g'))
+          WHERE title ~ '</?[a-zA-Z][^<>]*>';`,
+  },
 ];
