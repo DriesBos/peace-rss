@@ -34,6 +34,7 @@ import {
   type NavStyle,
 } from '@/lib/navStyle';
 import { NavLinkRow, NavRow, Note, PanelHeader } from './navUi';
+import { NavMcpPanel } from './NavMcpPanel';
 import { NAV_GRID_AVAILABLE, setNavGrid, useNavGrid } from './GridOverlay';
 
 export type NavSettingsPanelProps = {
@@ -42,7 +43,13 @@ export type NavSettingsPanelProps = {
   isLoading: boolean;
 };
 
-type SettingsView = 'list' | 'account' | 'typeSize' | 'typography' | 'menuStyle';
+type SettingsView =
+  | 'list'
+  | 'account'
+  | 'mcp'
+  | 'typeSize'
+  | 'typography'
+  | 'menuStyle';
 
 const MAX_OPML_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -155,9 +162,14 @@ export function NavSettingsPanel({
     return <AccountPanel onBack={back} />;
   }
 
+  if (view === 'mcp') {
+    return <NavMcpPanel onBack={back} />;
+  }
+
   return (
     <>
       <NavLinkRow label="Account" onClick={() => setView('account')} />
+      <NavLinkRow label="MCP" onClick={() => setView('mcp')} />
       <NavLinkRow
         label="List"
         value={LIST_LAYOUT_LABELS[listLayout]}

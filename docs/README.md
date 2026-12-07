@@ -6,4 +6,5 @@
 - Development workflow: `docs/DEVELOPMENT.md`
 - Deployment and branches: `docs/DEPLOYMENT.md`
 - App behavior: `docs/APP-BEHAVIOR.md`
+- MCP server for users' AI agents: `docs/MCP.md`
 - Agent rules: `AGENTS.md`

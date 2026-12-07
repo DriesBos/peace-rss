@@ -4,6 +4,15 @@ import { BackButton } from '@/components/BackButton/BackButton';
 
 const UPDATE_ITEMS = [
   {
+    date: '07.12.2026',
+    title: 'MCP for AI agents',
+    items: [
+      'Let your AI agent (Claude Code, Cursor, Codex) find feeds, add them and tag them for you',
+      'Copy the server URL and your token under Menu > Settings > MCP',
+      'Agents can add and tag feeds but never delete anything',
+    ],
+  },
+  {
     date: '05.12.2026',
     title: 'Stacked list and simpler background',
     items: [

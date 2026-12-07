@@ -57,7 +57,16 @@ export async function getReaderContext(): Promise<ReaderContext> {
   const session = await getSession();
   if (!session) throw new PublicApiError('Unauthorized', 401);
 
-  const userId = session.user.id;
+  return getReaderContextForUser(session.user.id);
+}
+
+/**
+ * Reader context for a user id that is already authenticated some other
+ * way (an API token for the agent API).
+ */
+export async function getReaderContextForUser(
+  userId: string,
+): Promise<ReaderContext> {
   const token = (await getMinifluxAccount(userId))?.token;
   if (!token) {
     throw new PublicApiError(
