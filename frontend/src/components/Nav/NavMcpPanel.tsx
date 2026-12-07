@@ -6,6 +6,7 @@ import { fetchJson } from '@/app/_lib/fetchJson';
 import { IconCopy } from '@/components/icons/IconCopy';
 import { cn } from '@/lib/cn';
 import { Note, PanelHeader, pillClass, RowIconButton } from './navUi';
+import { useHydrated } from '@/hooks/useHydrated';
 
 async function copy(text: string, what: string) {
   try {
@@ -36,14 +37,14 @@ function CopyRow({ label, value, copyText }: { label: string; value: string; cop
  * agent (Claude Code, Cursor, Codex…) can find, add and tag feeds.
  */
 export function NavMcpPanel({ onBack }: { onBack: () => void }) {
-  const [serverUrl, setServerUrl] = useState('/api/mcp');
+  const hydrated = useHydrated();
+  const serverUrl = hydrated ? `${window.location.origin}/api/mcp` : '/api/mcp';
   const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [rotating, setRotating] = useState(false);
 
   useEffect(() => {
-    setServerUrl(`${window.location.origin}/api/mcp`);
     fetchJson<{ token: string }>('/api/mcp-token')
       .then((data) => setToken(data.token))
       .catch((err: unknown) =>

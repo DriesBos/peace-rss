@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { createPortal } from 'react-dom';
@@ -45,16 +39,7 @@ import {
   type MorphParams,
 } from '@/lib/nav/menuMorph';
 import type { Entry } from '@/app/_lib/types';
-import {
-  GlassShape,
-  IconCog,
-  IconTheme,
-  iconButtonClass,
-  LabelCount,
-  MenuToggleIcon,
-  Note,
-  pillClass,
-} from './navUi';
+import { IconCog, IconTheme, iconButtonClass, LabelCount, pillClass } from './navUi';
 import { NavTagsPanel, type NavTagsPanelProps } from './NavTagsPanel';
 import { NavSettingsPanel, type NavSettingsPanelProps } from './NavSettingsPanel';
 import { NavInfoPanel } from './NavInfoPanel';
@@ -62,6 +47,43 @@ import { NavAddFeedPanel, type NavAddFeedPanelProps } from './NavAddFeedPanel';
 import { NavEditPanel, type NavEditPanelProps } from './NavEditPanel';
 import { GridOverlay } from './GridOverlay';
 import { PanelResizeContext, type FollowPanelResize } from './panelResize';
+import { useHydrated } from '@/hooks/useHydrated';
+import {
+  THEME_TOAST_DEBOUNCE_MS,
+  CONTENT_FADE_OUT,
+  CONTENT_FADE_IN,
+  CONTENT_FADE_IN_DELAY,
+  BACK_FADE_IN,
+  CLOSE_LEAD,
+  DOCK_POSITION_CLASS,
+  ANCHOR_CLASS,
+  BURGER_LINE,
+  clamp01,
+  snapPx,
+  setStyle,
+  publishNavHeight,
+  setAttr,
+  Box,
+  THEME_BOX,
+  TAGS_BOX,
+  INFO_BOX,
+  COG_BOX,
+  PANEL_BOX,
+  SEARCH_BOX,
+  TOP_SEARCH_BOX,
+  TOP_TAGS_BOX,
+  TOP_INFO_BOX,
+  TOP_COG_BOX,
+  TOP_PANEL_BOX,
+  LOWER_ROWS_HEIGHT,
+  foldedParams,
+  COLUMN_BASE,
+  covers,
+  closeDelay,
+  dockSettled,
+  reveal,
+} from './navMorphDom';
+import { SearchResults } from './NavSearchResults';
 
 /** What the nav shows: collapsed dock, open menu, or a pushed Add/Edit panel. */
 export type NavMode = 'closed' | 'menu' | 'add' | 'edit';
@@ -69,32 +91,6 @@ type Tab = 'tags' | 'info' | 'settings';
 type PanelKind = Tab | 'search' | 'add' | 'edit';
 
 gsap.registerPlugin(useGSAP);
-
-// Grid (40px modules, 4px gutter, 8px padding) lives in lib/nav/menuMorph.ts.
-const THEME_TOAST_DEBOUNCE_MS = 350;
-const CIRCLE_PATH = 'M 28 0 A 28 28 0 1 1 28 56 A 28 28 0 1 1 28 0 Z';
-/** Panel content fades (s): the old list out, then the new one in. */
-const CONTENT_FADE_OUT = 0.15;
-const CONTENT_FADE_IN = 0.25;
-const CONTENT_FADE_IN_DELAY = NAV_MORPH_DURATION * 0.3;
-/** Menu items: fade in once the glass covers them, out fast (s). */
-const ITEM_FADE_IN = 0.2;
-const ITEM_FADE_OUT = 0.1;
-/** The back arrow fades in once its lobe has settled. */
-const BACK_FADE_IN = 0.15;
-/** Closing: the content fades out first; the glass starts moving this much later. */
-const CLOSE_LEAD = 0.08;
-/** Closing: spread of the fade-outs, from the leftmost item to the rightmost. */
-const CLOSE_STAGGER = 0.08;
-// With the iOS keyboard open (--keyboard-inset, see useKeyboardInset) the dock
-// lifts to sit 8px above it instead of hiding behind it.
-// Landscape/desktop (nav-top, see useNavPlacement): top-left instead, twice
-// the gutter from the edges (max() so a landscape notch doesn't add to it).
-const DOCK_POSITION_CLASS =
-  'nav-type fixed right-[calc(env(safe-area-inset-right)+12px)] bottom-[max(calc(env(safe-area-inset-bottom)+12px),calc(var(--keyboard-inset,0px)+8px))] nav-top:top-[calc(env(safe-area-inset-top)+var(--spacing-nav-inset))] nav-top:right-auto nav-top:bottom-auto nav-top:left-[max(env(safe-area-inset-left),var(--spacing-nav-inset))] z-(--z-nav) transition-[bottom] duration-200 ease-out motion-reduce:transition-none';
-/** Pins a layer to the nav's bottom-right, or its top-left on nav-top. */
-const ANCHOR_CLASS =
-  'right-0 bottom-0 nav-top:top-0 nav-top:right-auto nav-top:bottom-auto nav-top:left-0';
 
 export type NavMenuProps = {
   mode: NavMode;
@@ -153,8 +149,8 @@ export function NavMenu({
   const shownBackLabel = back?.label ?? backLabel;
   // Rendered into <body> so the pull-to-refresh transform on the page
   // doesn't turn `position: fixed` into page-relative positioning.
-  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
-  useEffect(() => setPortalTarget(document.body), []);
+  const hydrated = useHydrated();
+  const portalTarget = hydrated ? document.body : null;
   const [tab, setTab] = useState<Tab | null>(null);
   const isSearching = searchQuery.trim().length > 0;
   // Typing a search with the keyboard open: the tab row and the bottom row
@@ -177,15 +173,18 @@ export function NavMenu({
     if (isOpen) onClose();
   }, [top, isOpen, onClose]);
 
-  // Everything resets when the menu collapses.
-  useEffect(() => {
+  // Everything resets when the menu collapses, and starting a search
+  // closes the open tab (results take its place). Adjusted during render.
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  const [prevIsSearching, setPrevIsSearching] = useState(isSearching);
+  if (prevIsOpen !== isOpen) {
+    setPrevIsOpen(isOpen);
     if (!isOpen) setTab(null);
-  }, [isOpen]);
-
-  // Typing in search closes the open tab; results take its place.
-  useEffect(() => {
+  }
+  if (prevIsSearching !== isSearching) {
+    setPrevIsSearching(isSearching);
     if (isSearching) setTab(null);
-  }, [isSearching]);
+  }
 
   useKeydown(
     (event) => {
@@ -227,7 +226,8 @@ export function NavMenu({
     // Step through every option (System, Light, Dark, Night), even when the
     // next one looks the same as System right now: each has its own icon.
     const next: ThemeOption =
-      THEME_OPTIONS[(THEME_OPTIONS.indexOf(current) + 1) % THEME_OPTIONS.length];
+      THEME_OPTIONS[(THEME_OPTIONS.indexOf(current) + 1) % THEME_OPTIONS.length] ??
+      DEFAULT_THEME;
     setTheme(next);
     if (themeToastRef.current !== null) {
       window.clearTimeout(themeToastRef.current);
@@ -1116,364 +1116,3 @@ export function NavMenu({
   );
 }
 
-/** The back dock's outline: the morph's collapsed form with a back button. */
-const DOCK_BACK_PATH = morphPath(closedParams(true), 0, DOCK_WIDTH - MORPH_WIDTH);
-
-const BURGER_LINE =
-  'absolute top-1/2 left-0 -mt-[0.5px] h-px w-full origin-center bg-current';
-
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
-
-const snapPx = (value: number) => Math.round(value * 100) / 100;
-
-// Last value written per node, so a frame only touches what changed.
-const written = new WeakMap<Element, Map<string, string>>();
-function changed(node: Element, key: string, value: string): boolean {
-  let values = written.get(node);
-  if (!values) {
-    values = new Map();
-    written.set(node, values);
-  }
-  if (values.get(key) === value) return false;
-  values.set(key, value);
-  return true;
-}
-
-type StyleKey = 'height' | 'clipPath' | 'transform' | 'opacity' | 'pointerEvents';
-function setStyle(node: HTMLElement | null, key: StyleKey, value: string) {
-  if (node && changed(node, key, value)) node.style[key] = value;
-}
-
-let publishedNavHeight = '';
-/**
- * The outline's current height as `--nav-height` on <html>, every frame, so
- * the toasts (see Notifications) stack right next to the dock or open menu.
- */
-function publishNavHeight(height: number) {
-  const value = `${Math.round(height)}px`;
-  if (value === publishedNavHeight) return;
-  publishedNavHeight = value;
-  document.documentElement.style.setProperty('--nav-height', value);
-}
-
-function setAttr(node: Element | null, name: string, value: string) {
-  if (node && changed(node, `@${name}`, value)) node.setAttribute(name, value);
-}
-
-// --- Content reveal ------------------------------------------------------
-// Item boxes in the open menu: x from the left of the 320px frame, y up from
-// its bottom (the content column is bottom-aligned with the glass).
-type Box = { x0: number; x1: number; y0: number; y1: number };
-const THEME_BOX: Box = { x0: 8, x1: 48, y0: 8, y1: 48 };
-const TAGS_BOX: Box = { x0: 52, x1: 180, y0: 64, y1: 104 };
-const INFO_BOX: Box = { x0: 184, x1: 268, y0: 64, y1: 104 };
-const COG_BOX: Box = { x0: 272, x1: 312, y0: 64, y1: 104 };
-/** The panel, tested just above the tab row (its own clip follows the glass up). */
-const PANEL_BOX: Box = { x0: 8, x1: 312, y0: 120, y1: 120 };
-/** The search row without a panel; it moves up by the panel's visible height. */
-const SEARCH_BOX: Box = { x0: 8, x1: 312, y0: 112, y1: 152 };
-/**
- * Top-left menu (nav-top): the same outline turned 180°, so these boxes are
- * the items' places on screen turned 180° too (x from the right edge of the
- * 320px frame, y down from the top).
- */
-const TOP_SEARCH_BOX: Box = { x0: 52, x1: 312, y0: 64, y1: 104 };
-const TOP_TAGS_BOX: Box = { x0: 140, x1: 312, y0: 112, y1: 152 };
-const TOP_INFO_BOX: Box = { x0: 52, x1: 136, y0: 112, y1: 152 };
-const TOP_COG_BOX: Box = { x0: 8, x1: 48, y0: 112, y1: 152 };
-/** The panel, tested just below the tab row. */
-const TOP_PANEL_BOX: Box = { x0: 8, x1: 312, y0: 160, y1: 160 };
-/** Tab row (8 + 40) and bottom row (16 + 40) in the content column. */
-const LOWER_ROWS_HEIGHT = 104;
-/**
- * Open menu with the tab and bottom rows folded away: just the top band
- * (search and panel), its bottom padding taking the tab row's place.
- */
-const foldedParams = (panelHeight: number): MorphParams => ({
-  ...openParams(panelHeight),
-  tabW: MORPH_WIDTH,
-  tabH: 0,
-  botW: MORPH_WIDTH,
-  botH: 0,
-  themeW: 0,
-  closeW: MORPH_WIDTH,
-  gapH: 0,
-});
-/** Height of the content column without a panel: same as the open outline. */
-const COLUMN_BASE = morphHeight(openParams(0));
-/** How far the glass must reach past an item before it shows. */
-const COVER_MARGIN = 4;
-const DOCK_REST = closedParams(true);
-
-/** Is (x, y) inside the outline? y up from the bottom; corners count as square. */
-function insideOutline(p: MorphParams, x: number, y: number): boolean {
-  if (x > MORPH_WIDTH || y < 0 || y >= morphHeight(p)) return false;
-  if (y < p.botH) {
-    const left = MORPH_WIDTH - p.botW;
-    const right = MORPH_WIDTH - p.closeW;
-    // The gap cut between the theme (or back) lobe and the close button.
-    const cutLeft = Math.min(left + p.themeW, right);
-    if (y < p.gapH && x > cutLeft && x < right) return false;
-    return x >= left;
-  }
-  if (y < p.botH + p.tabH) return x >= MORPH_WIDTH - p.tabW;
-  return x >= MORPH_WIDTH - p.topW;
-}
-
-/** The glass covers the box, its edges and middle, with a margin around it. */
-function covers(p: MorphParams, box: Box): boolean {
-  const m = COVER_MARGIN;
-  const xs = [box.x0 - m, (box.x0 + box.x1) / 2, box.x1 + m];
-  const ys = [box.y0 - m, (box.y0 + box.y1) / 2, box.y1 + m];
-  return xs.every((x) => ys.every((y) => insideOutline(p, x, y)));
-}
-
-/** Closing: the leftmost items fade first, as the glass uncovers them first. */
-const closeDelay = (box: Box) =>
-  CLOSE_STAGGER * clamp01((box.x0 - TAGS_BOX.x0) / (COG_BOX.x0 - TAGS_BOX.x0));
-
-/** The outline is (within 2px) the resting back dock. */
-function dockSettled(p: MorphParams): boolean {
-  const near = (a: number, b: number) => Math.abs(a - b) < 2;
-  return (
-    near(p.botW, DOCK_REST.botW) &&
-    near(p.botH, DOCK_REST.botH) &&
-    near(p.themeW, DOCK_REST.themeW) &&
-    near(p.waistH, DOCK_REST.waistH) &&
-    p.topH < 2 &&
-    p.tabH < 2
-  );
-}
-
-// Whether each node was last told to show; a node seen for the first time
-// is set at once, so freshly mounted items start at the current frame.
-const shown = new WeakMap<HTMLElement, boolean>();
-function reveal(
-  node: HTMLElement | null,
-  show: boolean,
-  animate: boolean,
-  delay = 0,
-  fadeIn = ITEM_FADE_IN,
-) {
-  if (!node) return;
-  const was = shown.get(node);
-  if (was === show) return;
-  shown.set(node, show);
-  node.style.pointerEvents = show ? '' : 'none';
-  gsap.killTweensOf(node, 'opacity');
-  if (was === undefined || !animate) {
-    gsap.set(node, { opacity: show ? 1 : 0 });
-    return;
-  }
-  gsap.to(node, {
-    opacity: show ? 1 : 0,
-    duration: show ? fadeIn : ITEM_FADE_OUT,
-    delay: show ? 0 : delay,
-    ease: 'power1.out',
-  });
-}
-
-export type NavDockBack = { label: string; onBack: () => void };
-
-/**
- * Collapsed dock: burger alone, or back arrow + neck + burger. With
- * `backHidden` the back lobe melts into the burger circle (and grows out
- * again), with the same morph as the menu's dock.
- */
-export function NavDock({
-  back,
-  backHidden = false,
-  onOpen,
-}: {
-  back: NavDockBack | null;
-  backHidden?: boolean;
-  onOpen: () => void;
-}) {
-  return (
-    <nav aria-label="Main" className={DOCK_POSITION_CLASS}>
-      {back ? (
-        <MorphingBackDock back={back} hidden={backHidden} onOpen={onOpen} />
-      ) : (
-        <div className="relative size-14">
-          <GlassShape d={CIRCLE_PATH} width={56} height={56} className="top-0 left-0" />
-          <GridOverlay width={56} height={56} />
-          <button
-            type="button"
-            onClick={onOpen}
-            aria-label="Open menu"
-            aria-expanded={false}
-            className={cn(iconButtonClass, 'absolute top-2 left-2')}
-          >
-            <IconWrapper>
-              <MenuToggleIcon open={false} />
-            </IconWrapper>
-          </button>
-        </div>
-      )}
-    </nav>
-  );
-}
-
-/** The back dock, morphing to the burger circle while the back lobe is hidden. */
-function MorphingBackDock({
-  back,
-  hidden,
-  onOpen,
-}: {
-  back: NavDockBack;
-  hidden: boolean;
-  onOpen: () => void;
-}) {
-  const showBack = !hidden;
-  const reducedMotion = usePrefersReducedMotion();
-  const top = useNavTop();
-  const params = useRef<MorphParams>(closedParams(showBack));
-  const was = useRef(showBack);
-  const glassRef = useRef<HTMLDivElement | null>(null);
-  const backRef = useRef<HTMLButtonElement | null>(null);
-  const live = useRef({ showBack, animate: !reducedMotion, top });
-  useLayoutEffect(() => {
-    live.current = { showBack, animate: !reducedMotion, top };
-  });
-  const draw = useCallback(() => {
-    const p = params.current;
-    const { showBack: show, animate, top: atTop } = live.current;
-    const d = morphPath(p, 0, DOCK_WIDTH - MORPH_WIDTH);
-    // Top-left: turned 180°, burger on the left and the back lobe right of it.
-    setStyle(
-      glassRef.current,
-      'clipPath',
-      `path('${atTop ? rotatePath180(d, DOCK_WIDTH, MORPH_ROW) : d}')`,
-    );
-    reveal(backRef.current, show && dockSettled(p), animate, 0, BACK_FADE_IN);
-  }, []);
-  useLayoutEffect(() => {
-    draw();
-  });
-
-  useGSAP(
-    () => {
-      if (was.current === showBack) return;
-      was.current = showBack;
-      const target = closedParams(showBack);
-      const duration = reducedMotion ? 0 : NAV_MORPH_DURATION;
-      // Hiding: the arrow fades out first, then the lobe melts away.
-      const lead = duration > 0 && !showBack ? CLOSE_LEAD : 0;
-      const cut = ['themeW', 'gapH', 'waistH', 'slant', 'notchR'] as const;
-      // A lobe growing out of the circle starts with the neck's shape.
-      if (showBack) Object.assign(params.current, dockCutParams());
-      const keys = (Object.keys(target) as (keyof MorphParams)[]).filter(
-        (key) => showBack || !(cut as readonly string[]).includes(key),
-      );
-      const tl = gsap.timeline({ onUpdate: draw, onComplete: draw });
-      tl.to(
-        params.current,
-        {
-          ...Object.fromEntries(keys.map((key) => [key, target[key]])),
-          duration,
-          ease: 'expo.out',
-        },
-        lead,
-      );
-      // A melting lobe keeps the neck's shape until it is gone.
-      if (!showBack) {
-        tl.set(
-          params.current,
-          Object.fromEntries(cut.map((key) => [key, target[key]])),
-          lead + duration,
-        );
-      }
-      return () => {
-        tl.kill();
-      };
-    },
-    { dependencies: [showBack, reducedMotion] },
-  );
-
-  return (
-    <div className="pointer-events-none relative h-14 w-[188px]">
-      <div
-        ref={glassRef}
-        aria-hidden
-        className="pointer-events-none absolute top-0 left-0 h-14 w-[188px] bg-(--nav-glass) backdrop-blur-(--nav-blur)"
-        style={{ clipPath: `path('${DOCK_BACK_PATH}')` }}
-      />
-      <GridOverlay width={DOCK_WIDTH} height={MORPH_ROW} />
-      <button
-        ref={backRef}
-        type="button"
-        onClick={back.onBack}
-        aria-label={back.label}
-        aria-hidden={hidden ? true : undefined}
-        inert={hidden}
-        className={cn(
-          pillClass,
-          'pointer-events-auto absolute top-2 left-2 w-[84px] justify-center px-0 nav-top:right-2 nav-top:left-auto',
-        )}
-      >
-        <IconWrapper variant="wide" className="w-14">
-          <IconArrowLeft />
-        </IconWrapper>
-      </button>
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-label="Open menu"
-        aria-expanded={false}
-        className={cn(
-          iconButtonClass,
-          'pointer-events-auto absolute top-2 right-2 nav-top:right-auto nav-top:left-2',
-        )}
-      >
-        <IconWrapper>
-          <MenuToggleIcon open={false} />
-        </IconWrapper>
-      </button>
-    </div>
-  );
-}
-
-function SearchResults({
-  searchMode,
-  results,
-  total,
-  loading,
-  onOpen,
-}: {
-  searchMode: boolean;
-  results: Entry[];
-  total: number;
-  loading: boolean;
-  onOpen: (entryId: number) => void;
-}) {
-  // Each new query is a fresh request with no data yet. Keep showing the last
-  // settled results until the new ones arrive, so the list resizes from its
-  // current height instead of collapsing to a one-line note in between.
-  const settled = searchMode && !loading;
-  const [shown, setShown] = useState<{ results: Entry[]; total: number } | null>(null);
-  if (settled && (shown?.results !== results || shown.total !== total)) {
-    setShown({ results, total });
-  } else if (!searchMode && shown !== null) {
-    setShown(null);
-  }
-  const current = settled ? { results, total } : shown;
-  if (!current) return <Note>Searching…</Note>;
-  if (current.results.length === 0) return <Note>No posts found.</Note>;
-  return (
-    <>
-      <p className="px-2.5 pt-2 pb-1 text-small text-(--nav-fg-muted)">
-        {current.total} {current.total === 1 ? 'result' : 'results'}
-      </p>
-      {current.results.slice(0, 30).map((entry) => (
-        <button
-          key={entry.id}
-          type="button"
-          onClick={() => onOpen(entry.id)}
-          className="flex min-h-10 w-full shrink-0 cursor-pointer items-center gap-2 rounded-(--nav-radius-item) px-2.5 py-2 text-left text-body/[1.25] text-(--nav-fg)"
-        >
-          <span className="line-clamp-2 flex-1">{entry.title || '(untitled)'}</span>
-        </button>
-      ))}
-    </>
-  );
-}

@@ -6,6 +6,8 @@ import { PublicApiError } from '@/lib/apiErrors';
 import { decryptToken, encryptToken } from '@/lib/reader/crypto';
 import { dbQuery } from '@/lib/reader/db';
 import { AUTO_TAGS } from '@/lib/reader/detect';
+import { mfFetchUser } from '@/lib/miniflux';
+import type { ReaderPreferences } from '@/app/_lib/types';
 
 export type ReaderContext = {
   userId: string;
@@ -90,4 +92,34 @@ export async function listSyncAccounts(): Promise<ReaderContext[]> {
     if (token) accounts.push({ userId: row.user_id, token });
   }
   return accounts;
+}
+
+export type ReaderBootState = {
+  /** The account exists and its first sync is done: lists can load now. */
+  ready: boolean;
+  /** Miniflux's /v1/me for this user, when ready. */
+  preferences: ReaderPreferences | null;
+};
+
+/**
+ * Checked by the home page on the server, so a returning reader's lists
+ * start loading right away instead of after a round trip to /api/bootstrap.
+ * Any failure returns not-ready and the client provisions as before.
+ */
+export async function getReaderBootState(
+  userId: string,
+): Promise<ReaderBootState> {
+  try {
+    const token = (await getMinifluxAccount(userId))?.token;
+    if (!token) return { ready: false, preferences: null };
+    const [account] = await dbQuery<{ backfilled_at: Date | null }>(
+      'SELECT backfilled_at FROM reader.accounts WHERE user_id = $1',
+      [userId],
+    );
+    if (!account?.backfilled_at) return { ready: false, preferences: null };
+    const preferences = await mfFetchUser<ReaderPreferences>(token, '/v1/me');
+    return { ready: true, preferences };
+  } catch {
+    return { ready: false, preferences: null };
+  }
 }

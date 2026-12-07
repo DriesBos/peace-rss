@@ -23,6 +23,21 @@ export const auth = betterAuth({
       maxAge: 5 * 60,
     },
   },
+  // Sign-up is open (Dries, Dec 2026), so limit how often links can be
+  // requested. Counters live in Postgres (`rateLimit` table, created by the
+  // startup migration) so they survive restarts and deploys. Caddy sets
+  // X-Forwarded-For to the client address, which Better Auth reads.
+  rateLimit: {
+    enabled: process.env.NODE_ENV === 'production',
+    storage: 'database',
+    window: 60,
+    max: 100,
+    customRules: {
+      // Each request sends an email: 5 per IP per 10 minutes.
+      '/sign-in/magic-link': { window: 10 * 60, max: 5 },
+      '/magic-link/verify': { window: 60, max: 10 },
+    },
+  },
   plugins: [
     // Sign-in is an email link only: the same flow signs up new users and
     // signs in existing ones, so there are no passwords to manage.

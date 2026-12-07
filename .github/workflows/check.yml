@@ -1,0 +1,48 @@
+name: Check
+
+# Lint, type check and a production build. Runs on every push to preview
+# and on pull requests, and the deploy workflow runs it first so a broken
+# build never reaches the VPS.
+on:
+  push:
+    branches:
+      - preview
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Type check
+        run: pnpm exec tsc --noEmit
+
+      - name: Build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          # Build-time placeholder; the real secret only exists on the VPS.
+          BETTER_AUTH_SECRET: ci-build-placeholder-not-a-real-secret
+        run: pnpm build

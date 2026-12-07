@@ -97,7 +97,8 @@ export type EntryRow = {
   title: string;
   url: string;
   author: string;
-  content: string;
+  /** Article HTML; only on single-post reads, not in list pages. */
+  content?: string;
   preview?: string;
   thumbnail_url?: string;
   reading_time: number;
@@ -153,8 +154,11 @@ function toEntryRow(row: RawEntryRow): EntryRow {
   };
 }
 
-const ENTRY_COLUMNS = `
-  e.id, e.feed_id, e.title, e.url, e.author, e.content, e.preview,
+// List rows leave out `content` (the article HTML): a page of 100 posts with
+// their full bodies can run to megabytes. The reader loads one post's content
+// from GET /api/entries/[id] when it opens.
+const LIST_COLUMNS = `
+  e.id, e.feed_id, e.title, e.url, e.author, e.preview,
   e.thumbnail_url, e.reading_time, e.published_at, e.status, e.starred,
   f.title AS feed_title,
   (SELECT jsonb_agg(x) FROM jsonb_array_elements(e.enclosures) x
@@ -165,6 +169,8 @@ const ENTRY_COLUMNS = `
     WHERE t.user_id = e.user_id AND ${hasTagSql('e', 't.id')}
     ORDER BY t.kind DESC, t.position, t.id
   ) AS tag_ids`;
+
+const ENTRY_COLUMNS = `${LIST_COLUMNS}, e.content`;
 
 export async function listEntries(
   userId: string,
@@ -192,7 +198,7 @@ export async function listEntries(
          FROM reader.entries e
          WHERE ${where.sql}
        )
-       SELECT ${ENTRY_COLUMNS}, m.stack_count
+       SELECT ${LIST_COLUMNS}, m.stack_count
        FROM matched m
        JOIN reader.entries e ON e.id = m.id
        JOIN reader.feeds f ON f.id = e.feed_id
@@ -213,7 +219,7 @@ export async function listEntries(
   );
 
   const rows = await dbQuery<RawEntryRow>(
-    `SELECT ${ENTRY_COLUMNS}
+    `SELECT ${LIST_COLUMNS}
      FROM reader.entries e
      JOIN reader.feeds f ON f.id = e.feed_id
      WHERE ${where.sql}

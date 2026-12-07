@@ -26,6 +26,13 @@ export const NAV_NOTCH = 20;
  * corners, at any angle: each corner is an arc of its radius tangent to both
  * edges.
  */
+/** Array item that must exist (indices here are always in range). */
+function at<T>(list: readonly T[], index: number): T {
+  const item = list[index];
+  if (item === undefined) throw new Error(`shapePath: no item at ${index}`);
+  return item;
+}
+
 export function roundedPolygonPath(
   input: readonly CornerPoint[],
   convex = NAV_RADIUS,
@@ -36,8 +43,8 @@ export function roundedPolygonPath(
   if (n < 3) return '';
 
   const corners = points.map((cur, i) => {
-    const prev = points[(i - 1 + n) % n];
-    const next = points[(i + 1) % n];
+    const prev = at(points, (i - 1 + n) % n);
+    const next = at(points, (i + 1) % n);
     const inLen = Math.hypot(cur[0] - prev[0], cur[1] - prev[1]);
     const outLen = Math.hypot(next[0] - cur[0], next[1] - cur[1]);
     const din: Point = [(cur[0] - prev[0]) / inLen, (cur[1] - prev[1]) / inLen];
@@ -54,8 +61,8 @@ export function roundedPolygonPath(
 
   // How much of an edge one of its corners may use.
   const share = (i: number, j: number, length: number) => {
-    const a = corners[i];
-    const b = corners[j];
+    const a = at(corners, i);
+    const b = at(corners, j);
     if (!a.custom && !b.custom) return length / 2;
     const sum = a.want + b.want;
     return sum > length ? (length * a.want) / sum : a.want;
@@ -103,14 +110,15 @@ export function stepRowsPath(
 
   // Build the right-aligned outline, then mirror it for left alignment.
   const pts: Point[] = [
-    [width - list[0].w, 0],
+    [width - at(list, 0).w, 0],
     [width, 0],
     [width, height],
   ];
   let bottom = height;
   for (let i = list.length - 1; i >= 0; i--) {
-    const x = width - list[i].w;
-    const top = bottom - list[i].h;
+    const row = at(list, i);
+    const x = width - row.w;
+    const top = bottom - row.h;
     pts.push([x, bottom], [x, top]);
     bottom = top;
   }
@@ -136,8 +144,8 @@ function simplify(input: readonly CornerPoint[]): CornerPoint[] {
     out.push(p);
   }
   if (out.length > 1) {
-    const first = out[0];
-    const last = out[out.length - 1];
+    const first = at(out, 0);
+    const last = at(out, out.length - 1);
     if (same(first, last)) {
       out.pop();
       if (first[2] === undefined && last[2] !== undefined) out[0] = last;
@@ -148,9 +156,9 @@ function simplify(input: readonly CornerPoint[]): CornerPoint[] {
   while (changed && out.length > 3) {
     changed = false;
     for (let i = 0; i < out.length; i++) {
-      const a = out[(i - 1 + out.length) % out.length];
-      const b = out[i];
-      const c = out[(i + 1) % out.length];
+      const a = at(out, (i - 1 + out.length) % out.length);
+      const b = at(out, i);
+      const c = at(out, (i + 1) % out.length);
       const cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
       if (Math.abs(cross) < 1e-9) {
         out.splice(i, 1);

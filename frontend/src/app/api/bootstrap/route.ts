@@ -36,7 +36,7 @@ type MinifluxApiKey = {
 function generateUsername(email: string | undefined, userId: string): string {
   let prefix = 'user';
   if (email) {
-    const emailPrefix = email.split('@')[0];
+    const emailPrefix = email.split('@')[0] ?? '';
     // Sanitize: only alphanumeric and dash
     prefix = emailPrefix.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
     // Remove leading/trailing dashes

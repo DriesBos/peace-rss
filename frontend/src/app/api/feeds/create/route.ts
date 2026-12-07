@@ -197,7 +197,8 @@ export async function POST(request: NextRequest) {
               });
             }
 
-            feedUrlToCreate = singleDiscovered?.url ?? discoveredFromInput[0].url;
+            // length is exactly 1 here, so singleDiscovered is set.
+            feedUrlToCreate = singleDiscovered?.url ?? trimmedUrl;
             strategy = inputHasSlugPath
               ? 'input_slug_or_path_match'
               : 'input_discovery_first_result';

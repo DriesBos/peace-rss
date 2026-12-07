@@ -7,12 +7,18 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
     restart: unless-stopped
 
   miniflux:
     image: miniflux/miniflux:2.3.6
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
       BASE_URL: ${MINIFLUX_PUBLIC_URL}
@@ -24,6 +30,11 @@ services:
       CREATE_ADMIN: '0'
       ADMIN_USERNAME: ${MINIFLUX_ADMIN_USERNAME}
       ADMIN_PASSWORD: ${MINIFLUX_ADMIN_PASSWORD}
+    healthcheck:
+      test: ["CMD", "/usr/bin/miniflux", "-healthcheck", "auto"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     restart: unless-stopped
 
   frontend:
@@ -44,8 +55,17 @@ services:
       READER_TOKEN_SECRET: ${READER_TOKEN_SECRET:-}
       READER_RETENTION_DAYS: ${READER_RETENTION_DAYS:-180}
     depends_on:
-      - postgres
-      - miniflux
+      postgres:
+        condition: service_healthy
+      miniflux:
+        condition: service_started
+    healthcheck:
+      # The slim Node image has no curl or wget.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
     restart: unless-stopped
 
   caddy:

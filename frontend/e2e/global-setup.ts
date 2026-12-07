@@ -13,7 +13,7 @@ function readEnv(file: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const line of readFileSync(file, 'utf8').split('\n')) {
     const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
-    if (m) out[m[1]] = m[2].replace(/^["']|["']$/g, '');
+    if (m?.[1] && m[2] !== undefined) out[m[1]] = m[2].replace(/^["']|["']$/g, '');
   }
   return out;
 }
@@ -47,7 +47,7 @@ export default async function globalSetup() {
        values ($1, $2, $3, now() + interval '1 day', now(), $4)`,
       [randomBytes(16).toString('hex'), token, userId, SESSION_AGENT],
     );
-    const signature = createHmac('sha256', env.BETTER_AUTH_SECRET).update(token).digest('base64');
+    const signature = createHmac('sha256', env.BETTER_AUTH_SECRET ?? '').update(token).digest('base64');
     const dir = path.resolve(__dirname, '.local');
     mkdirSync(dir, { recursive: true });
     writeFileSync(

@@ -17,6 +17,8 @@ export const readerQueryKeys = {
   entries: (params: EntriesQueryParams) =>
     ['reader', 'entries', params] as const,
   preferences: ['reader', 'preferences'] as const,
+  /** One post with its article HTML (list pages leave the HTML out). */
+  entry: (id: number) => ['reader', 'entry', id] as const,
   starredEntriesRoot: ['reader', 'starredEntries'] as const,
   starredEntries: (limit: number) =>
     ['reader', 'starredEntries', limit] as const,

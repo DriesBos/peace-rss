@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { useImageLoadState } from "@/hooks/useImageLoadState";
 import { cn } from "@/lib/cn";
+import { optimizedThumbnail } from "@/lib/thumbnail";
 import { FormattedDate } from "../FormattedDate";
 import { IconStack } from "../icons/IconStack";
 
@@ -36,13 +38,27 @@ export function EntryItem({
   onStackClick,
   onClick,
 }: EntryItemProps) {
+  // Resized through the image optimizer; if that fails (blocked host,
+  // odd format), fall back to the original file once.
+  const [optimizeFailedFor, setOptimizeFailedFor] = useState<string | null>(
+    null,
+  );
+  const optimized =
+    thumbnailUrl && optimizeFailedFor !== thumbnailUrl
+      ? optimizedThumbnail(thumbnailUrl)
+      : null;
+  const thumbnailSrc = optimized?.src ?? thumbnailUrl;
   const {
     state: thumbnailState,
     dataLoading: thumbnailLoading,
     attachImage: attachThumbnail,
     onLoad: onThumbnailLoad,
-    onError: onThumbnailError,
-  } = useImageLoadState(thumbnailUrl);
+    onError: onImageError,
+  } = useImageLoadState(thumbnailSrc);
+  const onThumbnailError = () => {
+    if (optimized && thumbnailUrl) setOptimizeFailedFor(thumbnailUrl);
+    else onImageError();
+  };
   const hasMetaPrefix = Boolean(publishedAt);
   const hasSourceMeta = Boolean(author || feedTitle);
   const isStack = typeof stackCount === "number" && stackCount > 1;
@@ -132,10 +148,12 @@ export function EntryItem({
           )}
           data-loading={thumbnailLoading}
         >
-          {/* ponytail: RSS thumbnails use arbitrary hosts; keep plain img. */}
+          {/* Plain img with an optimizer srcSet: next/image needs fixed sizes. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={thumbnailUrl}
+            src={thumbnailSrc}
+            srcSet={optimized?.srcSet}
+            sizes={optimized ? "(max-width: 745px) 27vw, 108px" : undefined}
             alt={title || "Entry thumbnail"}
             loading="lazy"
             referrerPolicy="no-referrer"

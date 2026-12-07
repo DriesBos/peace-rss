@@ -100,7 +100,7 @@ function resolveSrcSet(value: string, baseUrl?: string): string {
     .filter(Boolean)
     .map((part) => {
       const [url, ...rest] = part.split(/\s+/);
-      const resolvedUrl = resolveUrl(url, baseUrl);
+      const resolvedUrl = resolveUrl(url ?? "", baseUrl);
       return [resolvedUrl, ...rest].join(" ");
     })
     .join(", ");
@@ -649,10 +649,8 @@ export function EntryPanel({
   const showContent = hasContent;
   const showLoading = Boolean(currentEntry) && fetchingOriginal && !showContent;
 
-  useEffect(() => {
-    if (!entry) return;
-    setDisplayEntry(entry);
-  }, [entry]);
+  // Keep the last entry on screen while the panel animates closed.
+  if (entry && entry !== displayEntry) setDisplayEntry(entry);
 
   const handleExternalLinkIntent = (event: { target: EventTarget | null }) => {
     if (!(event.target instanceof Element)) return;
@@ -686,6 +684,9 @@ export function EntryPanel({
     return null;
   }, [fallbackThumbnailUrl, leadImage]);
 
+  // Pins the lead image per entry; it settles once the lazy content has
+  // parsed, so this follows a ref, not render-time state.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     const isEntryChanged = lastEntryIdRef.current !== entryId;
     if (isEntryChanged) {
@@ -713,6 +714,7 @@ export function EntryPanel({
       };
     });
   }, [entryId, preferredThumbnail]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     if (entryId === null) return;
@@ -723,6 +725,7 @@ export function EntryPanel({
     const onTouchStart = (event: TouchEvent) => {
       if (event.touches.length !== 1) return;
       const touch = event.touches[0];
+      if (!touch) return;
       swipeStartRef.current = { x: touch.clientX, y: touch.clientY };
     };
 

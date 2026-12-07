@@ -4,11 +4,8 @@ import '@/styles/app.css';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { FontFamilyController } from '@/components/FontFamilyController/FontFamilyController';
 import Notifications from '@/components/Notifications/Notifications';
-import { GlobalKeybindings } from '@/components/GlobalKeybindings/GlobalKeybindings';
-import { LandingPage } from '@/components/LandingPage/LandingPage';
 import { QueryProvider } from '@/components/QueryProvider/QueryProvider';
 import { TypeSizeController } from '@/components/TypeSizeController/TypeSizeController';
-import { getSession } from '@/lib/auth';
 import { DEFAULT_FONT_FAMILY } from '@/lib/fontFamily';
 import { DEFAULT_THEME, THEME_OPTIONS } from '@/lib/theme';
 import { DEFAULT_TYPE_SIZE } from '@/lib/typeSize';
@@ -58,6 +55,8 @@ const cheltenham = localFont({
       style: 'normal',
     },
   ],
+  // Serif is opt-in (Settings > Typography): load it when used, don't preload.
+  preload: false,
   variable: '--font-cheltenham',
 });
 
@@ -69,6 +68,8 @@ const imperial = localFont({
       style: 'normal',
     },
   ],
+  // Serif is opt-in (Settings > Typography): load it when used, don't preload.
+  preload: false,
   variable: '--font-imperial',
 });
 
@@ -112,13 +113,11 @@ export const viewport: Viewport = {
   ],
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await getSession();
-
   return (
     <html lang="en" suppressHydrationWarning>
       <body
@@ -137,18 +136,7 @@ export default async function RootLayout({
           <TypeSizeController />
           <Notifications />
           <QueryProvider>
-            <main>
-              {!session ? (
-                <LandingPage />
-              ) : (
-                <>
-                  <div className="relative z-1 min-h-[inherit]">
-                    <GlobalKeybindings />
-                    {children}
-                  </div>
-                </>
-              )}
-            </main>
+            <main>{children}</main>
           </QueryProvider>
           <div id="modal-root" />
         </ThemeProvider>

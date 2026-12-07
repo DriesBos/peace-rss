@@ -72,5 +72,5 @@ export async function verifyMcpToken(token: string): Promise<string | null> {
 export function bearerToken(request: Request): string | null {
   const header = request.headers.get('authorization') ?? '';
   const match = /^Bearer\s+(\S+)\s*$/i.exec(header);
-  return match ? match[1] : null;
+  return match?.[1] ?? null;
 }

@@ -59,7 +59,7 @@ export function AudioCard({ track }: { track: AudioTrack }) {
     const node = rootRef.current;
     if (!node || !isCurrent) return;
     const observer = new IntersectionObserver(([entry]) =>
-      setCardOnScreen(track.url, entry.isIntersecting),
+      setCardOnScreen(track.url, Boolean(entry?.isIntersecting)),
     );
     observer.observe(node);
     return () => {

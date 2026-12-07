@@ -6,6 +6,7 @@ import { Button } from '@/components/Button/Button';
 import { NOTIFICATION_COPY } from '@/lib/notificationCopy';
 import { EscapeToHome } from '@/components/EscapeToHome/EscapeToHome';
 import { BackButton } from '@/components/BackButton/BackButton';
+import { PageShell } from '@/components/PageShell/PageShell';
 
 type ToastButton = {
   id: string;
@@ -115,31 +116,33 @@ const TOAST_BUTTONS: ToastButton[] = [
 
 export default function NotificationsPage() {
   return (
-    <div className={textPage.root}>
-      <EscapeToHome />
-      <div className={textPage.content}>
-        <BackButton />
+    <PageShell>
+      <div className={textPage.root}>
+        <EscapeToHome />
+        <div className={textPage.content}>
+          <BackButton />
 
-        <div className={textPage.textBlock}>
-          <h2 className={textPage.sectionTitle}>Notifications</h2>
-          <p className={textPage.lead}>
-            Trigger each toast style to preview how notifications feel in the app.
-          </p>
-          <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-6">
-            {TOAST_BUTTONS.map((button) => (
-              <Button
-                key={button.id}
-                type="button"
-                variant="primary"
-                className="justify-center"
-                onClick={button.onClick}
-              >
-                {button.label}
-              </Button>
-            ))}
+          <div className={textPage.textBlock}>
+            <h2 className={textPage.sectionTitle}>Notifications</h2>
+            <p className={textPage.lead}>
+              Trigger each toast style to preview how notifications feel in the app.
+            </p>
+            <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-6">
+              {TOAST_BUTTONS.map((button) => (
+                <Button
+                  key={button.id}
+                  type="button"
+                  variant="primary"
+                  className="justify-center"
+                  onClick={button.onClick}
+                >
+                  {button.label}
+                </Button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

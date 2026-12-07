@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { NavDock } from '@/components/Nav/NavMenu';
+import { NavDock } from '@/components/Nav/NavDock';
 import { useHideOnScroll } from '@/hooks/useHideOnScroll';
+import { useHydrated } from '@/hooks/useHydrated';
 
 export type BackButtonProps = {
   /** Where the back arrow goes. Defaults to the home feed. */
@@ -23,13 +23,10 @@ export function BackButton({
 }: BackButtonProps) {
   const router = useRouter();
   const backHidden = useHideOnScroll(true);
-  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+  const hydrated = useHydrated();
 
-  useEffect(() => {
-    setPortalTarget(document.body);
-  }, []);
-
-  if (!portalTarget) return null;
+  if (!hydrated) return null;
+  const portalTarget = document.body;
 
   return createPortal(
     <NavDock

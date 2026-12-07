@@ -282,7 +282,7 @@ async function backfillEntries(ctx: ReaderContext): Promise<number> {
     const entries = page.entries ?? [];
     if (entries.length === 0) break;
     count += await upsertEntries(ctx.userId, entries);
-    afterEntryId = entries[entries.length - 1].id;
+    afterEntryId = entries[entries.length - 1]?.id ?? afterEntryId;
     if (entries.length < PAGE_SIZE) break;
   }
   return count;

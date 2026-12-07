@@ -40,6 +40,8 @@ export function NavReveal({
     gsap.killTweensOf(node);
     if (reducedMotion) {
       gsap.set(node, { clearProps: 'height,opacity' });
+      // Unmount right away when there's no collapse animation to wait for.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (!open) setMounted(false);
       return;
     }

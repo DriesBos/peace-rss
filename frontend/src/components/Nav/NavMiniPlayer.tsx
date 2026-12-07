@@ -12,6 +12,7 @@ import { IconArrowUpRight } from '@/components/icons/IconArrowUpRight';
 import { NAV_MORPH_DURATION } from '@/lib/nav/menuMorph';
 import { MarqueeText } from '@/components/MarqueeText/MarqueeText';
 import { close, toggle, useAudioPlayer } from '@/lib/audioPlayer';
+import { useHydrated } from '@/hooks/useHydrated';
 
 /*
  * Mini player above the dock, only while an episode is loaded (playing or
@@ -37,8 +38,8 @@ export function NavMiniPlayer({
   const player = useAudioPlayer();
   // Rendered into <body>, like the nav: the page's pull-to-refresh
   // transform would otherwise make `position: fixed` page-relative.
-  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
-  useEffect(() => setPortalTarget(document.body), []);
+  const hydrated = useHydrated();
+  const portalTarget = hydrated ? document.body : null;
   const { track } = player;
 
   // After the menu closes, wait for its morph before coming back.

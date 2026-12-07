@@ -37,6 +37,7 @@ export function trapTabFocus(
 
   const firstElement = focusableElements[0];
   const lastElement = focusableElements[focusableElements.length - 1];
+  if (!firstElement || !lastElement) return;
   const activeElement = container.ownerDocument.activeElement;
   const containerHasFocus = activeElement === container;
 

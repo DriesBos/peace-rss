@@ -190,7 +190,7 @@ export async function agentAddFeed(
     // Let Miniflux try the URL itself: some feeds don't advertise themselves.
     feedUrl = discovered.input;
   } else if (discovered.feeds.length === 1) {
-    feedUrl = discovered.feeds[0].url;
+    feedUrl = discovered.feeds[0]?.url ?? discovered.input;
   } else {
     const exact = discovered.feeds.find((feed) => feedUrlKey(feed.url) === inputKey);
     if (!exact) {

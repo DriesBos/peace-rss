@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -77,17 +77,13 @@ export function NavSettingsPanel({
   isLoading,
 }: NavSettingsPanelProps) {
   const [view, setView] = useState<SettingsView | null>(null);
-  const [typeSize, setTypeSizeChoice] = useState<TypeSize>('default');
+  // The panel only renders in the browser (the nav is portalled after
+  // hydration), so read the applied settings straight away.
+  const [typeSize, setTypeSizeChoice] = useState<TypeSize>(getAppliedTypeSize);
   const [fontFamily, setFontFamilyChoice] =
-    useState<FontFamilyPreference>('sans-serif');
-  const [navStyle, setNavStyleChoice] = useState<NavStyle>('glass');
+    useState<FontFamilyPreference>(getAppliedFontFamily);
+  const [navStyle, setNavStyleChoice] = useState<NavStyle>(getAppliedNavStyle);
   const gridOn = useNavGrid();
-
-  useEffect(() => {
-    setTypeSizeChoice(getAppliedTypeSize());
-    setFontFamilyChoice(getAppliedFontFamily());
-    setNavStyleChoice(getAppliedNavStyle());
-  }, []);
 
   const opmlInputRef = useRef<HTMLInputElement | null>(null);
   const opml = useOpml(() => opmlInputRef.current?.click());

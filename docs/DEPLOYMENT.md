@@ -15,13 +15,19 @@ It triggers on:
 - pushes to `main`
 - manual runs from the GitHub Actions UI
 
-The workflow SSHes into the server, fetches the pushed commit, checks out that exact SHA, and runs:
+It first runs the Check workflow (`.github/workflows/check.yml`: lint, type check, production build); a failing check stops the deploy. Check also runs on every push to `preview` and on pull requests.
+
+The deploy job then SSHes into the server, fetches the pushed commit, checks out that exact SHA, and runs:
 
 ```bash
 docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
 ```
 
 The remote commands are implemented in `scripts/deploy.sh`.
+
+## Proxy (Caddy)
+
+`infra/proxy/Caddyfile.prod` sets the security headers (HSTS, CSP, nosniff, Referrer-Policy, Permissions-Policy) and zstd/gzip compression. Only Miniflux's media proxy (`/miniflux/proxy/…`) is public; the Miniflux UI and API answer 404 from outside. The app reaches Miniflux internally, so `MINIFLUX_BASE_URL` in the server `.env` must stay `http://miniflux:8080/miniflux`.
 
 ## Required GitHub Secrets
 

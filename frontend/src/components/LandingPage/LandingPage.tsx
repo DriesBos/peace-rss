@@ -28,7 +28,7 @@ function linkToken(text: string): string | null {
   const match = normalized.match(TOKEN_PARAM) ?? normalized.replace(/\s+/g, '').match(TOKEN_PARAM);
   if (!match) return null;
   try {
-    const token = decodeURIComponent(match[1]);
+    const token = decodeURIComponent(match[1] ?? '');
     return BARE_TOKEN.test(token) ? token : null;
   } catch {
     return null;
@@ -81,6 +81,8 @@ export function LandingPage() {
     if (params.get('mode') !== 'magic' || !token) return;
     // Drop the token from the address bar before using it.
     window.history.replaceState(null, '', '/');
+    // Reads the address bar (outside React) once on load.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void verifyToken(token);
   }, [verifyToken]);
 

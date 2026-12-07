@@ -9,6 +9,7 @@
 ## Frontend (Next.js)
 - `frontend/src/app/`: App Router routes, API endpoints, and page UI
 - `frontend/src/app/_lib/`: route-level utilities and types
+- `frontend/src/app/_reader/`: hooks used only by the reader (`ReaderApp.tsx`)
 - `frontend/src/components/`: UI components, each in its own folder
 - `frontend/src/hooks/`: shared hooks
 - `frontend/src/lib/`: shared utilities
@@ -17,3 +18,4 @@
 
 ## Infra
 - `infra/proxy/Caddyfile.local`: local routing
+- `infra/proxy/Caddyfile.prod`: production routing, security headers, compression

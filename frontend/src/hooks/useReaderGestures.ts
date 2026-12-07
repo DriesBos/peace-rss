@@ -93,6 +93,7 @@ export function useReaderGestures({
     (event: TouchEvent) => {
       if (event.touches.length !== 1) return;
       const touch = event.touches[0];
+      if (!touch) return;
       swipeStartRef.current = canSwipe
         ? { x: touch.clientX, y: touch.clientY }
         : null;
@@ -125,6 +126,7 @@ export function useReaderGestures({
         return;
       }
       const touch = event.touches[0];
+      if (!touch) return;
       const currentY = touch.clientY;
       const currentX = touch.clientX;
       const deltaY = currentY - startY;

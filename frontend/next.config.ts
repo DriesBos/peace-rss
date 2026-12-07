@@ -2,8 +2,25 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  // ponytail: compiler off until existing hook-rule violations are fixed.
-  reactCompiler: false,
+  // Don't advertise the framework in an X-Powered-By header.
+  poweredByHeader: false,
+  // List thumbnails go through the image optimizer (lib/thumbnail.ts), so
+  // phones get a ~20-60 KB WebP instead of the publisher's full image.
+  // Feeds can use any host. Private/local addresses stay blocked (Next's
+  // default), and Caddy only serves /_next/image to signed-in browsers.
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "**" },
+      { protocol: "http", hostname: "**" },
+    ],
+    formats: ["image/webp"],
+    minimumCacheTTL: 7 * 24 * 60 * 60,
+    maximumDiskCacheSize: 500 * 1024 * 1024,
+    maximumResponseBody: 15 * 1024 * 1024,
+  },
+  // Memoizes components and hooks automatically. Keep `pnpm lint` clean:
+  // the react-hooks compiler rules flag code it can't optimize.
+  reactCompiler: true,
   // Hide the floating Next.js dev indicator in local dev.
   devIndicators: false,
   // Extra hosts that may load the dev server, e.g. your Mac's LAN IP for

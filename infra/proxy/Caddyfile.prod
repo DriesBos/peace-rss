@@ -1,10 +1,45 @@
 komorebi-reader.com {
 
-  @minifluxNoSlash path /miniflux
-  redir @minifluxNoSlash /miniflux/ 308
+  # zstd for browsers that take it, gzip otherwise. Next.js already
+  # gzips its own responses; Caddy passes those through.
+  encode zstd gzip
 
-  handle /miniflux/* {
+  header {
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    X-Content-Type-Options "nosniff"
+    Referrer-Policy "strict-origin-when-cross-origin"
+    Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    # Article HTML comes from other sites (Miniflux sanitises it); this is
+    # the backstop. 'unsafe-inline' scripts stay because Next.js and
+    # next-themes inline small bootstrap scripts and the static pages can't
+    # carry a per-request nonce. Images, audio and video load from any
+    # https host (feeds); iframes from any https host (YouTube, Vimeo…).
+    Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self'; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+    -Server
+    -X-Powered-By
+  }
+
+  # Miniflux is reached by the app over the internal network
+  # (MINIFLUX_BASE_URL=http://miniflux:8080/miniflux). Only its media proxy
+  # stays public, because articles can point at /miniflux/proxy/… for images
+  # that were served over plain http. The Miniflux UI and API stay private.
+  handle /miniflux/proxy/* {
     reverse_proxy miniflux:8080
+  }
+
+  handle /miniflux* {
+    respond 404
+  }
+
+  # The image optimizer fetches and resizes images from any host (feed
+  # thumbnails), so only serve it to browsers with a session cookie. Not a
+  # full auth check, but it keeps the server from being an open image proxy.
+  @imageWithoutSession {
+    path /_next/image
+    not header Cookie *better-auth.session_token=*
+  }
+  handle @imageWithoutSession {
+    respond 403
   }
 
   handle {

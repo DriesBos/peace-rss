@@ -584,14 +584,6 @@ export function IconTheme({ theme = 'system' }: { theme?: string }) {
   );
 }
 
-export function IconMinus() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden>
-      <path fill="currentColor" d="M0 7.5h16v1H0z" />
-    </svg>
-  );
-}
-
 /**
  * Menu icon: two lines that turn into a close (×) with a CSS transition.
  * The dock and the open menu are separate elements, so the icon starts in
