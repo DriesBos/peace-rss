@@ -3,6 +3,11 @@
 import { useSyncExternalStore, type CSSProperties } from 'react';
 import { Toaster } from 'sonner';
 import { useNavTop } from '@/hooks/useNavPlacement';
+import { IconCheck } from '@/components/icons/IconCheck';
+import { IconToastError } from '@/components/icons/IconToastError';
+import { IconToastInfo } from '@/components/icons/IconToastInfo';
+import { IconToastLoading } from '@/components/icons/IconToastLoading';
+import { IconToastWarning } from '@/components/icons/IconToastWarning';
 
 /*
  * Where the toasts sit:
@@ -62,7 +67,7 @@ function useBesideNav(): boolean {
 // position, timing and swipe.
 const CLASS_NAMES = {
   toast: [
-    'nav-type flex w-(--width) items-center gap-2 p-4 text-small',
+    'nav-type flex w-(--width) items-center gap-2 p-4 text-body/[1.25]',
     'rounded-(--nav-radius-item) border border-(--nav-hairline) bg-(--nav-glass) text-(--nav-fg)',
     'backdrop-blur-(--nav-blur)',
     // Entrance: one accent pulse, so a toast is noticed (see app.css).
@@ -97,6 +102,14 @@ export default function Notifications() {
       // A bit longer than Sonner's 4s, so there's time to look over.
       duration={6000}
       toastOptions={{ unstyled: true, classNames: CLASS_NAMES }}
+      // Line icons in the nav's style instead of Sonner's filled circles.
+      icons={{
+        success: <IconCheck />,
+        error: <IconToastError />,
+        warning: <IconToastWarning />,
+        info: <IconToastInfo />,
+        loading: <IconToastLoading />,
+      }}
     />
   );
 }
