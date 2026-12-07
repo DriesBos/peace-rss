@@ -1,183 +1,158 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
-import { Button } from '@/components/Button/Button';
-import { LabeledInput } from '@/components/LabeledInput/LabeledInput';
-import { authClient } from '@/lib/authClient';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { KomorebiLight } from './KomorebiLight';
+import { LandingFeatures } from './LandingFeatures';
+import { SignInModal, type AuthMode } from './SignInModal';
 
-type Mode = 'form' | 'verifying';
+const pill = 'inline-flex h-10 cursor-pointer items-center rounded-full px-5 text-[14px] whitespace-nowrap';
+const glassButton = `${pill} border border-[rgb(255_255_255/0.6)] bg-[rgb(255_255_255/0.62)] text-[#1f2124] backdrop-blur-[24px]`;
+const darkButton = `${pill} bg-[#1f2124] text-[#fff]`;
 
-const EXPIRED = 'That link has expired or was already used. Request a new one.';
-
-// Sign-in tokens are 32 letters (Better Auth's default generator).
-const BARE_TOKEN = /^[A-Za-z0-9]{32}$/;
-const TOKEN_PARAM = /[?&]token=([A-Za-z0-9%_-]+)/;
+const footerLink = 'link-rise text-[13px] text-[#4b4f54]';
 
 /**
- * The token of a pasted sign-in link, or null if the text isn't one. People
- * paste more than the bare link: surrounding words, angle brackets, a whole
- * copied email, an HTML-escaped `&amp;`, or a link broken over lines. So look
- * for the `token=` parameter anywhere in the text, and also accept the token
- * on its own. Email addresses never match, so typing one is unaffected.
+ * The last screen: fills the viewport, with the footer at its bottom. Once
+ * more than half of it is in view and the reader stops scrolling down, the
+ * page settles on it (never against the reader, never with reduced motion).
  */
-function linkToken(text: string): string | null {
-  const trimmed = text.trim();
-  if (BARE_TOKEN.test(trimmed)) return trimmed;
-  const normalized = trimmed.replace(/&amp;/gi, '&');
-  const match = normalized.match(TOKEN_PARAM) ?? normalized.replace(/\s+/g, '').match(TOKEN_PARAM);
-  if (!match) return null;
-  try {
-    const token = decodeURIComponent(match[1] ?? '');
-    return BARE_TOKEN.test(token) ? token : null;
-  } catch {
-    return null;
-  }
+function EndSection({ onBegin }: { onBegin: () => void }) {
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const section = ref.current;
+    if (!section) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let ratio = 0;
+    let lastY = window.scrollY;
+    let goingDown = false;
+    let timer = 0;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        ratio = entry?.intersectionRatio ?? 0;
+      },
+      { threshold: [0, 0.25, 0.5, 0.75, 1] },
+    );
+    observer.observe(section);
+
+    const settle = () => {
+      const bottom = document.documentElement.scrollHeight - window.innerHeight;
+      const gap = bottom - window.scrollY;
+      if (!goingDown || reduced.matches || ratio < 0.5 || gap < 2) return;
+      window.scrollTo({ top: bottom, behavior: 'smooth' });
+    };
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - lastY) > 1) goingDown = y > lastY;
+      lastY = y;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(settle, 140);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
+  return (
+    <section ref={ref} className="flex min-h-svh flex-col px-4 tablet:px-8">
+      <div className="flex flex-1 flex-col items-center justify-center gap-8 text-center">
+        <h2 className="font-headline text-[40px]/[1.05] font-normal tracking-[-0.01em] text-[#232323] tablet:text-[52px]/[1.05]">
+          Enjoy reading in light.
+        </h2>
+        <button type="button" className={darkButton} onClick={onBegin}>
+          Begin reading
+        </button>
+      </div>
+      <footer className="flex items-end justify-between gap-4 pb-[max(24px,env(safe-area-inset-bottom))] text-[13px] text-[#4b4f54]">
+        <div className="flex flex-wrap gap-x-8 gap-y-1">
+          <p className="text-[13px]">Komorebi Reader</p>
+          <a href="https://driesbos.com" target="_blank" rel="noopener noreferrer" className={footerLink}>
+            Made by Dries Bos
+          </a>
+        </div>
+        <nav aria-label="More" className="flex gap-4">
+          <Link href="/about" className={footerLink}>
+            About
+          </Link>
+          <Link href="/tips" className={footerLink}>
+            Tips
+          </Link>
+          <Link href="/support" className={footerLink}>
+            Support
+          </Link>
+        </nav>
+      </footer>
+    </section>
+  );
 }
 
 /**
- * Sign-in by email link. The same form signs up new users and signs in
- * existing ones: enter an email, open the link, done. The field also takes a
- * pasted sign-in link, which is how the iOS home-screen app signs in: the
- * link itself opens in Safari, whose cookies the app doesn't share.
+ * The signed-out home page: what Komorebi is, over moving light through
+ * leaves, with sign up and sign in in a modal. Both open the same email-link
+ * flow (see SignInModal), which also handles a sign-in link landing here.
  */
 export function LandingPage() {
-  const router = useRouter();
-  const [mode, setMode] = useState<Mode>('form');
-  const [email, setEmail] = useState('');
-  const [sentTo, setSentTo] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const verifying = useRef(false);
+  const [modal, setModal] = useState<{ open: boolean; mode: AuthMode }>({ open: false, mode: 'signup' });
+  const opener = useRef<HTMLElement | null>(null);
 
-  const verifyToken = useCallback(
-    async (token: string) => {
-      if (verifying.current) return;
-      verifying.current = true;
-      setMode('verifying');
-      setError(null);
-      try {
-        const { error: authError } = await authClient.magicLink.verify({ query: { token } });
-        const { data } = authError ? { data: null } : await authClient.getSession();
-        if (data?.session) {
-          router.replace('/');
-          router.refresh();
-          return;
-        }
-      } catch {
-        // Fall through to the error below.
-      }
-      verifying.current = false;
-      setMode('form');
-      setError(EXPIRED);
-    },
-    [router],
-  );
+  const openModal = useCallback((mode: AuthMode) => {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setModal({ open: true, mode });
+  }, []);
 
-  // The emailed link lands here as /?mode=magic&token=...
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get('token');
-    if (params.get('mode') !== 'magic' || !token) return;
-    // Drop the token from the address bar before using it.
-    window.history.replaceState(null, '', '/');
-    // Reads the address bar (outside React) once on load.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void verifyToken(token);
-  }, [verifyToken]);
+  const closeModal = useCallback(() => {
+    setModal((current) => ({ ...current, open: false }));
+    opener.current?.focus();
+    opener.current = null;
+  }, []);
 
-  function handleChange(value: string) {
-    const token = linkToken(value);
-    if (token) {
-      setEmail('');
-      void verifyToken(token);
-      return;
-    }
-    setEmail(value);
-  }
-
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    if (pending) return;
-    const token = linkToken(email);
-    if (token) {
-      void verifyToken(token);
-      return;
-    }
-    if (!email.includes('@')) {
-      setError('Enter your email address.');
-      return;
-    }
-
-    setPending(true);
-    setError(null);
-    try {
-      const { error: authError } = await authClient.signIn.magicLink({
-        email: email.trim(),
-        callbackURL: '/',
-      });
-      if (authError) {
-        setError(authError.message ?? 'Something went wrong. Try again.');
-        return;
-      }
-      setSentTo(email.trim());
-      setEmail('');
-    } catch {
-      setError('Something went wrong. Try again.');
-    } finally {
-      setPending(false);
-    }
-  }
+  const setMode = useCallback((mode: AuthMode) => setModal((current) => ({ ...current, mode })), []);
 
   return (
-    <>
-      <div className="relative z-1 flex size-full min-h-lvh flex-col items-center justify-center">
-        <div className="flex flex-col items-center justify-center gap-16">
-          <div className="flex flex-col items-center gap-4">
-            <h1 className="text-center font-logo text-[3.5rem] tracking-[-0.02em] [@media(max-width:768px)]:text-[15vw]">Komorebi</h1>
-            <p className="text-center text-[16px] text-fg-muted">Enjoy your reading</p>
-          </div>
+    <div className="relative isolate flex min-h-lvh flex-col bg-[#cdd1d5] text-[#232323]">
+      <KomorebiLight />
 
-          {mode === 'verifying' && (
-            <div className="flex w-[min(320px,calc(100vw-2rem))] flex-col items-center gap-6">
-              <p className="text-center text-[14px] text-fg-muted">Signing you in…</p>
-            </div>
-          )}
+      {/* Stays in the top-right corner while the page scrolls; under the modal (z-50). */}
+      <header className="fixed top-[max(16px,env(safe-area-inset-top))] right-[max(16px,env(safe-area-inset-right))] z-40 flex gap-2 tablet:top-[max(24px,env(safe-area-inset-top))] tablet:right-[max(32px,env(safe-area-inset-right))]">
+        <button type="button" className={glassButton} onClick={() => openModal('signin')}>
+          Sign in
+        </button>
+        <button type="button" className={darkButton} onClick={() => openModal('signup')}>
+          Sign up
+        </button>
+      </header>
 
-          {mode === 'form' && (
-            <form className="flex w-[min(320px,calc(100vw-2rem))] flex-col items-center gap-6" onSubmit={handleSubmit} noValidate>
-              <LabeledInput
-                id="auth-email"
-                label="Email"
-                type="email"
-                value={email}
-                onChange={handleChange}
-                disabled={pending}
-              />
+      <section className="mx-auto flex min-h-[90svh] pt-16 w-full max-w-[720px] flex-col items-center justify-center gap-8 px-4 pb-16 text-center">
+        <h1 className="font-logo text-[clamp(80px,15vw,200px)]/[0.9] font-normal tracking-[-0.02em] text-[#232323]">
+          Komorebi
+        </h1>
+        <p className="max-w-[520px] text-[18px]/[1.45] text-[#4b4f54] tablet:text-[20px]/[1.45]">
+          A calm reader for the blogs, newsletters, podcasts and channels you chose. No algorithm, just light
+          through the leaves.
+        </p>
+        <button type="button" className={glassButton} onClick={() => openModal('signup')}>
+          Begin reading
+        </button>
+      </section>
 
-              {sentTo && !error && (
-                <p className="text-center text-[14px] text-fg-muted" role="status">
-                  We sent a sign-in link to {sentTo}. Open it, or paste it above. It expires in 15 minutes.
-                </p>
-              )}
-
-              {error && (
-                <p className="text-center text-[14px] text-fg opacity-85" role="alert">
-                  {error}
-                </p>
-              )}
-
-              <ul className="flex justify-center">
-                <li>
-                  <Button variant="primary" type="submit" disabled={pending}>
-                    <span>{pending ? 'One moment…' : 'Send sign-in link'}</span>
-                  </Button>
-                </li>
-              </ul>
-            </form>
-          )}
-        </div>
+      <div className="px-4 py-16">
+        <LandingFeatures />
       </div>
-    </>
+
+      <EndSection onBegin={() => openModal('signup')} />
+
+      <SignInModal
+        open={modal.open}
+        mode={modal.mode}
+        onModeChange={setMode}
+        onOpen={openModal}
+        onClose={closeModal}
+      />
+    </div>
   );
 }

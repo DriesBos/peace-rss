@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
+import { Instrument_Serif } from 'next/font/google';
 import '@/styles/app.css';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { FontFamilyController } from '@/components/FontFamilyController/FontFamilyController';
@@ -73,6 +74,14 @@ const imperial = localFont({
   variable: '--font-imperial',
 });
 
+// Headlines on the signed-out landing page.
+const instrumentSerif = Instrument_Serif({
+  weight: '400',
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-instrument-serif',
+});
+
 export const metadata: Metadata = {
   title: 'Komorebi Reader',
   description: 'Enjoy your reading',
@@ -121,7 +130,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${untitledSans.variable} ${soulSister.variable} ${cheltenham.variable} ${imperial.variable}`}
+        className={`${untitledSans.variable} ${soulSister.variable} ${cheltenham.variable} ${imperial.variable} ${instrumentSerif.variable}`}
         data-font-family={DEFAULT_FONT_FAMILY}
         data-type-size={DEFAULT_TYPE_SIZE}
       >

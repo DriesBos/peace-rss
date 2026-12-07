@@ -14,7 +14,7 @@
 
 ## Key Runtime Pieces
 - Next.js App Router UI and API routes live in `frontend/src/app`.
-- `app/page.tsx` is a server component: it shows the sign-in page (`LandingPage`) or the reader (`app/ReaderApp.tsx`, client). It checks on the server whether the account is synced and passes the Miniflux preferences, so a returning reader's lists load without waiting on `/api/bootstrap`. Tips, Updates, About and Notifications are static and public.
+- `app/page.tsx` is a server component: it shows the signed-out landing page (`LandingPage`: a WebGL light background in `KomorebiLight`, feature rows, and sign up / sign in in `SignInModal`, which holds the email-link form) or the reader (`app/ReaderApp.tsx`, client). It checks on the server whether the account is synced and passes the Miniflux preferences, so a returning reader's lists load without waiting on `/api/bootstrap`. Tips, Updates, About and Notifications are static and public.
 - List requests (`/api/entries`) carry no article HTML; the reader loads one post's content from `/api/entries/[id]` when it opens and prefetches the neighbours.
 - List thumbnails are resized by Next's image optimizer (`lib/thumbnail.ts`, `images` in `next.config.ts`); Caddy only serves `/_next/image` to browsers with a session cookie.
 - The React Compiler is on (`next.config.ts`); keep `pnpm lint` clean, its react-hooks rules flag code it can't optimize.

@@ -5,6 +5,7 @@ import { getMigrations } from 'better-auth/db/migration';
 import { auth } from '@/lib/auth';
 import { authPool, getAuthDatabaseUrl } from '@/lib/authDb';
 import { MCP_TOKEN_TABLE_SQL } from '@/lib/mcpToken';
+import { NEWSLETTER_TABLE_SQL } from '@/lib/newsletter';
 import { MINIFLUX_ACCOUNT_TABLE_SQL } from '@/lib/minifluxAccount';
 
 /**
@@ -38,7 +39,7 @@ async function ensureDatabase() {
 
 /**
  * Idempotent: creates the database, Better Auth tables, miniflux_account
- * and mcp_token (each user's token for the MCP server).
+ * mcp_token (each user's token for the MCP server) and newsletter_signups.
  */
 export async function migrateAuthDatabase() {
   await ensureDatabase();
@@ -50,4 +51,5 @@ export async function migrateAuthDatabase() {
   }
   await authPool.query(MINIFLUX_ACCOUNT_TABLE_SQL);
   await authPool.query(MCP_TOKEN_TABLE_SQL);
+  await authPool.query(NEWSLETTER_TABLE_SQL);
 }

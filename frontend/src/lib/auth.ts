@@ -6,6 +6,7 @@ import { magicLink } from 'better-auth/plugins';
 import { headers } from 'next/headers';
 import { authPool } from '@/lib/authDb';
 import { sendMagicLinkEmail } from '@/lib/authEmail';
+import { confirmNewsletterForUser } from '@/lib/newsletter';
 
 const DAY = 60 * 60 * 24;
 
@@ -36,6 +37,17 @@ export const auth = betterAuth({
       // Each request sends an email: 5 per IP per 10 minutes.
       '/sign-in/magic-link': { window: 10 * 60, max: 5 },
       '/magic-link/verify': { window: 60, max: 10 },
+    },
+  },
+  databaseHooks: {
+    session: {
+      create: {
+        // A real sign-in confirms a newsletter sign-up for that address.
+        // Never throws, so it can't break sign-in.
+        after: async (session) => {
+          await confirmNewsletterForUser(session.userId);
+        },
+      },
     },
   },
   plugins: [

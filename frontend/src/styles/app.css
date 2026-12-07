@@ -38,6 +38,7 @@
   --font-sans: var(--font-untitled-sans), Helvetica, sans-serif;
   --font-display: var(--font-untitled-sans), Helvetica, sans-serif;
   --font-logo: var(--font-soul-sister), sans-serif;
+  --font-headline: var(--font-instrument-serif), Georgia, serif;
 
   --text-title: 20px;
   --text-title--line-height: 1.45;
@@ -170,7 +171,6 @@
 }
 
 /*
-/*
  * Text field focus: the ring goes around the whole rounded field (the pill with
  * its padding), like a button's, not tight around the bare input inside it.
  * Put field-ring on the wrapper that draws the field.
@@ -185,6 +185,40 @@
   }
 }
 
+/*
+ * Link underline that rises into place: on hover or keyboard focus a thin
+ * line fades in a little below the text and drifts up. Slow and soft on
+ * purpose (landing page footer). Reduced motion: it only fades.
+ */
+@utility link-rise {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.3em;
+    height: 1px;
+    background: currentColor;
+    opacity: 0;
+    transform: translateY(5px);
+    transition:
+      opacity 600ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  &:hover::after,
+  &:focus-visible::after {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      transform: none;
+    }
+  }
+}
+
+/*
  * Fixed type for anything drawn on the nav grid (menu, dock, mini player, toasts,
  * filter bar, article footer card, audio card). Settings > Type size and
  * Typography only change content; this resets their tokens to the defaults.
@@ -350,6 +384,7 @@
     --font-sans: var(--font-untitled-sans), Helvetica, sans-serif;
     --font-display: var(--font-untitled-sans), Helvetica, sans-serif;
     --font-logo: var(--font-soul-sister), sans-serif;
+    --font-headline: var(--font-instrument-serif), Georgia, serif;
   }
 
   /* Reader preferences */

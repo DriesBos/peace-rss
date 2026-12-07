@@ -103,3 +103,11 @@ You can also download subscriptions with **Backup > Export** in the same setting
 Playwright screenshots guard styling changes. Baselines contain feed content, so they stay local in `frontend/e2e/.local/` (gitignored).
 - Run against a production build: `next build` and `next start`, then `VISUAL_BASE_URL=http://localhost:<port> pnpm visual` in `frontend/`.
 - `pnpm visual:record` records fresh API fixtures and baselines. It signs in as the local user with the most feeds (or `E2E_USER_ID`) and blocks every write to the API.
+
+## Newsletter Sign-ups
+- The sign-up modal has a "Subscribe to newsletter" checkbox (unchecked by default). When ticked and the sign-in link is sent, the modal posts the email to `POST /api/newsletter` (fire-and-forget; it never blocks sign-in). The route validates and lowercases the address, rate-limits per IP in memory, and upserts into `newsletter_signups`.
+- Table `newsletter_signups` (auth database `komorebi_auth`, created by the startup migration in `frontend/src/lib/authMigrate.ts`): `id`, `email` (unique, lowercase), `source` (default `signup`), `created_at`, `confirmed_at`, `unsubscribed_at`. Re-subscribing keeps `created_at` and clears `unsubscribed_at`.
+- Confirmation: a Better Auth `databaseHooks.session.create.after` hook in `frontend/src/lib/auth.ts` sets `confirmed_at` (if null) when the address's user signs in via the magic link, so the list holds only real addresses. A failure there is logged and never breaks sign-in.
+- Export (confirmed, not unsubscribed, oldest first; CSV `email,created_at,confirmed_at` on stdout), from the repo root:
+  - Local: `./scripts/export-newsletter.sh > newsletter.csv`
+  - Prod (on the VPS, in `/opt/peace-rss`): `COMPOSE_FILE=docker-compose.prod.yml ./scripts/export-newsletter.sh > newsletter.csv`
