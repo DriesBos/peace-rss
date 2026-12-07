@@ -13,8 +13,9 @@
     "build:turbopack": "next build --turbopack",
     "start": "next start",
     "lint": "eslint",
-    "visual": "playwright test",
-    "visual:record": "VISUAL_RECORD=1 playwright test --update-snapshots"
+    "visual": "playwright test visual",
+    "visual:record": "VISUAL_RECORD=1 playwright test visual --update-snapshots",
+    "a11y": "playwright test a11y"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
@@ -36,6 +37,7 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.0",
     "@types/node": "^24.19.2",
     "@types/pg": "^8.23.1",

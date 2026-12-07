@@ -8,6 +8,7 @@ import { IconArrowShortLeft } from '@/components/icons/IconArrowShortLeft';
 import { IconEdit } from '@/components/icons/IconEdit';
 import { IconMoreVertical } from '@/components/icons/IconMoreVertical';
 import { IconArrowShortRight } from '@/components/icons/IconArrowShortRight';
+import { SlidingPill, useSlidingPill } from './SlidingPill';
 
 /*
  * Building blocks of the floating nav (Figma: "Nav system" page).
@@ -47,14 +48,12 @@ export const pillClass = cn(
   'relative flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-[20px] px-3.5',
   'text-body/[1.25] text-(--nav-fg) transition-[background-color,opacity] duration-(--duration-fast)',
   'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
-  'focus-visible:outline focus-visible:outline-1 focus-visible:outline-(--nav-fg)',
 );
 
 /** Round 40px icon button. */
 export const iconButtonClass = cn(
   'relative flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-(--nav-fg)',
   'transition-[background-color,opacity] duration-(--duration-fast) disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
-  'focus-visible:outline focus-visible:outline-1 focus-visible:outline-(--nav-fg)',
 );
 
 /** Count raised top-right of a label, like the app's LabelWithCount. */
@@ -242,11 +241,14 @@ export function NavToggleRow<T extends string>({
 }) {
   const index = options.findIndex((option) => option.value === value);
   const next = options[(index + 1) % options.length];
+  const { groupRef: pillGroupRef, box: pillBox } = useSlidingPill<HTMLDivElement>(value);
   return (
     <div
+      ref={pillGroupRef}
       role="group"
-      className="flex h-10 shrink-0 items-center gap-1 rounded-(--nav-radius-item) pr-1"
+      className="relative flex h-10 shrink-0 items-center gap-1 rounded-(--nav-radius-item) pr-1"
     >
+      <SlidingPill box={pillBox} />
       <button
         type="button"
         onClick={() => next && onChange(next.value)}
@@ -267,13 +269,13 @@ export function NavToggleRow<T extends string>({
             onClick={() => onChange(option.value)}
             disabled={disabled}
             aria-pressed={active}
+            data-pill-active={active || undefined}
             className={cn(
-              'flex h-8 shrink-0 cursor-pointer items-center rounded-full px-2.5 text-small whitespace-nowrap',
-              'transition-[background-color,color] duration-(--duration-fast)',
+              'relative flex h-8 shrink-0 cursor-pointer items-center rounded-full px-2.5 text-small whitespace-nowrap',
+              'transition-[color] duration-(--duration-fast)',
               'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
-              'focus-visible:outline focus-visible:outline-1 focus-visible:outline-(--nav-fg)',
               active
-                ? 'bg-(--nav-selected) text-(--nav-fg)'
+                ? 'text-(--nav-fg)'
                 : 'text-(--nav-fg-muted) hover:text-(--nav-fg)',
             )}
           >
@@ -316,7 +318,6 @@ export function NavActionsRow({
             'flex h-8 shrink-0 cursor-pointer items-center rounded-full px-2.5 text-small whitespace-nowrap text-(--nav-fg)',
             'transition-[background-color,opacity] duration-(--duration-fast) hover:bg-(--nav-selected)',
             'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
-            'focus-visible:outline focus-visible:outline-1 focus-visible:outline-(--nav-fg)',
           )}
         >
           {action.label}
@@ -391,9 +392,12 @@ export function Chip({
   trailing,
   className,
   surface = 'nav',
+  ariaLabel,
 }: {
   label: ReactNode;
   on?: boolean;
+  /** An action chip (e.g. remove a filter): names the action, no pressed state. */
+  ariaLabel?: string;
   surface?: 'nav' | 'card';
   onClick?: () => void;
   disabled?: boolean;
@@ -405,7 +409,8 @@ export function Chip({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-pressed={on}
+      aria-pressed={ariaLabel ? undefined : on}
+      aria-label={ariaLabel}
       className={cn(
         'flex h-8 max-w-full min-w-0 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 text-body/[1.25] text-current',
         'border-transparent',
@@ -421,7 +426,7 @@ export function Chip({
   );
 }
 
-/** Text input inside a panel. Focus = a faint outline (keyboard and typing). */
+/** Text input inside a panel. Focus shows the app's focus ring. */
 export function NavField({
   id,
   label,
@@ -454,8 +459,8 @@ export function NavField({
         autoFocus={autoFocus}
         className={cn(
           'h-10 w-full rounded-(--nav-radius-item) border border-transparent bg-(--nav-selected) px-3.5',
-          'text-body/[1.25] text-(--nav-fg) outline-none placeholder:text-(--nav-fg-muted)',
-          'focus:border-[color-mix(in_srgb,var(--nav-fg)_20%,transparent)] disabled:opacity-(--opacity-disabled)',
+          'text-body/[1.25] text-(--nav-fg) placeholder:text-(--nav-fg-muted)',
+          'disabled:opacity-(--opacity-disabled)',
         )}
       />
     </label>

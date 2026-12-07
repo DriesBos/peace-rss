@@ -95,7 +95,7 @@ You can also download subscriptions with **Backup > Export** in the same setting
 ## Styling Convention
 - Style components with Tailwind v4 utility classes in the TSX. Combine conditional classes with `cn()` from `frontend/src/lib/cn.ts`, and use `class-variance-authority` for components with variants (see `Button`).
 - The design tokens live in `frontend/src/styles/app.css`, in `@theme`. Use only those: colors `app`, `surface`, `fg`, `fg-muted`, `fg-faint`, `line`, `scrim`; text sizes `title`, `body`, `small`, `micro`, `label`; spacing on a 4px base plus `gutter`, `gutter-story`, `gutter-modal`, `indent`, `indent-story`, `modal-y`, `section`, `page-top`, `page-bottom`. Tailwind's default palette and sizes are switched off.
-- Themes and reader preferences swap token values through attributes (`data-theme` on html; `data-font-family` and `data-type-size` on body), so components need no theme variants.
+- Themes and reader preferences swap token values through attributes (`data-theme`, `data-nav-style` and `data-accent` on html; `data-font-family` and `data-type-size` on body), so components need no theme variants. The accent (`--nav-accent`) takes the light value of the chosen pair on light surfaces and the dark value on dark themes and the Dark menu; Night always uses its red.
 - Feed article HTML is styled by element in `frontend/src/styles/entry-content.css`.
 - Tailwind only generates classes it finds as whole strings in the source. Never build class names with template strings.
 

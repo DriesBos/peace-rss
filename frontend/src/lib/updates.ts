@@ -12,6 +12,25 @@ export type UpdateEntry = {
 export const UPDATES: UpdateEntry[] = [
   {
     date: '07.12.2026',
+    title: 'Pick your accent colour',
+    items: [
+      'Choose the accent colour under Menu > Settings > Accent: Blue, Purple, Pink, Orange, Yellow or Green, the macOS accent colours',
+      'Light and dark themes each get a matching shade; Night stays red',
+      'Green is the default',
+    ],
+  },
+  {
+    date: '07.12.2026',
+    title: 'A friendlier start',
+    items: [
+      'New accounts open on "Nothing to read yet." with a short explanation instead of an empty list',
+      'The menu pulses softly and opens on Get started: add your first source, import a backup or connect your AI agent',
+      'Search and Organize appear once you follow your first feed',
+      'With feeds but nothing new, the list now says "All caught up."',
+    ],
+  },
+  {
+    date: '07.12.2026',
     title: 'Podcasts and audio player',
     items: [
       'Better podcast support: posts with an audio file now get a player in the article',

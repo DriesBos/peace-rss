@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { cn } from '@/lib/cn';
 import { NOTIFICATION_COPY } from '@/lib/notificationCopy';
 import type { DiscoveredFeed, Tag } from '@/app/_lib/types';
 import {
@@ -66,19 +67,22 @@ export function NavAddFeedPanel({
     : Boolean(newFeedUrl.trim());
   const busy = addFeedLoading || isLoading;
   const isSingleSuggestion = discoveredFeeds.length === 1;
+  const hasNoTags = tags.length === 0;
+  const guideNewTag = hasNoTags && !isChoosing && Boolean(newFeedUrl.trim()) && !busy;
   const selectedFeed = discoveredFeeds.find((feed) => feed.url === selectedDiscoveredFeedUrl);
   const choicesRef = useRef<HTMLDivElement | null>(null);
 
-  // When choices appear, move focus to the picked one once the reveal has
-  // run: it closes the phone keyboard and brings the choices into view.
+  // When choices appear, once the reveal has run: drop focus from the URL
+  // field (closes the phone keyboard) and bring the choices into view.
+  // No programmatic focus on the row: Safari would draw its square focus ring.
   useEffect(() => {
     if (!isChoosing) return;
     const timer = window.setTimeout(() => {
-      const picked = choicesRef.current?.querySelector<HTMLButtonElement>(
-        'button[aria-pressed="true"]',
-      );
-      picked?.focus({ preventScroll: true });
-      picked?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      const field = document.getElementById('nav-add-feed-url');
+      if (document.activeElement === field) field?.blur();
+      choicesRef.current
+        ?.querySelector('button[aria-pressed="true"]')
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }, NAV_MORPH_DURATION * 1000);
     return () => window.clearTimeout(timer);
   }, [isChoosing, discoveredFeeds]);
@@ -106,15 +110,21 @@ export function NavAddFeedPanel({
       <form onSubmit={submitFeed} className="flex flex-col gap-2">
         {/* Address section: the URL and any follow-up it needs (pick a feed,
             confirm a suggestion) expand inside it, apart from the tags. */}
-        <div className="relative isolate flex flex-col rounded-(--nav-radius-item) bg-(--nav-fg)/5 p-1 pt-2">
-          {isChoosing ? (
-            // Fresh key per discovery, so the pulse plays once each time.
-            <span
-              key={discoveredFeeds.map((feed) => feed.url).join('|')}
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-(--nav-fg)/10 opacity-0 animate-attention motion-reduce:animate-none"
-            />
-          ) : null}
+        <div
+          className={cn(
+            'relative isolate flex flex-col rounded-(--nav-radius-item) p-1 pt-2',
+            // While it asks for a pick: the same accent pulse as "Add your
+            // first source", over and over, until a feed is subscribed or
+            // the URL changes.
+            isChoosing &&
+              'animate-guide-pulse [--guide-pulse-base:transparent] motion-reduce:animate-none',
+          )}
+        >
+          {/* The section's resting tint, over the pulse. */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-(--nav-fg) opacity-5"
+          />
           <NavField
             id="nav-add-feed-url"
             label="Feed or website URL"
@@ -161,6 +171,11 @@ export function NavAddFeedPanel({
         </div>
 
         <span className="pt-1 pl-3.5 text-small text-(--nav-fg-muted)">Tags</span>
+        {hasNoTags ? (
+          <span className="-mt-1 pl-3.5 text-small text-(--nav-fg-muted)">
+            Group feeds under a tag, like News or Design, to filter your list later.
+          </span>
+        ) : null}
         <div className="flex flex-wrap gap-1.5 px-1 text-(--nav-fg)">
           {tags.map((tag) => {
             const isOn = newFeedTagIds.includes(tag.id);
@@ -181,7 +196,17 @@ export function NavAddFeedPanel({
             );
           })}
           {!isNamingTag ? (
-            <Chip label="+ New tag" onClick={() => setIsNamingTag(true)} disabled={busy} />
+            <Chip
+              label="+ New tag"
+              onClick={() => setIsNamingTag(true)}
+              disabled={busy}
+              // First tag: same guide pulse as "Add your first source", once a
+              // URL is typed and no feed choice is asking for attention.
+              className={cn(
+                guideNewTag &&
+                  'animate-guide-pulse [--guide-pulse-base:transparent] motion-reduce:animate-none',
+              )}
+            />
           ) : null}
         </div>
 

@@ -351,6 +351,8 @@ export function useReaderData({
 
   return {
     feeds: feedsQuery.data ?? [],
+    /** The feed list has loaded at least once (0 feeds = a new account). */
+    feedsLoaded: feedsQuery.isSuccess,
     tags: tagsQuery.data?.tags ?? EMPTY_TAGS,
     counts: tagsQuery.data?.counts ?? EMPTY_COUNTS,
     entries,

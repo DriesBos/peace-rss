@@ -15,7 +15,7 @@ import { toast } from 'sonner';
 import { EntryList } from '@/components/EntryList/EntryList';
 import { EntryPanel } from '@/components/EntryPanel/EntryPanel';
 import type { ArticlePhase } from '@/components/ArticleView/ArticleView';
-import { NavMenu } from '@/components/Nav/NavMenu';
+import { NAV_TOGGLE_ID, NavMenu } from '@/components/Nav/NavMenu';
 import { NavMiniPlayer } from '@/components/Nav/NavMiniPlayer';
 import { FilterBar } from '@/components/Nav/FilterBar';
 import { useKeydown } from '@/hooks/useKeydown';
@@ -221,6 +221,7 @@ export function ReaderApp({
 
   const {
     feeds,
+    feedsLoaded,
     tags,
     counts,
     fetchEntriesData,
@@ -240,6 +241,10 @@ export function ReaderApp({
     view,
     pageSize: readerPreferences.entries_per_page,
   });
+
+  // A new account (or one that removed every feed): the list shows a
+  // welcome text and the menu guides to the first source.
+  const isEmptyAccount = feedsLoaded && feeds.length === 0;
 
   const entriesRef = useRef<Entry[]>([]);
   useEffect(() => {
@@ -1158,11 +1163,11 @@ export function ReaderApp({
       ) {
         return;
       }
+      // Leave browser and system shortcuts alone (Cmd+A, Cmd+F, Ctrl+R ...).
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       // r or R = refresh all feeds
       if (e.key === 'r' || e.key === 'R') {
-        // Preserve browser hard/soft reload shortcuts (Cmd/Ctrl + R).
-        if (e.metaKey || e.ctrlKey) return;
         e.preventDefault();
         void refreshAllDataWithToast();
         return;
@@ -1271,6 +1276,15 @@ export function ReaderApp({
 
   return (
     <>
+      {/* The menu is rendered at the end of <body>, after the whole list:
+          this first stop lets keyboard users jump straight to it. */}
+      <button
+        type="button"
+        onClick={() => document.getElementById(NAV_TOGGLE_ID)?.focus()}
+        className="sr-only fixed top-2 left-2 z-(--z-nav) rounded-full bg-fg px-4 py-2 text-small text-app focus:not-sr-only"
+      >
+        Skip to menu
+      </button>
       <>
         {/* Show provisioning error with retry button */}
         {provisionError && !isProvisioned ? (
@@ -1397,6 +1411,7 @@ export function ReaderApp({
               isStarredView={isStarredView}
               onStackOpen={openStack}
               paused={articlePhase !== 'closed'}
+              isEmptyAccount={isEmptyAccount}
             />
 
 
@@ -1446,7 +1461,19 @@ export function ReaderApp({
                 onAddFeed: openAddModal,
                 onEditTag: (tag) => openEditModal('tag', tag),
                 onEditFeed: (feed) => openEditModal('feed', feed),
+                newTag: {
+                  title: newTagTitle,
+                  setTitle: setNewTagTitle,
+                  loading: addTagLoading,
+                  error: addTagError,
+                  add: addTag,
+                },
               }}
+              startPanel={
+                isEmptyAccount
+                  ? { isLoading, onAddFeed: openAddModal }
+                  : null
+              }
               settingsPanel={{
                 listLayout: listLayout ?? 'stacked',
                 onListLayoutChange: handleListLayoutChange,

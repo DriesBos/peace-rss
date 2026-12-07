@@ -43,9 +43,10 @@ import { IconCog, IconTheme, iconButtonClass, LabelCount, pillClass } from './na
 import { NavTagsPanel, type NavTagsPanelProps } from './NavTagsPanel';
 import { NavSettingsPanel, type NavSettingsPanelProps } from './NavSettingsPanel';
 import { NavInfoPanel } from './NavInfoPanel';
+import { NavStartPanel, type NavStartPanelProps } from './NavStartPanel';
+import { IconPlus } from '@/components/icons/IconPlus';
 import { NavAddFeedPanel, type NavAddFeedPanelProps } from './NavAddFeedPanel';
 import { NavEditPanel, type NavEditPanelProps } from './NavEditPanel';
-import { GridOverlay } from './GridOverlay';
 import { PanelResizeContext, type FollowPanelResize } from './panelResize';
 import { useHydrated } from '@/hooks/useHydrated';
 import {
@@ -85,6 +86,10 @@ import {
 } from './navMorphDom';
 import { SearchResults } from './NavSearchResults';
 
+const NAV_PANEL_ID = 'nav-panel';
+/** The burger/close button; the reader's skip link focuses it. */
+export const NAV_TOGGLE_ID = 'nav-toggle';
+
 /** What the nav shows: collapsed dock, open menu, or a pushed Add/Edit panel. */
 export type NavMode = 'closed' | 'menu' | 'add' | 'edit';
 type Tab = 'tags' | 'info' | 'settings';
@@ -110,6 +115,12 @@ export type NavMenuProps = {
   onOpenSearchResult: (entryId: number) => void;
 
   tagsPanel: Omit<NavTagsPanelProps, 'onAfterNavigate'>;
+  /**
+   * Set while the account has no feeds: "Add your first source" takes the
+   * search row's place, "Get started" replaces Organize (and opens with the
+   * menu), and the closed menu pulses.
+   */
+  startPanel: (NavStartPanelProps & { onAddFeed: () => void }) | null;
   settingsPanel: NavSettingsPanelProps;
   addPanel: Omit<NavAddFeedPanelProps, 'onBack'>;
   onCloseAdd: () => void;
@@ -131,6 +142,7 @@ export function NavMenu({
   searchLoading,
   onOpenSearchResult,
   tagsPanel,
+  startPanel,
   settingsPanel,
   addPanel,
   onCloseAdd,
@@ -180,11 +192,31 @@ export function NavMenu({
   if (prevIsOpen !== isOpen) {
     setPrevIsOpen(isOpen);
     if (!isOpen) setTab(null);
+    // A new account opens straight on Get started.
+    else if (startPanel) setTab('tags');
   }
   if (prevIsSearching !== isSearching) {
     setPrevIsSearching(isSearching);
     if (isSearching) setTab(null);
   }
+
+  // Closing the menu returns keyboard focus to the burger when focus was in
+  // the menu (or got dropped to <body> as its content unmounted).
+  const navRef = useRef<HTMLElement | null>(null);
+  const focusWasOpen = useRef(isOpen);
+  useEffect(() => {
+    if (focusWasOpen.current === isOpen) return;
+    focusWasOpen.current = isOpen;
+    if (isOpen) return;
+    const active = document.activeElement;
+    if (
+      active === null ||
+      active === document.body ||
+      (navRef.current?.contains(active) ?? false)
+    ) {
+      closeRef.current?.focus({ preventScroll: true });
+    }
+  }, [isOpen]);
 
   useKeydown(
     (event) => {
@@ -220,9 +252,10 @@ export function NavMenu({
     },
     [],
   );
+  const currentTheme: ThemeOption =
+    typeof theme === 'string' && isThemeOption(theme) ? theme : DEFAULT_THEME;
   const cycleTheme = useCallback(() => {
-    const current =
-      typeof theme === 'string' && isThemeOption(theme) ? theme : DEFAULT_THEME;
+    const current = currentTheme;
     // Step through every option (System, Light, Dark, Night), even when the
     // next one looks the same as System right now: each has its own icon.
     const next: ThemeOption =
@@ -236,7 +269,7 @@ export function NavMenu({
       toast(NOTIFICATION_COPY.app.themeChanged(THEME_LABELS[next]));
       themeToastRef.current = null;
     }, THEME_TOAST_DEBOUNCE_MS);
-  }, [setTheme, theme]);
+  }, [currentTheme, setTheme]);
 
   // Panel content: search results, a pushed Add/Edit panel, or the active tab.
   const hasPanel = isOpen && (isSearching || activeTab !== null);
@@ -719,9 +752,6 @@ export function NavMenu({
     [draw],
   );
 
-  // The open menu's outline at rest, for the dev grid overlay.
-  const restHeight = morphHeight(openParams(panelTarget));
-
   if (!portalTarget) return null;
 
   const tabClass = (name: Tab, position: 'start' | 'middle' | 'end') => {
@@ -759,7 +789,11 @@ export function NavMenu({
       case 'tags':
         return (
           <PanelResizeContext value={followPanelResize}>
-            <NavTagsPanel {...tagsPanel} onAfterNavigate={onClose} />
+            {startPanel ? (
+              <NavStartPanel isLoading={startPanel.isLoading} />
+            ) : (
+              <NavTagsPanel {...tagsPanel} onAfterNavigate={onClose} />
+            )}
           </PanelResizeContext>
         );
       case 'info':
@@ -798,7 +832,27 @@ export function NavMenu({
         ref={searchRowRef}
         className={cn('relative flex h-10', top ? 'mt-4 w-[260px]' : 'w-full')}
       >
-        <div className="flex h-10 w-full items-center rounded-[20px] bg-(--nav-tab) pr-0.5 pl-3.5">
+        {startPanel ? (
+          <button
+            type="button"
+            onClick={startPanel.onAddFeed}
+            className={cn(
+              'flex h-10 w-full cursor-pointer items-center justify-between rounded-[20px] bg-(--nav-tab) pr-0.5 pl-3.5 text-left text-body/[1.25] text-(--nav-fg)',
+              'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--nav-fg)',
+              // Pulses until the add panel is open.
+              mode !== 'add' &&
+                'animate-guide-pulse [--guide-pulse-base:var(--nav-tab)] motion-reduce:animate-none motion-reduce:outline-2 motion-reduce:-outline-offset-2 motion-reduce:outline-(--nav-accent)',
+            )}
+          >
+            <span>Add your first source</span>
+            <span className="flex size-9 items-center justify-center">
+              <IconWrapper>
+                <IconPlus />
+              </IconWrapper>
+            </span>
+          </button>
+        ) : (
+        <div className="flex h-10 w-full items-center rounded-[20px] bg-(--nav-tab) pr-0.5 pl-3.5 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:-outline-offset-2 has-[input:focus-visible]:outline-(--nav-fg)">
           <input
             type="search"
             value={searchQuery}
@@ -806,6 +860,7 @@ export function NavMenu({
             placeholder="Search…"
             aria-label="Search posts"
             className="h-full min-w-0 flex-1 bg-transparent text-body/[1.25] text-(--nav-fg) outline-none placeholder:text-(--nav-fg) [&::-webkit-search-cancel-button]:hidden"
+            // The ring is drawn on the pill around it.
           />
           {isSearching ? (
             <button
@@ -826,6 +881,7 @@ export function NavMenu({
             </span>
           )}
         </div>
+        )}
       </div>
 
     </>
@@ -843,6 +899,7 @@ export function NavMenu({
         {shownPanel ? (
           <div
             ref={panelBoxRef}
+            id={NAV_PANEL_ID}
             data-radius={
               top
                 ? shownPanel === 'settings'
@@ -942,9 +999,14 @@ export function NavMenu({
           className={cn(tabClass('tags', 'start'), top ? 'w-[172px]' : 'w-[128px]')}
           onClick={() => toggleTab('tags')}
           aria-expanded={activeTab === 'tags'}
+          aria-controls={activeTab === 'tags' ? NAV_PANEL_ID : undefined}
         >
           {bridge('tags')}
-          <LabelCount label="Organize" count={tagsPanel.tagCount} />
+          {startPanel ? (
+            <span>Get started</span>
+          ) : (
+            <LabelCount label="Organize" count={tagsPanel.tagCount} />
+          )}
         </button>
         <button
           ref={infoTabRef}
@@ -952,6 +1014,7 @@ export function NavMenu({
           className={cn(tabClass('info', 'middle'), 'w-[84px]')}
           onClick={() => toggleTab('info')}
           aria-expanded={activeTab === 'info'}
+          aria-controls={activeTab === 'info' ? NAV_PANEL_ID : undefined}
         >
           {bridge('info')}
           <span>Info</span>
@@ -962,6 +1025,7 @@ export function NavMenu({
           className={cn(tabClass('settings', 'end'), 'w-10 justify-center px-0')}
           onClick={() => toggleTab('settings')}
           aria-expanded={activeTab === 'settings'}
+          aria-controls={activeTab === 'settings' ? NAV_PANEL_ID : undefined}
           aria-label="Settings"
         >
           {bridge('settings')}
@@ -988,9 +1052,8 @@ export function NavMenu({
       ) : null}
       <nav
         aria-label="Main"
+        ref={navRef}
         className={cn(DOCK_POSITION_CLASS, 'pointer-events-none w-[320px]')}
-        role={isOpen ? 'dialog' : undefined}
-        aria-modal={isOpen ? 'false' : undefined}
       >
         {/* The glass: one layer, clipped to the morphing outline. */}
         <div
@@ -999,6 +1062,8 @@ export function NavMenu({
           className={cn(
             'pointer-events-none absolute w-[320px] bg-(--nav-glass) backdrop-blur-(--nav-blur)',
             ANCHOR_CLASS,
+            // New account: the closed menu pulses to point the way in.
+            startPanel && !isOpen && 'animate-guide-pulse motion-reduce:animate-none',
           )}
         />
         <svg
@@ -1025,8 +1090,6 @@ export function NavMenu({
               isOpen ? 'pointer-events-auto' : 'pointer-events-none',
             )}
           >
-            <GridOverlay width={MORPH_WIDTH} height={restHeight} align={top ? 'left' : 'right'} />
-
             {top ? (
               <>
                 {/* Toggle row: room for the close button (drawn below), theme on the right. */}
@@ -1057,7 +1120,7 @@ export function NavMenu({
               <button
                 type="button"
                 onClick={cycleTheme}
-                aria-label="Switch theme"
+                aria-label={`Theme: ${THEME_LABELS[currentTheme]}. Switch theme`}
                 className={iconButtonClass}
               >
                 <IconWrapper>
@@ -1094,6 +1157,7 @@ export function NavMenu({
         {/* One burger/close button for the dock and the open menu. */}
         <button
           ref={closeRef}
+          id={NAV_TOGGLE_ID}
           type="button"
           onClick={isOpen ? onClose : onOpen}
           aria-label={isOpen ? 'Close menu' : 'Open menu'}

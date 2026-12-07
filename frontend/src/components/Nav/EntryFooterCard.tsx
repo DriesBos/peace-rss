@@ -12,7 +12,6 @@ import { roundedPolygonPath } from '@/lib/nav/shapePath';
 import { useTweenedNumber } from '@/hooks/useTweenedNumber';
 import type { Tag } from '@/app/_lib/types';
 import { Chip, LabelCount } from './navUi';
-import { GridOverlay } from './GridOverlay';
 
 export type EntryFooterCardProps = {
   /** The article's own tags (feed tags and automatic ones). */
@@ -299,8 +298,6 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
       >
         <path d={d} fill="var(--card-fill)" />
       </svg>
-      <GridOverlay width={W} height={height} />
-
       {showPanel ? (
         <div
           ref={panelRef}

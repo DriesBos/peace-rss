@@ -20,7 +20,6 @@ import {
   type MorphParams,
 } from '@/lib/nav/menuMorph';
 import { GlassShape, iconButtonClass, MenuToggleIcon, pillClass } from './navUi';
-import { GridOverlay } from './GridOverlay';
 import {
   CIRCLE_PATH,
   BACK_FADE_IN,
@@ -58,7 +57,6 @@ export function NavDock({
       ) : (
         <div className="relative size-14">
           <GlassShape d={CIRCLE_PATH} width={56} height={56} className="top-0 left-0" />
-          <GridOverlay width={56} height={56} />
           <button
             type="button"
             onClick={onOpen}
@@ -160,7 +158,6 @@ export function MorphingBackDock({
         className="pointer-events-none absolute top-0 left-0 h-14 w-[188px] bg-(--nav-glass) backdrop-blur-(--nav-blur)"
         style={{ clipPath: `path('${DOCK_BACK_PATH}')` }}
       />
-      <GridOverlay width={DOCK_WIDTH} height={MORPH_ROW} />
       <button
         ref={backRef}
         type="button"

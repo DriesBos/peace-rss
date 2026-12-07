@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { authClient } from '@/lib/authClient';
+import { cn } from '@/lib/cn';
 import { fetchJson } from '@/app/_lib/fetchJson';
 import { readerQueryKeys } from '@/lib/readerQueryKeys';
 import {
@@ -36,13 +37,12 @@ import {
 import {
   NavActionsRow,
   NavLinkRow,
-  NavRow,
   NavToggleRow,
-  Note,
   PanelHeader,
+  pillClass,
 } from './navUi';
 import { NavMcpPanel } from './NavMcpPanel';
-import { NAV_GRID_AVAILABLE, setNavGrid, useNavGrid } from './GridOverlay';
+import { NavAccentRow } from './NavAccentRow';
 
 export type NavSettingsPanelProps = {
   listLayout: ListLayout;
@@ -51,11 +51,6 @@ export type NavSettingsPanelProps = {
 };
 
 type SettingsView = 'account' | 'mcp';
-
-const GRID_OPTIONS = [
-  { value: 'off', label: 'Off' },
-  { value: 'on', label: 'On' },
-] as const;
 
 function toOptions<T extends string>(
   values: readonly T[],
@@ -68,7 +63,7 @@ const MAX_OPML_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
 /**
  * Settings tab: Account and MCP push a sub-panel with ← back; short choices
- * (list, type size, typography, menu) switch in place; Backup imports or
+ * (feed, typography, type size, menu, accent) switch in place; Backup imports or
  * exports the feed list (an OPML file).
  */
 export function NavSettingsPanel({
@@ -83,7 +78,6 @@ export function NavSettingsPanel({
   const [fontFamily, setFontFamilyChoice] =
     useState<FontFamilyPreference>(getAppliedFontFamily);
   const [navStyle, setNavStyleChoice] = useState<NavStyle>(getAppliedNavStyle);
-  const gridOn = useNavGrid();
 
   const opmlInputRef = useRef<HTMLInputElement | null>(null);
   const opml = useOpml(() => opmlInputRef.current?.click());
@@ -100,21 +94,11 @@ export function NavSettingsPanel({
   return (
     <>
       <NavLinkRow label="Account" onClick={() => setView('account')} />
-      <NavLinkRow label="MCP" onClick={() => setView('mcp')} />
       <NavToggleRow
-        label="List"
+        label="Feed"
         options={toOptions(LIST_LAYOUT_VALUES, LIST_LAYOUT_LABELS)}
         value={listLayout}
         onChange={onListLayoutChange}
-      />
-      <NavToggleRow
-        label="Type size"
-        options={toOptions(TYPE_SIZE_VALUES, TYPE_SIZE_LABELS)}
-        value={typeSize}
-        onChange={(value) => {
-          setTypeSizeChoice(value);
-          setTypeSize(value);
-        }}
       />
       <NavToggleRow
         label="Typography"
@@ -126,6 +110,15 @@ export function NavSettingsPanel({
         }}
       />
       <NavToggleRow
+        label="Type size"
+        options={toOptions(TYPE_SIZE_VALUES, TYPE_SIZE_LABELS)}
+        value={typeSize}
+        onChange={(value) => {
+          setTypeSizeChoice(value);
+          setTypeSize(value);
+        }}
+      />
+      <NavToggleRow
         label="Menu"
         options={toOptions(NAV_STYLE_VALUES, NAV_STYLE_LABELS)}
         value={navStyle}
@@ -134,6 +127,7 @@ export function NavSettingsPanel({
           setNavStyle(value);
         }}
       />
+      <NavAccentRow />
       <NavActionsRow
         label="Backup"
         actions={[
@@ -151,6 +145,7 @@ export function NavSettingsPanel({
           },
         ]}
       />
+      <NavLinkRow label="MCP" onClick={() => setView('mcp')} />
       <input
         ref={opmlInputRef}
         type="file"
@@ -159,14 +154,6 @@ export function NavSettingsPanel({
         accept=".opml,.xml,text/xml,application/xml"
         onChange={(event) => void opml.importFile(event)}
       />
-      {NAV_GRID_AVAILABLE ? (
-        <NavToggleRow
-          label="Grid (dev)"
-          options={GRID_OPTIONS}
-          value={gridOn ? 'on' : 'off'}
-          onChange={(value) => setNavGrid(value === 'on')}
-        />
-      ) : null}
     </>
   );
 }
@@ -189,8 +176,9 @@ function AccountPanel({ onBack }: { onBack: () => void }) {
     }
   };
 
+  // Extra bottom padding (8px with the panel's 4px) shows the panel ends here.
   return (
-    <>
+    <div className="flex flex-col gap-1 pb-1">
       <PanelHeader title="Account" onBack={onBack} />
       {session?.user.email ? (
         <div className="flex flex-col gap-1 px-2.5 py-1">
@@ -200,17 +188,21 @@ function AccountPanel({ onBack }: { onBack: () => void }) {
           </span>
         </div>
       ) : null}
-      <Note>Signed in with a magic link.</Note>
-      <NavRow
-        label={signingOut ? 'Signing out…' : 'Sign out'}
-        onClick={() => void signOut()}
-        disabled={signingOut}
-      />
-    </>
+      <div className="flex justify-end">
+        <button
+          type="button"
+          className={cn(pillClass, 'bg-(--nav-tab)')}
+          onClick={() => void signOut()}
+          disabled={signingOut}
+        >
+          {signingOut ? 'Signing out…' : 'Sign out'}
+        </button>
+      </div>
+    </div>
   );
 }
 
-function useOpml(chooseFile: () => void) {
+export function useOpml(chooseFile: () => void) {
   const queryClient = useQueryClient();
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);

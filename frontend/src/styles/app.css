@@ -94,6 +94,27 @@
     }
   }
 
+  /* Onboarding: while the account has no feeds, the closed menu's glass
+     and "Add your first source" flash the accent softly, over and over. */
+  --animate-guide-pulse: guide-pulse 2.4s ease-out infinite;
+  @keyframes guide-pulse {
+    0% {
+      background-color: color-mix(in srgb, var(--nav-accent) 40%, var(--guide-pulse-base, var(--nav-glass)));
+    }
+    55%,
+    100% {
+      background-color: var(--guide-pulse-base, var(--nav-glass));
+    }
+  }
+
+  /* Loading toast icon: one line arc turning. */
+  --animate-spin: spin 1s linear infinite;
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
   /* Menu clock: the colon blinks once a second and a half. */
   --animate-blink: blink 1.5s steps(1, end) infinite;
   @keyframes blink {
@@ -165,6 +186,9 @@
   --font-sans: var(--font-untitled-sans), Helvetica, sans-serif;
   --font-display: var(--font-untitled-sans), Helvetica, sans-serif;
   --display-weight: 400;
+  --focus-color: var(--nav-fg);
+  /* Nav rows sit in clipped, scrolling panels: draw the ring inside. */
+  --focus-offset: -2px;
   font-family: var(--font-sans);
 }
 
@@ -173,6 +197,9 @@
   --display-weight: 400;
   --body-weight: 400;
   --opacity-disabled: 0.33;
+  /* Keyboard focus ring colour; nav surfaces (nav-type) switch it to
+     --nav-fg and draw it inside (--focus-offset). */
+  --focus-color: var(--color-fg);
   --opacity-hover: 0.7;
   --duration-fast: 165ms;
   --duration-base: 250ms;
@@ -201,8 +228,26 @@
     --nav-on-fg: hsl(0 0% 100%);
     /* Menu outline: hairline on the glass edge. */
     --nav-hairline: rgb(255 255 255 / 0.6);
-    /* Accent: only for the toast entrance pulse. */
-    --nav-accent: #2f5bff;
+    /* Accent (Settings > Accent): the toast, guide and onboarding pulses.
+       A light/dark pair per choice; light surfaces use the first, dark
+       themes and the Dark menu the second. Night ignores it (below). */
+    /* Apple macOS system accent colours (HIG), light / dark values. */
+    --accent-blue-light: #007aff;
+    --accent-blue-dark: #0a84ff;
+    --accent-purple-light: #af52de;
+    --accent-purple-dark: #bf5af2;
+    --accent-pink-light: #ff2d55;
+    --accent-pink-dark: #ff375f;
+    --accent-orange-light: #ff9500;
+    --accent-orange-dark: #ff9f0a;
+    --accent-yellow-light: #ffcc00;
+    --accent-yellow-dark: #ffd60a;
+    --accent-green-light: #28cd41;
+    --accent-green-dark: #32d74b;
+    /* Green unless Settings > Accent picks another pair (below). */
+    --accent-light: var(--accent-green-light);
+    --accent-dark: var(--accent-green-dark);
+    --nav-accent: var(--accent-light);
     /* In-flow cards (article footer, filter bar): two layers of this tint. */
     --card-fill: color-mix(in srgb, var(--color-fg) 6%, transparent);
   }
@@ -228,7 +273,7 @@
     --nav-fg-muted: color-mix(in srgb, var(--color-fg) 62%, transparent);
     --nav-on-fg: hsl(0 0% 0%);
     --nav-hairline: rgb(255 255 255 / 0.12);
-    --nav-accent: #3dd68c;
+    --nav-accent: var(--accent-dark);
     --card-fill: color-mix(in srgb, var(--color-fg) 9%, transparent);
   }
 
@@ -242,7 +287,28 @@
     --nav-fg-muted: rgb(255 255 255 / 0.62);
     --nav-on-fg: rgb(26 26 26);
     --nav-hairline: rgb(255 255 255 / 0.08);
-    --nav-accent: #3dd68c;
+    --nav-accent: var(--accent-dark);
+  }
+  /* Settings > Accent picks one of the pairs declared in :root. */
+  :root[data-accent='blue'] {
+    --accent-light: var(--accent-blue-light);
+    --accent-dark: var(--accent-blue-dark);
+  }
+  :root[data-accent='purple'] {
+    --accent-light: var(--accent-purple-light);
+    --accent-dark: var(--accent-purple-dark);
+  }
+  :root[data-accent='pink'] {
+    --accent-light: var(--accent-pink-light);
+    --accent-dark: var(--accent-pink-dark);
+  }
+  :root[data-accent='orange'] {
+    --accent-light: var(--accent-orange-light);
+    --accent-dark: var(--accent-orange-dark);
+  }
+  :root[data-accent='yellow'] {
+    --accent-light: var(--accent-yellow-light);
+    --accent-dark: var(--accent-yellow-dark);
   }
   /* Night keeps everything red, the pulse too. */
   :root[data-theme='night'] {
@@ -294,6 +360,14 @@
     position: relative;
     height: 100%;
     overscroll-behavior: none;
+  }
+
+  /* One keyboard focus ring for the whole app: 2px, just outside the box.
+     Inputs that draw their own ring (search, fields) opt out with outline-none
+     and use focus-within on their wrapper. */
+  :focus-visible {
+    outline: 2px solid var(--focus-color);
+    outline-offset: var(--focus-offset, 2px);
   }
 
   body {

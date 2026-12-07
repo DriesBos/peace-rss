@@ -6,7 +6,6 @@ import { IconClose } from '@/components/icons/IconClose';
 import { stepRowsPath } from '@/lib/nav/shapePath';
 import { useTweenedNumber } from '@/hooks/useTweenedNumber';
 import { Chip, LabelCount } from './navUi';
-import { GridOverlay } from './GridOverlay';
 
 // 40px items with 8px padding to the card edge.
 const PAD = 8;
@@ -18,6 +17,8 @@ const SCROLL_CLOSE_PX = 8;
 const FIT_QUERY = '(width >= 745px)';
 /** Widest the hugging panel gets before its chips wrap. */
 const FIT_MAX_W = 640;
+
+const FILTER_PANEL_ID = 'filter-panel';
 
 export type FilterItem = { key: string; label: string; onRemove: () => void };
 
@@ -158,12 +159,11 @@ export function FilterBar({
         >
           <path d={shape.d} fill="var(--card-fill)" />
         </svg>
-        <GridOverlay width={shape.width} height={shape.height} />
-
         <button
           type="button"
           onClick={() => setIsOpen((open) => !open)}
           aria-expanded={isOpen}
+          aria-controls={isOpen ? FILTER_PANEL_ID : undefined}
           className="absolute top-2 left-2 flex h-10 w-[84px] cursor-pointer items-center rounded-[20px] px-3.5 text-body/[1.25]"
         >
           <LabelCount label="Filters" count={items.length} countClassName="text-small/none text-fg" />
@@ -172,6 +172,9 @@ export function FilterBar({
         {showPanel ? (
           <div
             ref={panelRef}
+            id={FILTER_PANEL_ID}
+            // Closing: still drawn while the card folds, but out of reach.
+            inert={!isOpen}
             className="absolute top-14 left-2 flex flex-wrap items-center gap-1"
             style={{
               ...(fitContent
@@ -189,6 +192,7 @@ export function FilterBar({
                 surface="card"
                 key={item.key}
                 label={item.label}
+                ariaLabel={`Remove filter ${item.label}`}
                 on
                 onClick={item.onRemove}
                 trailing={
@@ -205,6 +209,7 @@ export function FilterBar({
                 setIsOpen(false);
               }}
               className="ml-auto flex h-8 cursor-pointer items-center px-3 text-body/[1.25] underline underline-offset-2"
+              aria-label="Clear all filters"
             >
               clear
             </button>

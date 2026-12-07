@@ -116,6 +116,9 @@ export function NavMiniPlayer({
         type="button"
         className={iconButtonClass}
         onClick={() => onOpenEntry(track.entryId)}
+        // Same action as the title: one stop for keyboard and screen readers.
+        tabIndex={-1}
+        aria-hidden
         aria-label="Open the episode"
       >
         <IconWrapper>

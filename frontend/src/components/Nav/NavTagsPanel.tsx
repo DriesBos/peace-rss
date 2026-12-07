@@ -6,7 +6,18 @@ import { IconPlus } from '@/components/icons/IconPlus';
 import { IconChevronRight } from '@/components/icons/IconChevronRight';
 import { isProtectedCategoryTitle } from '@/lib/protectedCategories';
 import type { Feed, Tag } from '@/app/_lib/types';
-import { LabelCount, NavRow, NavToggleRow, RowIconButton, RowMoreMenu } from './navUi';
+import { toast } from 'sonner';
+import { NOTIFICATION_COPY } from '@/lib/notificationCopy';
+import {
+  LabelCount,
+  NavField,
+  NavRow,
+  NavToggleRow,
+  Note,
+  PrimaryButton,
+  RowIconButton,
+  RowMoreMenu,
+} from './navUi';
 import { NavReveal } from './NavReveal';
 
 export type ReadingView = 'unread' | 'all' | 'starred';
@@ -30,6 +41,14 @@ export type NavTagsPanelProps = {
   onEditFeed: (feed: Feed) => void;
   /** Called after an action that leaves the menu (opening a feed). */
   onAfterNavigate: () => void;
+  /** Make a tag right here: offered while there are feeds but no tags yet. */
+  newTag: {
+    title: string;
+    setTitle: (value: string) => void;
+    loading: boolean;
+    error: string | null;
+    add: (e: React.FormEvent) => Promise<boolean>;
+  };
 };
 
 const VIEWS: { id: ReadingView; label: string }[] = [
@@ -78,6 +97,7 @@ export function NavTagsPanel({
   onEditTag,
   onEditFeed,
   onAfterNavigate,
+  newTag,
 }: NavTagsPanelProps) {
   const [expanded, setExpanded] = useState<Set<number | 'untagged'>>(
     () => new Set(),
@@ -195,6 +215,44 @@ export function NavTagsPanel({
           </RowIconButton>
         }
       />
+
+      {feeds.length > 0 && manualTags.length === 0 ? (
+        // First tag: feeds exist but nothing groups them yet. Same guide
+        // pulse as "Add your first source"; gone once a tag exists.
+        <form
+          onSubmit={async (event) => {
+            const ok = await newTag.add(event);
+            if (ok) toast.success(NOTIFICATION_COPY.app.tagAdded);
+          }}
+          className="relative isolate flex flex-col gap-2 rounded-(--nav-radius-item) p-1 pt-2 animate-guide-pulse [--guide-pulse-base:transparent] motion-reduce:animate-none"
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-(--nav-fg) opacity-5"
+          />
+          <div className="flex flex-col gap-0.5 px-2.5">
+            <span className="text-body/[1.25] text-(--nav-fg)">Group your feeds with tags</span>
+            <span className="text-small text-(--nav-fg-muted)">
+              Make a tag like News or Design, then add feeds to it from a feed&apos;s Edit. Tap
+              tags here to filter your list.
+            </span>
+          </div>
+          <NavField
+            id="nav-organize-first-tag"
+            label="New tag"
+            value={newTag.title}
+            onChange={newTag.setTitle}
+            placeholder="Tag name"
+            disabled={newTag.loading}
+          />
+          {newTag.error ? <Note>{newTag.error}</Note> : null}
+          <div className="flex justify-end">
+            <PrimaryButton type="submit" disabled={newTag.loading || !newTag.title.trim()}>
+              {newTag.loading ? 'Adding…' : 'Add tag'}
+            </PrimaryButton>
+          </div>
+        </form>
+      ) : null}
 
       <NavToggleRow label="Sort" options={SORT_OPTIONS} value={sort} onChange={changeSort} />
 

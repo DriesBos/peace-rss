@@ -55,8 +55,9 @@ async function settle(page: Page) {
   await page.waitForTimeout(400);
 }
 
+// Each post card is an <article> whose title (an h2) holds its open button.
 const entryCards = (page: Page) =>
-  page.getByRole('main').getByRole('button').filter({ has: page.getByRole('heading', { level: 1 }) });
+  page.getByRole('region', { name: 'Posts' }).getByRole('article');
 
 async function openReader(page: Page) {
   await page.goto('/');
@@ -69,7 +70,7 @@ const readerScreens: Record<string, (page: Page) => Promise<void>> = {
   list: async () => {},
   tags: async (page) => {
     await page.getByRole('button', { name: 'Open menu' }).click();
-    await page.getByRole('button', { name: /^Tags/ }).click();
+    await page.getByRole('button', { name: /^Organize/ }).click();
   },
   search: async (page) => {
     await page.getByRole('button', { name: 'Open menu' }).click();

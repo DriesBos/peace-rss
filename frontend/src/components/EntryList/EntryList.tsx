@@ -49,6 +49,8 @@ export type EntryListProps = {
   searchMode: boolean;
   isAllEntriesView: boolean;
   isStarredView: boolean;
+  /** The account has no feeds yet: show the welcome text instead. */
+  isEmptyAccount?: boolean;
   /** Stacked layout: open one source's posts from its stack label. */
   onStackOpen?: (feedId: number) => void;
   /** Hold off loading more (an article is open and the window scrolls it). */
@@ -66,6 +68,7 @@ export function EntryList({
   searchMode,
   isAllEntriesView,
   isStarredView,
+  isEmptyAccount = false,
   onStackOpen,
   paused = false,
 }: EntryListProps) {
@@ -141,11 +144,19 @@ export function EntryList({
     ? 'No entries.'
     : isStarredView
     ? 'No starred entries.'
-    : 'No unread entries.';
+    : 'All caught up.';
 
   return (
-    <div className="flex flex-col px-gutter">
-      {entries.length === 0 && isLoading ? (
+    <section aria-label="Posts" className="flex flex-col px-gutter">
+      {isEmptyAccount && !searchMode ? (
+        <div className="flex max-w-[34rem] flex-col gap-2 py-2">
+          <h2 className="text-title font-normal text-fg">Nothing to read yet.</h2>
+          <p className="text-body text-fg-muted">
+            Komorebi collects new posts from the sites, blogs, podcasts and
+            YouTube channels you follow. Open the menu to add your first source.
+          </p>
+        </div>
+      ) : entries.length === 0 && isLoading ? (
         <div
           className="grid gap-6"
           style={{
@@ -239,6 +250,6 @@ export function EntryList({
           </Button>
         )}
       </div>
-    </div>
+    </section>
   );
 }

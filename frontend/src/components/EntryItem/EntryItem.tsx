@@ -66,23 +66,33 @@ export function EntryItem({
   const dimmed = marked && !starred;
 
   return (
-    <div
-      className="flex cursor-pointer flex-row items-start gap-1"
+    // The title is the card's one button; its ::after stretches over the
+    // whole card, so a click anywhere opens the post. The ring is drawn on
+    // the card. The stack label sits above that layer (z-1).
+    <article
+      className={cn(
+        "relative flex flex-row items-start gap-1",
+        "has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:outline-offset-4 has-[[data-open]:focus-visible]:outline-(--focus-color)",
+      )}
       data-active={active}
       data-marked={marked ? "true" : "false"}
       data-starred={starred ? "true" : "false"}
-      onClick={onClick}
-      onKeyDown={(event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        onClick?.();
-      }}
-      role="button"
-      tabIndex={0}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex flex-col gap-1">
-          <h1 className={cn(dimmed && "text-fg-faint")}>{title}</h1>
+          <h2 className={cn(dimmed && "text-fg-faint")}>
+            <button
+              type="button"
+              data-open
+              onClick={onClick}
+              aria-current={active ? "true" : undefined}
+              className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:content-['']"
+            >
+              {title}
+              {marked ? <span className="sr-only">, read</span> : null}
+              {starred ? <span className="sr-only">, starred</span> : null}
+            </button>
+          </h2>
           <div
             className={cn(
               "pl-indent text-small text-fg-muted",
@@ -105,7 +115,7 @@ export function EntryItem({
               <button
                 type="button"
                 className={cn(
-                  "-my-3 mr-0 ml-[2px] inline-flex w-auto cursor-pointer items-center gap-[3px] border-0 bg-none px-[6px] py-3",
+                  "relative z-1 -my-3 mr-0 ml-[2px] inline-flex w-auto cursor-pointer items-center gap-[3px] border-0 bg-none px-[6px] py-3",
                   "align-baseline text-small whitespace-nowrap text-fg",
                   "hover:[&_span]:underline hover:[&_span]:underline-offset-2 disabled:cursor-default",
                   "[&_svg]:size-[0.9em] [&_svg]:shrink-0",
@@ -119,7 +129,6 @@ export function EntryItem({
                   event.stopPropagation();
                   onStackClick?.();
                 }}
-                onKeyDown={(event) => event.stopPropagation()}
                 disabled={!onStackClick}
               >
                 <IconStack />
@@ -154,7 +163,7 @@ export function EntryItem({
             src={thumbnailSrc}
             srcSet={optimized?.srcSet}
             sizes={optimized ? "(max-width: 745px) 27vw, 108px" : undefined}
-            alt={title || "Entry thumbnail"}
+            alt=""
             loading="lazy"
             referrerPolicy="no-referrer"
             ref={attachThumbnail}
@@ -163,6 +172,6 @@ export function EntryItem({
           />
         </div>
       )}
-    </div>
+    </article>
   );
 }
