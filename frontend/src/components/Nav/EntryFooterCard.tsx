@@ -9,6 +9,7 @@ import { IconPlus } from '@/components/icons/IconPlus';
 import { IconArrowShortLeft } from '@/components/icons/IconArrowShortLeft';
 import { IconArrowShortRight } from '@/components/icons/IconArrowShortRight';
 import { roundedPolygonPath } from '@/lib/nav/shapePath';
+import { useTweenedNumber } from '@/hooks/useTweenedNumber';
 import type { Tag } from '@/app/_lib/types';
 import { Chip, LabelCount } from './navUi';
 import { GridOverlay } from './GridOverlay';
@@ -108,7 +109,15 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
   }, []);
   const INDENT_W = W - 44; // row 2 is one module narrower
 
-  const top = tagsMode === 'closed' ? 0 : panelHeight + PAD;
+  // Room above row 1 for the tags panel; eases open and closed.
+  const top = useTweenedNumber(tagsMode === 'closed' ? 0 : panelHeight + PAD);
+  // The panel stays mounted until the card has closed over it.
+  const showPanel = tagsMode !== 'closed' || top > 0.5;
+  const panelShown = Math.max(0, top - PAD);
+  const panelReveal = Math.min(
+    1,
+    Math.max(0, (top / (panelHeight + PAD) - 0.5) / 0.5),
+  );
   const height = top + PAD + PITCH * 3;
 
   const d = useMemo(
@@ -154,17 +163,24 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
       </svg>
       <GridOverlay width={W} height={height} />
 
-      {tagsMode !== 'closed' ? (
+      {showPanel ? (
         <div
           ref={panelRef}
           className="absolute top-2 left-2 flex flex-wrap items-center gap-1.5 rounded-[20px] rounded-bl-none bg-(--card-fill) p-1.5 text-fg"
-          style={{ width: W - PAD * 2 }}
+          style={{
+            width: W - PAD * 2,
+            // Revealed from the top as the card opens; fades by coverage.
+            clipPath: `inset(0 0 ${Math.max(0, panelHeight - panelShown)}px 0)`,
+            opacity: panelReveal,
+            pointerEvents: panelReveal < 0.5 ? 'none' : undefined,
+          }}
           role="group"
           aria-label={tagsMode === 'adding' ? 'Choose tags' : 'Tags'}
         >
           {shownTags.map((tag) =>
             tagsMode === 'adding' ? (
               <Chip
+                surface="card"
                 key={tag.id}
                 label={tag.title}
                 on={entryTagIds.includes(tag.id)}
@@ -172,6 +188,7 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
               />
             ) : (
               <Chip
+                surface="card"
                 key={tag.id}
                 label={tag.title}
                 on
@@ -210,12 +227,12 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
         className={cn(
           itemClass,
           'left-2 w-[84px] rounded-[20px] bg-(--card-fill) px-3.5',
-          tagsMode !== 'closed' && 'rounded-t-none',
+          showPanel && 'rounded-t-none',
         )}
         style={{ top: top + PAD }}
       >
         <LabelCount label="Tags" count={entryTags.length} />
-        {tagsMode !== 'closed' ? (
+        {showPanel ? (
           <span aria-hidden className="pointer-events-none absolute inset-x-0 -top-2 h-2 bg-(--card-fill)">
             <span className="absolute top-0 -right-2 size-2 bg-[radial-gradient(circle_at_100%_100%,transparent_8px,var(--card-fill)_8.5px)]" />
           </span>
@@ -249,31 +266,37 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
         </IconWrapper>
       </a>
 
-      {/* Row 2 */}
-      <button
-        type="button"
-        onClick={onFetchOriginal}
-        disabled={fetchingOriginal}
-        className={cn(
-          itemClass,
-          'left-2 w-32',
-          originalFetchStatus === 'success' && !fetchingOriginal && 'text-fg-muted',
-        )}
-        style={{ top: top + PAD + PITCH }}
+      {/*
+        Row 2: one line each while both labels fit the indented row; on a
+        narrow card the longer label wraps instead of overlapping.
+      */}
+      <div
+        className="absolute left-2 flex h-10 items-center justify-between gap-1"
+        style={{ top: top + PAD + PITCH, width: INDENT_W - PAD * 2 }}
       >
-        <span>{fetchLabel}</span>
-      </button>
-      <button
-        type="button"
-        onClick={onToggleStatus}
-        disabled={isUpdatingStatus}
-        className={cn(itemClass, 'w-32')}
-        style={{ top: top + PAD + PITCH, left: INDENT_W - PAD - 128 }}
-      >
-        <span className="underline underline-offset-2">
-          {isUnread ? 'Mark as read' : 'Mark as unread'}
-        </span>
-      </button>
+        <button
+          type="button"
+          onClick={onFetchOriginal}
+          disabled={fetchingOriginal}
+          className={cn(
+            itemClass,
+            'static min-w-0 text-left',
+            originalFetchStatus === 'success' && !fetchingOriginal && 'text-fg-muted',
+          )}
+        >
+          <span>{fetchLabel}</span>
+        </button>
+        <button
+          type="button"
+          onClick={onToggleStatus}
+          disabled={isUpdatingStatus}
+          className={cn(itemClass, 'static min-w-0 text-right')}
+        >
+          <span className="underline underline-offset-2">
+            {isUnread ? 'Mark as read' : 'Mark as unread'}
+          </span>
+        </button>
+      </div>
 
       {/* Row 3 */}
       <button

@@ -29,6 +29,13 @@ Requires Docker (OrbStack) running and a root `.env` (symlink to `.env.local`).
 Port 3000 must be free (the script stops if it isn't).
 Services keep running after you stop Next.js, so the next `pnpm dev` is quick.
 
+## Test On Your Phone
+To open the dev server from a phone on the same Wi-Fi:
+1. Find your Mac's LAN IP: `ipconfig getifaddr en0`.
+2. In `.env.local` add `DEV_ALLOWED_ORIGINS=<ip>` (Next 16 blocks dev assets for hosts other than localhost) and `BETTER_AUTH_TRUSTED_ORIGINS=http://<ip>:3000` (Better Auth reads it itself; comma-separated, no spaces).
+3. Restart `pnpm dev` and open `http://<ip>:3000` on the phone.
+4. Sign in on the phone. The magic link points at `localhost:3000` (it's built from `BETTER_AUTH_URL`): change that to `<ip>:3000` before opening it. Without a Resend key the link is printed in the `pnpm dev` terminal.
+
 ## Docker (full stack, production build)
 ```bash
 docker compose up -d --build

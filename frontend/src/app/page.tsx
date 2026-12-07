@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { EntryList } from '@/components/EntryList/EntryList';
 import { EntryPanel } from '@/components/EntryPanel/EntryPanel';
+import type { ArticlePhase } from '@/components/ArticleView/ArticleView';
 import { NavMenu } from '@/components/Nav/NavMenu';
 import { FilterBar } from '@/components/Nav/FilterBar';
 import { IconClose } from '@/components/icons/IconClose';
@@ -47,6 +48,28 @@ const DEFAULT_READER_PREFERENCES: ReaderPreferences = {
 const getBrowserWindow = (): Window | null => {
   if (typeof window === 'undefined') return null;
   return window;
+};
+
+/** The open article lives in the URL as ?entry=<id>. */
+const ENTRY_PARAM = 'entry';
+
+const readEntryParam = (): number | null => {
+  const win = getBrowserWindow();
+  if (!win) return null;
+  const id = Number(new URL(win.location.href).searchParams.get(ENTRY_PARAM));
+  return Number.isInteger(id) && id > 0 ? id : null;
+};
+
+/** Sets or drops ?entry= without a navigation (Next keeps its own state). */
+const writeEntryParam = (entryId: number | null, mode: 'push' | 'replace') => {
+  const win = getBrowserWindow();
+  if (!win) return;
+  const url = new URL(win.location.href);
+  if (entryId === null) url.searchParams.delete(ENTRY_PARAM);
+  else url.searchParams.set(ENTRY_PARAM, String(entryId));
+  const href = `${url.pathname}${url.search}${url.hash}`.replace(/%2C/g, ',');
+  if (mode === 'push') win.history.pushState(null, '', href);
+  else win.history.replaceState(null, '', href);
 };
 
 const getBrowserNavigator = (): Navigator | null => {
@@ -93,6 +116,15 @@ const SEARCH_DEBOUNCE_MS = 700;
 
 export default function Home() {
   const [selectedEntryId, setSelectedEntryId] = useState<number | null>(null);
+  const [articlePhase, setArticlePhase] = useState<ArticlePhase>('closed');
+  // A post opened from a link that isn't in the loaded list.
+  const [linkedEntry, setLinkedEntry] = useState<Entry | null>(null);
+  // An ?entry= in the URL at load, opened once the reader is ready.
+  const [initialEntryParam] = useState(readEntryParam);
+  const pendingLinkRef = useRef<number | null>(initialEntryParam);
+  // True when this session pushed the current ?entry= history entry, so
+  // closing can go back through history (the iOS back swipe does the same).
+  const pushedEntryRef = useRef(false);
   // Tags toggled on in the menu; a post needs any one of them.
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
   const [statusFilter, setStatusFilter] = useState<'unread' | 'all'>('unread');
@@ -339,8 +371,11 @@ export default function Home() {
   );
 
   const selectedEntry = useMemo(() => {
-    return entries.find((e) => e.id === selectedEntryId) ?? null;
-  }, [entries, selectedEntryId]);
+    return (
+      entries.find((e) => e.id === selectedEntryId) ??
+      (linkedEntry && linkedEntry.id === selectedEntryId ? linkedEntry : null)
+    );
+  }, [entries, selectedEntryId, linkedEntry]);
 
   const selectedEntryRef = useRef<Entry | null>(null);
   // Stacks whose top post was read while the panel was open. When the
@@ -349,6 +384,10 @@ export default function Home() {
   useEffect(() => {
     selectedEntryRef.current = selectedEntry;
   }, [selectedEntry]);
+  const linkedEntryIdRef = useRef<number | null>(null);
+  useEffect(() => {
+    linkedEntryIdRef.current = linkedEntry?.id ?? null;
+  }, [linkedEntry]);
 
   const isUpdatingStatusRef = useRef(false);
   useEffect(() => {
@@ -371,7 +410,11 @@ export default function Home() {
 
   const syncSelection = useCallback((nextEntries: Entry[]) => {
     setSelectedEntryId((prev) =>
-      prev && nextEntries.some((entry) => entry.id === prev) ? prev : null,
+      prev &&
+      (nextEntries.some((entry) => entry.id === prev) ||
+        linkedEntryIdRef.current === prev)
+        ? prev
+        : null,
     );
   }, []);
 
@@ -958,7 +1001,7 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isProvisioned, selectedEntryId]);
 
-  const handleEntrySelect = useCallback(
+  const selectEntry = useCallback(
     (entryId: number) => {
       setSelectedEntryId(entryId);
       if (!isProvisioned) return;
@@ -966,6 +1009,86 @@ export default function Home() {
     },
     [isProvisioned, markEntryReadOnOpen],
   );
+
+  // Opening an article adds ?entry=<id> to history, so back (button, swipe,
+  // Escape) returns to the feed. Prev/next swap the id in place.
+  const handleEntrySelect = useCallback(
+    (entryId: number) => {
+      const current = readEntryParam();
+      if (current === null) {
+        writeEntryParam(entryId, 'push');
+        pushedEntryRef.current = true;
+      } else if (current !== entryId) {
+        writeEntryParam(entryId, 'replace');
+      }
+      selectEntry(entryId);
+    },
+    [selectEntry],
+  );
+
+  const closeEntry = useCallback(() => {
+    setSelectedEntryId(null);
+    if (pushedEntryRef.current) {
+      pushedEntryRef.current = false;
+      getBrowserWindow()?.history.back();
+      return;
+    }
+    if (readEntryParam() !== null) writeEntryParam(null, 'replace');
+  }, []);
+
+  /** The article closed for another reason (a filter changed): drop ?entry=. */
+  const dropEntryParam = useCallback(() => {
+    if (pendingLinkRef.current !== null) return;
+    pushedEntryRef.current = false;
+    if (readEntryParam() !== null) writeEntryParam(null, 'replace');
+  }, []);
+
+  // Open the post an ?entry= link names: from the loaded list when it's
+  // there, otherwise fetched on its own (prev/next then stay off).
+  const openLinkedEntry = useCallback(
+    (entryId: number) => {
+      if (entriesRef.current.some((entry) => entry.id === entryId)) {
+        selectEntry(entryId);
+        return;
+      }
+      setSelectedEntryId(entryId);
+      void fetchJson<Entry>(`/api/entries/${entryId}`)
+        .then((entry) => {
+          setLinkedEntry(entry);
+          if ((entry.status ?? 'unread') === 'unread') {
+            void markEntryStatus([entry.id], 'read').catch((e) => {
+              console.error('Failed to mark entry as read on open', e);
+            });
+          }
+        })
+        .catch((e) => {
+          console.error('Failed to open the linked post', e);
+          setSelectedEntryId((current) =>
+            current === entryId ? null : current,
+          );
+          pushedEntryRef.current = false;
+          writeEntryParam(null, 'replace');
+        });
+    },
+    [selectEntry, markEntryStatus],
+  );
+
+  // Back and forward through ?entry= history.
+  useEffect(() => {
+    const win = getBrowserWindow();
+    if (!win) return;
+    const onPopState = () => {
+      const entryId = readEntryParam();
+      pushedEntryRef.current = entryId !== null;
+      if (entryId === null) {
+        setSelectedEntryId(null);
+        return;
+      }
+      if (entryId !== selectedEntryRef.current?.id) openLinkedEntry(entryId);
+    };
+    win.addEventListener('popstate', onPopState);
+    return () => win.removeEventListener('popstate', onPopState);
+  }, [openLinkedEntry]);
 
   const navigateToPrev = useCallback(() => {
     if (hasPrev && selectedIndex > 0) {
@@ -1006,7 +1129,9 @@ export default function Home() {
   useEffect(() => {
     if (!readerDataEnabled) return;
     setSelectedEntryId(null);
+    dropEntryParam();
   }, [
+    dropEntryParam,
     activeSearchQuery,
     selectedTagIds,
     statusFilter,
@@ -1017,6 +1142,14 @@ export default function Home() {
     feedFilterId,
     listLayout,
   ]);
+
+  // An ?entry= link at load: open it once the first entries are in.
+  useEffect(() => {
+    const entryId = pendingLinkRef.current;
+    if (entryId === null || !readerDataEnabled || isLoading) return;
+    pendingLinkRef.current = null;
+    openLinkedEntry(entryId);
+  }, [readerDataEnabled, isLoading, openLinkedEntry]);
 
   // Back on the list: move each read stack on to its next unread post,
   // keeping the card where it is. A fully read stack stays, dimmed.
@@ -1080,6 +1213,7 @@ export default function Home() {
   const openStack = useCallback(
     (feedId: number) => {
       const params = new URLSearchParams(searchParams.toString());
+      params.delete(ENTRY_PARAM);
       params.set('feed', String(feedId));
       const qs = params.toString().replace(/%2C/g, ',');
       router.push(`/?${qs}`);
@@ -1090,6 +1224,7 @@ export default function Home() {
 
   const closeStack = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
+    params.delete(ENTRY_PARAM);
     params.delete('feed');
     const qs = params.toString().replace(/%2C/g, ',');
     router.push(qs ? `/?${qs}` : '/');
@@ -1109,10 +1244,11 @@ export default function Home() {
       setIsStarredView(false);
       setSelectedTagIds([tagId]);
       setSelectedEntryId(null);
+      dropEntryParam();
       if (feedFilterId !== null) closeStack();
       getBrowserWindow()?.scrollTo({ top: 0 });
     },
-    [closeSearch, closeStack, feedFilterId],
+    [closeSearch, closeStack, dropEntryParam, feedFilterId],
   );
 
   useEffect(() => {
@@ -1152,6 +1288,8 @@ export default function Home() {
     if ((searchParams.get('tags') ?? '') === next) return;
 
     const params = new URLSearchParams(searchParams.toString());
+    // A tag change closes the article (see the query-keys effect).
+    params.delete(ENTRY_PARAM);
     if (next) params.set('tags', next);
     else params.delete('tags');
     const qs = params.toString().replace(/%2C/g, ',');
@@ -1292,8 +1430,17 @@ export default function Home() {
             </div>
           </div>
         ) : (
+          <>
           <div
-            className="relative flex min-h-screen w-screen flex-col gap-section pt-page-top will-change-transform [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className={cn(
+              'relative flex min-h-screen w-screen flex-col gap-section pt-page-top will-change-transform [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+              // While an article is the page, the feed steps out of the
+              // flow but stays mounted and laid out (rows keep their
+              // measured heights), so closing returns to the same spot.
+              articlePhase === 'open' &&
+                'invisible absolute inset-x-0 top-0 h-0 min-h-0 overflow-hidden',
+            )}
+            inert={articlePhase === 'open'}
             ref={appRef}
             style={{
               transform: `translateY(${pullOffset}px)`,
@@ -1373,6 +1520,7 @@ export default function Home() {
                 setIsStarredView(false);
                 setSelectedTagIds([]);
               }}
+              forceCollapsed={activeModal !== 'none'}
             />
 
             <EntryList
@@ -1387,38 +1535,9 @@ export default function Home() {
               isAllEntriesView={isAllMode}
               isStarredView={isStarredView}
               onStackOpen={openStack}
+              paused={articlePhase !== 'closed'}
             />
 
-            <EntryPanel
-              entry={selectedEntry}
-              feedsById={feedsById}
-              tags={tags}
-              assignableTags={assignableTags}
-              onFilterByTag={filterByTag}
-              onToggleTag={(tagId, on) => {
-                if (!selectedEntry) return;
-                void handleToggleEntryTag(selectedEntry.id, tagId, on);
-              }}
-              onClose={() => setSelectedEntryId(null)}
-              onToggleStar={() => void toggleSelectedStar()}
-              onOpenExternalLink={markSelectedEntryReadForExternalLink}
-              onFetchOriginal={() =>
-                void fetchOriginalArticle(undefined, { force: true })
-              }
-              fetchingOriginal={
-                selectedEntry
-                  ? fetchingOriginalEntryIds.has(selectedEntry.id)
-                  : false
-              }
-              originalFetchStatus={selectedOriginalFetchStatus}
-              onSetStatus={(status) => void setSelectedStatus(status)}
-              onNavigatePrev={navigateToPrev}
-              onNavigateNext={navigateToNext}
-              hasPrev={hasPrev}
-              hasNext={hasNext}
-              isTogglingStar={isTogglingStar}
-              isUpdatingStatus={isUpdatingStatus}
-            />
 
             <NavMenu
               mode={activeModal === 'none' ? 'closed' : activeModal}
@@ -1426,7 +1545,7 @@ export default function Home() {
               onClose={closeNav}
               back={
                 selectedEntry
-                  ? { label: 'Back to list', onBack: () => setSelectedEntryId(null) }
+                  ? { label: 'Back to list', onBack: closeEntry }
                   : feedFilterId !== null
                     ? { label: 'Back to all stacks', onBack: closeStack }
                     : null
@@ -1509,6 +1628,39 @@ export default function Home() {
               onCloseEdit={closeEditModal}
             />
           </div>
+
+          <EntryPanel
+            entry={selectedEntry}
+            feedsById={feedsById}
+            tags={tags}
+            assignableTags={assignableTags}
+            onFilterByTag={filterByTag}
+            onToggleTag={(tagId, on) => {
+              if (!selectedEntry) return;
+              void handleToggleEntryTag(selectedEntry.id, tagId, on);
+            }}
+            onToggleStar={() => void toggleSelectedStar()}
+            onOpenExternalLink={markSelectedEntryReadForExternalLink}
+            onFetchOriginal={() =>
+              void fetchOriginalArticle(undefined, { force: true })
+            }
+            fetchingOriginal={
+              selectedEntry
+                ? fetchingOriginalEntryIds.has(selectedEntry.id)
+                : false
+            }
+            originalFetchStatus={selectedOriginalFetchStatus}
+            onSetStatus={(status) => void setSelectedStatus(status)}
+            onNavigatePrev={navigateToPrev}
+            onNavigateNext={navigateToNext}
+            hasPrev={hasPrev}
+            hasNext={hasNext}
+            isTogglingStar={isTogglingStar}
+            isUpdatingStatus={isUpdatingStatus}
+            phase={articlePhase}
+            onPhaseChange={setArticlePhase}
+          />
+          </>
         )}
       </>
     </>

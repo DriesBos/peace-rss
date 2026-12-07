@@ -7,6 +7,12 @@
  */
 
 export type Point = readonly [number, number];
+/**
+ * A point with its own corner radius. An edge next to such a corner is
+ * shared between its two corners in proportion to their radii (instead of
+ * half each), so a big radius can use more of a short edge.
+ */
+export type CornerPoint = readonly [number, number, number?];
 export type StepRow = { w: number; h: number };
 
 /** Outer corner radius: pill radius 20 + 8px padding. */
@@ -15,9 +21,13 @@ export const NAV_RADIUS = 28;
 export const NAV_PADDING = 8;
 export const NAV_NOTCH = 20;
 
-/** One closed SVG path through `points` (clockwise, y down) with rounded corners. */
+/**
+ * One closed SVG path through `points` (clockwise, y down) with rounded
+ * corners, at any angle: each corner is an arc of its radius tangent to both
+ * edges.
+ */
 export function roundedPolygonPath(
-  input: readonly Point[],
+  input: readonly CornerPoint[],
   convex = NAV_RADIUS,
   concave = NAV_NOTCH,
 ): string {
@@ -25,30 +35,53 @@ export function roundedPolygonPath(
   const n = points.length;
   if (n < 3) return '';
 
-  const parts: string[] = [];
-  for (let i = 0; i < n; i++) {
+  const corners = points.map((cur, i) => {
     const prev = points[(i - 1 + n) % n];
-    const cur = points[i];
     const next = points[(i + 1) % n];
     const inLen = Math.hypot(cur[0] - prev[0], cur[1] - prev[1]);
     const outLen = Math.hypot(next[0] - cur[0], next[1] - cur[1]);
     const din: Point = [(cur[0] - prev[0]) / inLen, (cur[1] - prev[1]) / inLen];
     const dout: Point = [(next[0] - cur[0]) / outLen, (next[1] - cur[1]) / outLen];
     const cross = din[0] * dout[1] - din[1] * dout[0];
+    const dot = din[0] * dout[0] + din[1] * dout[1];
     const isConvex = cross > 0;
-    const r = Math.max(
+    // Tangent length per unit of radius: 1 for a right angle.
+    const k = Math.tan(Math.atan2(Math.abs(cross), dot) / 2);
+    const custom = cur[2] !== undefined;
+    const radius = cur[2] ?? (isConvex ? convex : concave);
+    return { cur, din, dout, inLen, outLen, isConvex, k, custom, want: radius * k };
+  });
+
+  // How much of an edge one of its corners may use.
+  const share = (i: number, j: number, length: number) => {
+    const a = corners[i];
+    const b = corners[j];
+    if (!a.custom && !b.custom) return length / 2;
+    const sum = a.want + b.want;
+    return sum > length ? (length * a.want) / sum : a.want;
+  };
+
+  const parts: string[] = [];
+  corners.forEach((corner, i) => {
+    const { cur, din, dout, isConvex, k } = corner;
+    const t = Math.max(
       0,
-      Math.min(isConvex ? convex : concave, inLen / 2, outLen / 2),
+      Math.min(
+        corner.want,
+        share(i, (i - 1 + n) % n, corner.inLen),
+        share(i, (i + 1) % n, corner.outLen),
+      ),
     );
-    const a: Point = [cur[0] - din[0] * r, cur[1] - din[1] * r];
-    const b: Point = [cur[0] + dout[0] * r, cur[1] + dout[1] * r];
+    const a: Point = [cur[0] - din[0] * t, cur[1] - din[1] * t];
+    const b: Point = [cur[0] + dout[0] * t, cur[1] + dout[1] * t];
     parts.push(`${i === 0 ? 'M' : 'L'} ${fmt(a[0])} ${fmt(a[1])}`);
-    if (r > 0) {
+    if (t > 0 && k > 0) {
+      const r = t / k;
       parts.push(
         `A ${fmt(r)} ${fmt(r)} 0 0 ${isConvex ? 1 : 0} ${fmt(b[0])} ${fmt(b[1])}`,
       );
     }
-  }
+  });
   parts.push('Z');
   return parts.join(' ');
 }
@@ -89,17 +122,26 @@ export function stepRowsPath(
   return { d: roundedPolygonPath(outline, convex, concave), width, height };
 }
 
-function simplify(input: readonly Point[]): Point[] {
-  const out: Point[] = [];
+function simplify(input: readonly CornerPoint[]): CornerPoint[] {
+  const same = (a: CornerPoint, b: CornerPoint) =>
+    Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
+  const out: CornerPoint[] = [];
   for (const p of input) {
     const last = out[out.length - 1];
-    if (last && last[0] === p[0] && last[1] === p[1]) continue;
+    if (last && same(last, p)) {
+      // Merged points keep a corner radius either of them asked for.
+      if (last[2] === undefined && p[2] !== undefined) out[out.length - 1] = p;
+      continue;
+    }
     out.push(p);
   }
   if (out.length > 1) {
     const first = out[0];
     const last = out[out.length - 1];
-    if (first[0] === last[0] && first[1] === last[1]) out.pop();
+    if (same(first, last)) {
+      out.pop();
+      if (first[2] === undefined && last[2] !== undefined) out[0] = last;
+    }
   }
   // Drop points on a straight line between their neighbours.
   let changed = true;
@@ -110,7 +152,7 @@ function simplify(input: readonly Point[]): Point[] {
       const b = out[i];
       const c = out[(i + 1) % out.length];
       const cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
-      if (cross === 0) {
+      if (Math.abs(cross) < 1e-9) {
         out.splice(i, 1);
         changed = true;
         break;
@@ -123,15 +165,6 @@ function simplify(input: readonly Point[]): Point[] {
 function fmt(value: number) {
   return Number(value.toFixed(2)).toString();
 }
-
-/** Dock on articles: 2-module back pill, metaball neck, burger circle (180 x 48). */
-/**
- * Collapsed dock with a back button (188 x 56, 8px padding): 2-module back
- * pill (0-100) and burger circle (132-188) joined by a metaball neck with a
- * 20px waist. Neck arcs: r 34.78, tangent to both r 28 ends.
- */
-export const DOCK_BACK_PATH =
-  'M 28 0 L 72 0 A 28 28 0 0 1 91.62 8.03 A 34.78 34.78 0 0 0 140.38 8.03 A 28 28 0 0 1 160 0 A 28 28 0 0 1 160 56 A 28 28 0 0 1 140.38 47.97 A 34.78 34.78 0 0 0 91.62 47.97 A 28 28 0 0 1 72 56 L 28 56 A 28 28 0 0 1 28 0 Z';
 
 /** Diagonal neck from the theme circle (bottom left) up to the tab row corner. 56 x 57. */
 export const DIAGONAL_NECK_PATH =

@@ -138,7 +138,8 @@ export function NavTagsPanel({
                 // 32px pills like the footer's tag chips, centred in a 40px grid row.
                 // Text starts at the same x as the list rows below (1px border + 10px).
                 'flex h-8 cursor-pointer items-center rounded-full border px-2.5 text-body/[1.25] text-(--nav-fg)',
-                isActive ? 'border-(--nav-fg)' : 'border-transparent',
+                'border-transparent',
+                isActive && 'bg-(--nav-selected)',
                 'disabled:cursor-not-allowed',
               )}
             >

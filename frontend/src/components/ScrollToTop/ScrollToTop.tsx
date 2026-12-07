@@ -4,7 +4,8 @@ import { useEffect } from 'react';
 import type { RefObject } from 'react';
 
 type ScrollToTopProps = {
-  containerRef: RefObject<HTMLElement | null>;
+  /** The element to scroll; the window when left out. */
+  containerRef?: RefObject<HTMLElement | null>;
   triggerKey: string | number | null | undefined;
   isActive?: boolean;
   behavior?: ScrollBehavior;
@@ -18,6 +19,10 @@ export function ScrollToTop({
 }: ScrollToTopProps) {
   useEffect(() => {
     if (!isActive) return;
+    if (!containerRef) {
+      window.scrollTo({ top: 0, left: 0, behavior });
+      return;
+    }
     const node = containerRef.current;
     if (!node) return;
 

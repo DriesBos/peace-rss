@@ -107,7 +107,8 @@ export function NavRow({
     <div
       className={cn(
         'flex h-10 shrink-0 items-center rounded-(--nav-radius-item) border border-transparent',
-        selected && 'border-(--nav-fg)',
+        // Active = one surface layer up, not an outline.
+        selected && 'bg-(--nav-selected)',
         indent ? 'pl-9' : lead ? 'pl-1' : 'pl-0',
       )}
     >
@@ -201,7 +202,10 @@ export function PanelHeader({
   );
 }
 
-/** Tag chip: just the word when off, circled by a thin outline when on. */
+/**
+ * Tag chip: just the word when off, one surface layer up when on. `surface`
+ * says what it sits on: nav panels (the default) or the in-flow cards.
+ */
 export function Chip({
   label,
   on,
@@ -209,9 +213,11 @@ export function Chip({
   disabled,
   trailing,
   className,
+  surface = 'nav',
 }: {
   label: ReactNode;
   on?: boolean;
+  surface?: 'nav' | 'card';
   onClick?: () => void;
   disabled?: boolean;
   trailing?: ReactNode;
@@ -225,7 +231,8 @@ export function Chip({
       aria-pressed={on}
       className={cn(
         'flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 text-body/[1.25] text-current',
-        on ? 'border-current' : 'border-transparent',
+        'border-transparent',
+        on && (surface === 'card' ? 'bg-(--card-fill)' : 'bg-(--nav-selected)'),
         trailing && 'pr-2',
         'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
         className,
@@ -237,7 +244,7 @@ export function Chip({
   );
 }
 
-/** Text input inside a panel. Focus = thin outline, like every active state. */
+/** Text input inside a panel. Focus = a faint outline (keyboard and typing). */
 export function NavField({
   id,
   label,
@@ -271,7 +278,7 @@ export function NavField({
         className={cn(
           'h-10 w-full rounded-(--nav-radius-item) border border-transparent bg-(--nav-selected) px-3.5',
           'text-body/[1.25] text-(--nav-fg) outline-none placeholder:text-(--nav-fg-muted)',
-          'focus:border-(--nav-fg) disabled:opacity-(--opacity-disabled)',
+          'focus:border-[color-mix(in_srgb,var(--nav-fg)_20%,transparent)] disabled:opacity-(--opacity-disabled)',
         )}
       />
     </label>
@@ -329,13 +336,16 @@ export function Note({ children }: { children: ReactNode }) {
 /* Icons that only the nav uses. */
 
 export function IconCog() {
-  // Outlined cog (after Lucide "settings", ISC licence).
+  // Outlined cog (after Lucide "settings", ISC licence). The viewBox is
+  // cropped to the glyph plus half the stroke, so the cog fills the 16px icon
+  // box in height (about 14.5 x 16, centred). strokeWidth 1.331 = viewBox
+  // height / 16, so the stroke renders at 1px.
   return (
     <svg
-      viewBox="0 0 24 24"
+      viewBox="2.378 1.352 19.244 21.295"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.5}
+      strokeWidth={1.331}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
@@ -349,8 +359,9 @@ export function IconCog() {
 export function IconTheme() {
   return (
     <svg viewBox="0 0 16 16" fill="none" aria-hidden>
-      <circle cx="8" cy="8" r="7" stroke="currentColor" />
-      <path fill="currentColor" d="M8 1a7 7 0 0 1 0 14z" />
+      {/* r 7.5 + 1px stroke fills the 16px box, like the × and the cog. */}
+      <circle cx="8" cy="8" r="7.5" stroke="currentColor" />
+      <path fill="currentColor" d="M8 .5a7.5 7.5 0 0 1 0 15z" />
     </svg>
   );
 }

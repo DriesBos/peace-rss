@@ -51,6 +51,8 @@ export type EntryListProps = {
   isStarredView: boolean;
   /** Stacked layout: open one source's posts from its stack label. */
   onStackOpen?: (feedId: number) => void;
+  /** Hold off loading more (an article is open and the window scrolls it). */
+  paused?: boolean;
 };
 
 export function EntryList({
@@ -65,6 +67,7 @@ export function EntryList({
   isAllEntriesView,
   isStarredView,
   onStackOpen,
+  paused = false,
 }: EntryListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const [columnCount, setColumnCount] = useState(1);
@@ -116,7 +119,8 @@ export function EntryList({
   // (the Load more button stays as a fallback).
   const autoLoadedAtRef = useRef<number | null>(null);
   useEffect(() => {
-    if (!canLoadMore || isLoading || rows.length === 0) return;
+    // Not while an article is open: the window then scrolls the article.
+    if (paused || !canLoadMore || isLoading || rows.length === 0) return;
     if (lastVisibleIndex < rows.length - 1 - LOAD_MORE_THRESHOLD_ROWS) return;
     if (autoLoadedAtRef.current === entries.length) return;
     autoLoadedAtRef.current = entries.length;
@@ -128,6 +132,7 @@ export function EntryList({
     canLoadMore,
     isLoading,
     onLoadMore,
+    paused,
   ]);
 
   const emptyMessage = searchMode

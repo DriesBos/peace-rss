@@ -4,7 +4,10 @@ import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ImgHTMLAttributes, ReactNode } from "react";
 import { Loader } from "@/components/Loader/Loader";
 import { useImageLoadState } from "@/hooks/useImageLoadState";
-import { SlidePanel } from "@/components/SlidePanel/SlidePanel";
+import {
+  ArticleView,
+  type ArticlePhase,
+} from "@/components/ArticleView/ArticleView";
 import { FormattedDate } from "@/components/FormattedDate";
 import { cn } from "@/lib/cn";
 import { ScrollToTop } from "@/components/ScrollToTop/ScrollToTop";
@@ -575,7 +578,6 @@ export type EntryPanelProps = {
   onToggleTag: (tagId: number, on: boolean) => void;
   /** Footer tag tap: back to the feed with only that tag on. */
   onFilterByTag: (tagId: number) => void;
-  onClose: () => void;
   onToggleStar: () => void;
   onOpenExternalLink: () => void;
   onFetchOriginal: () => void;
@@ -588,6 +590,8 @@ export type EntryPanelProps = {
   hasNext: boolean;
   isTogglingStar: boolean;
   isUpdatingStatus: boolean;
+  phase: ArticlePhase;
+  onPhaseChange: (phase: ArticlePhase) => void;
 };
 
 export function EntryPanel({
@@ -597,7 +601,6 @@ export function EntryPanel({
   assignableTags,
   onToggleTag,
   onFilterByTag,
-  onClose,
   onToggleStar,
   onOpenExternalLink,
   onFetchOriginal,
@@ -610,9 +613,12 @@ export function EntryPanel({
   hasNext,
   isTogglingStar,
   isUpdatingStatus,
+  phase,
+  onPhaseChange,
 }: EntryPanelProps) {
   const [displayEntry, setDisplayEntry] = useState<Entry | null>(entry);
-  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const lastEntryIdRef = useRef<number | null>(null);
   const currentEntry = entry ?? displayEntry;
@@ -709,7 +715,7 @@ export function EntryPanel({
   useEffect(() => {
     if (entryId === null) return;
 
-    const node = scrollContainerRef.current;
+    const node = rootRef.current;
     if (!node) return;
 
     const onTouchStart = (event: TouchEvent) => {
@@ -756,25 +762,32 @@ export function EntryPanel({
       node.removeEventListener("touchend", onTouchEnd);
       node.removeEventListener("touchcancel", onTouchCancel);
     };
-  }, [entryId, hasNext, hasPrev, onNavigateNext, onNavigatePrev]);
+  }, [entryId, phase, hasNext, hasPrev, onNavigateNext, onNavigatePrev]);
 
   return (
-    <SlidePanel
+    <ArticleView
       isOpen={!!entry}
-      onClose={onClose}
+      phase={phase}
+      onPhaseChange={onPhaseChange}
       onAfterClose={() => setDisplayEntry(null)}
-      ariaLabel="Entry details"
-      scrollContainerRef={scrollContainerRef}
+      ariaLabel="Article"
+      focusRef={headingRef}
     >
+      {/* The window scrolls the article: back to the top on prev/next. */}
       <ScrollToTop
-        containerRef={scrollContainerRef}
         triggerKey={currentEntry?.id}
-        isActive={!!currentEntry}
+        isActive={phase === "open"}
+        behavior="instant"
       />
       {currentEntry && (
-        <div className="relative flex h-full grow flex-col gap-section bg-app select-auto">
+        <div
+          ref={rootRef}
+          className="relative flex grow flex-col gap-section bg-app select-auto"
+        >
           <div className="flex flex-col gap-1 px-gutter">
-            <h1>{currentEntry.title || "(untitled)"}</h1>
+            <h1 ref={headingRef} tabIndex={-1} className="outline-none">
+              {currentEntry.title || "(untitled)"}
+            </h1>
             <div className="flex gap-2 pl-indent text-small text-fg-muted [&_:is(p,i,span)]:text-small">
               {hasSourceMeta || currentEntry.published_at ? (
                 <>
@@ -905,6 +918,6 @@ export function EntryPanel({
           </div>
         </div>
       )}
-    </SlidePanel>
+    </ArticleView>
   );
 }

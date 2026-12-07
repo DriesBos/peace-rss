@@ -163,6 +163,9 @@
     --nav-fg: hsl(0 0% 7%);
     --nav-fg-muted: rgb(0 0 0 / 0.58);
     --nav-on-fg: hsl(0 0% 100%);
+    /* Menu outline: hairline on the glass edge, soft shadow outside it. */
+    --nav-hairline: rgb(255 255 255 / 0.6);
+    --nav-shadow: rgb(0 0 0 / 0.14);
     /* In-flow cards (article footer, filter bar): two layers of this tint. */
     --card-fill: color-mix(in srgb, var(--color-fg) 6%, transparent);
   }
@@ -187,6 +190,8 @@
     --nav-fg: var(--color-fg);
     --nav-fg-muted: color-mix(in srgb, var(--color-fg) 62%, transparent);
     --nav-on-fg: hsl(0 0% 0%);
+    --nav-hairline: rgb(255 255 255 / 0.12);
+    --nav-shadow: rgb(0 0 0 / 0.35);
     --card-fill: color-mix(in srgb, var(--color-fg) 9%, transparent);
   }
 
@@ -199,6 +204,8 @@
     --nav-fg: rgb(244 244 244);
     --nav-fg-muted: rgb(255 255 255 / 0.62);
     --nav-on-fg: rgb(26 26 26);
+    --nav-hairline: rgb(255 255 255 / 0.08);
+    --nav-shadow: rgb(0 0 0 / 0.3);
   }
   :root[data-nav-style='dark']:is([data-theme='dark'], [data-theme='night']) {
     --nav-glass: rgb(31 31 31);

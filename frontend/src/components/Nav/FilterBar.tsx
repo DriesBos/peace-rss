@@ -1,10 +1,11 @@
 'use client';
 
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
 import { IconClose } from '@/components/icons/IconClose';
-import { roundedPolygonPath, stepRowsPath } from '@/lib/nav/shapePath';
+import { stepRowsPath } from '@/lib/nav/shapePath';
+import { useTweenedNumber } from '@/hooks/useTweenedNumber';
 import { Chip, LabelCount } from './navUi';
 import { GridOverlay } from './GridOverlay';
 
@@ -12,6 +13,8 @@ import { GridOverlay } from './GridOverlay';
 const PAD = 8;
 const PILL_W = 100; // 2 modules (84) + padding
 const ROW = 56;
+/** Scroll distance that closes the open filter list. */
+const SCROLL_CLOSE_PX = 8;
 
 export type FilterItem = { key: string; label: string; onRemove: () => void };
 
@@ -23,11 +26,16 @@ export type FilterItem = { key: string; label: string; onRemove: () => void };
 export function FilterBar({
   items,
   onClearAll,
+  forceCollapsed = false,
 }: {
   items: FilterItem[];
   onClearAll: () => void;
+  /** Collapse the list (e.g. while the nav menu is open). */
+  forceCollapsed?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  // Opening the nav menu collapses the list, independent of the tap handler.
+  if (forceCollapsed && isOpen) setIsOpen(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(364);
@@ -53,28 +61,65 @@ export function FilterBar({
     return () => observer.disconnect();
   }, [isOpen, items.length]);
 
-  const shape = useMemo(() => {
-    if (!isOpen) {
-      return {
-        d: roundedPolygonPath([
-          [0, 0],
-          [PILL_W, 0],
-          [PILL_W, ROW],
-          [0, ROW],
-        ]),
-        width: PILL_W,
-        height: ROW,
-      };
-    }
-    return stepRowsPath(
-      [
-        // Row 1 ends at the pill's bottom; the panel sits 8px below it.
-        { w: PILL_W, h: ROW - PAD },
-        { w: width, h: panelHeight + PAD * 2 },
-      ],
-      'left',
-    );
-  }, [isOpen, panelHeight, width]);
+  // Collapse on a scroll (past a little jitter), a tap outside, or Escape.
+  // The tap listener only observes (no preventDefault or stopPropagation),
+  // so the tap still reaches whatever was tapped, e.g. the menu button.
+  useEffect(() => {
+    if (!isOpen) return;
+    const close = () => setIsOpen(false);
+    const scrollStart = new Map<EventTarget, number>();
+    const scrollTop = (target: EventTarget) =>
+      target instanceof Element ? target.scrollTop : window.scrollY;
+    const onScroll = (event: Event) => {
+      const target = event.target === document ? window : event.target;
+      if (!target) return;
+      const top = scrollTop(target);
+      const start = scrollStart.get(target);
+      if (start === undefined) scrollStart.set(target, top);
+      else if (Math.abs(top - start) > SCROLL_CLOSE_PX) close();
+    };
+    // Start from the current positions, so the first scroll event counts too.
+    scrollStart.set(window, window.scrollY);
+    const onPointerDown = (event: PointerEvent) => {
+      const wrap = wrapRef.current;
+      if (wrap && event.target instanceof Node && wrap.contains(event.target)) return;
+      close();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close();
+    };
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('scroll', onScroll, { capture: true });
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen]);
+
+  // 0 = the closed pill, 1 = open with the panel; eases between them.
+  const progress = useTweenedNumber(isOpen ? 1 : 0);
+  // The panel stays mounted until the card has closed over it.
+  const showPanel = isOpen || progress > 0.005;
+  const panelReveal = Math.min(1, Math.max(0, (progress - 0.5) / 0.5));
+
+  const shape = useMemo(
+    () =>
+      // Row 1 ends 8px under the pill; row 2 grows from that 8px strip under
+      // the pill (closed: one 100 x 56 pill) to the full panel below it.
+      stepRowsPath(
+        [
+          { w: PILL_W, h: ROW - PAD },
+          {
+            w: PILL_W + (width - PILL_W) * progress,
+            h: PAD + (panelHeight + PAD) * progress,
+          },
+        ],
+        'left',
+      ),
+    [panelHeight, progress, width],
+  );
 
   if (items.length === 0) return null;
 
@@ -101,14 +146,19 @@ export function FilterBar({
           <LabelCount label="Filters" count={items.length} />
         </button>
 
-        {isOpen ? (
+        {showPanel ? (
           <div
             ref={panelRef}
             className="absolute top-14 left-2 flex flex-wrap items-center gap-1"
-            style={{ width: width - PAD * 2 }}
+            style={{
+              width: width - PAD * 2,
+              opacity: panelReveal,
+              pointerEvents: panelReveal < 0.5 ? 'none' : undefined,
+            }}
           >
             {items.map((item) => (
               <Chip
+                surface="card"
                 key={item.key}
                 label={item.label}
                 on

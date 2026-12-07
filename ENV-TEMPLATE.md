@@ -77,6 +77,7 @@ POSTGRES_DB=miniflux
    - Must match the public HTTPS URL
    - Used by Miniflux for generating links
 5. **Removed**: `MINIFLUX_API_TOKEN` is no longer used (replaced by per-user tokens)
+6. **Testing on a phone (local only)**: `DEV_ALLOWED_ORIGINS` (hosts, comma-separated, e.g. `192.168.1.148`) lets the dev server serve another host; `BETTER_AUTH_TRUSTED_ORIGINS` (full origins, comma-separated, no spaces, e.g. `http://192.168.1.148:3000`) lets sign-in work from it. Leave both unset in production. See Test On Your Phone in `docs/DEVELOPMENT.md`.
 
 ## Quick Setup
 
