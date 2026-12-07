@@ -8,17 +8,20 @@ import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 /**
  * Where the article is in its open/close fade.
  *   closed   nothing rendered, the feed is the page
- *   opening  the article fades in as a fixed layer over the feed
- *   open     the article is the page: in normal flow, scrolled by the window,
- *            so iOS runs it under the status bar like the feed. The feed is
- *            hidden (but stays mounted) while this phase lasts.
- *   closing  the article is a fixed layer again (at the same scroll
- *            position), fading out over the feed restored underneath
+ *   opening  the article is the page (feed hidden) and fades in
+ *   open     the article is the page
+ *   closing  the article fades out where it was read; then the feed
+ *            comes back at its old scroll position
+ *
+ * The article is always in normal flow, scrolled by the window. It is never
+ * a full-screen fixed layer: iOS 26 Safari paints its status bar and toolbar
+ * areas solid (and stops drawing content under them) when a fixed element
+ * covers the screen edges, which cut the article off at top and bottom.
  */
 export type ArticlePhase = 'closed' | 'opening' | 'open' | 'closing';
 
-const OPEN_DURATION_SECONDS = 0.45;
-const CLOSE_DURATION_SECONDS = 0.35;
+const OPEN_DURATION_SECONDS = 0.35;
+const CLOSE_DURATION_SECONDS = 0.25;
 
 type ArticleViewProps = {
   isOpen: boolean;
@@ -44,13 +47,12 @@ export function ArticleView({
 }: ArticleViewProps) {
   const reducedMotion = usePrefersReducedMotion();
   const shellRef = useRef<HTMLDivElement | null>(null);
-  const contentRef = useRef<HTMLDivElement | null>(null);
   /** True while an open starts from nothing (not from a close in progress). */
   const freshOpenRef = useRef(false);
+  /** True from the end of a close until the feed's scroll is restored. */
+  const restoreFeedRef = useRef(false);
   /** Feed scroll position when the article opened. */
   const feedScrollRef = useRef(0);
-  /** Article scroll position when it started closing. */
-  const articleScrollRef = useRef(0);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   // Latest callbacks, so a parent re-render doesn't restart a fade.
   const onPhaseChangeRef = useRef(onPhaseChange);
@@ -61,8 +63,8 @@ export function ArticleView({
   });
 
   // Open and close requests move the phase on. Each change is one commit,
-  // so the feed (hidden or shown by the parent) and the article's layout
-  // switch together, before the browser paints.
+  // so the feed (hidden or shown by the parent) and the article switch
+  // together, before the browser paints.
   useLayoutEffect(() => {
     const win = getWindow();
     if (!win) return;
@@ -75,38 +77,30 @@ export function ArticleView({
             ? document.activeElement
             : null;
       }
-      articleScrollRef.current = 0;
       onPhaseChange('opening');
       return;
     }
     if (!isOpen && (phase === 'open' || phase === 'opening')) {
-      articleScrollRef.current = phase === 'open' ? win.scrollY : 0;
       onPhaseChange('closing');
     }
   }, [isOpen, phase, onPhaseChange]);
 
-  // Layout work for the phase just committed.
+  // Scroll work for the phase just committed.
   useLayoutEffect(() => {
     const win = getWindow();
-    const content = contentRef.current;
     if (!win) return;
-    if (phase === 'opening' && content) {
-      content.style.transform = '';
+    // 'instant': the page sets scroll-behavior: smooth.
+    if (phase === 'opening' && freshOpenRef.current) {
+      win.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       return;
     }
     if (phase === 'open') {
-      if (content) content.style.transform = '';
-      // 'instant': the page sets scroll-behavior: smooth.
-      win.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       focusRef?.current?.focus({ preventScroll: true });
       return;
     }
-    if (phase === 'closing') {
-      // Keep the article where it was read, now as a fixed layer...
-      if (content && articleScrollRef.current) {
-        content.style.transform = `translateY(${-articleScrollRef.current}px)`;
-      }
-      // ...and put the feed, back in the page, where it was left.
+    if (phase === 'closed' && restoreFeedRef.current) {
+      // The feed is back in the page: put it where it was left.
+      restoreFeedRef.current = false;
       win.scrollTo({
         top: feedScrollRef.current,
         left: 0,
@@ -137,8 +131,9 @@ export function ArticleView({
       const tween = gsap.to(shell, {
         opacity: 0,
         duration: reducedMotion ? 0 : CLOSE_DURATION_SECONDS,
-        ease: 'power2.inOut',
+        ease: 'power2.in',
         onComplete: () => {
+          restoreFeedRef.current = true;
           onPhaseChangeRef.current('closed');
           onAfterCloseRef.current?.();
           const previous = returnFocusRef.current;
@@ -159,27 +154,15 @@ export function ArticleView({
 
   if (phase === 'closed') return null;
 
-  const isLayer = phase !== 'open';
-
   return (
     <div
       ref={shellRef}
-      className={cn(
-        'bg-app outline-none',
-        isLayer
-          ? // A layer over the feed while fading; padded like <main> so the
-            // content sits exactly where it does in the page.
-            'fixed inset-0 z-(--z-panel) overflow-hidden pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]'
-          : 'relative',
-      )}
+      className={cn('relative bg-app outline-none')}
       data-phase={phase}
       role="region"
       aria-label={ariaLabel}
     >
-      <div
-        ref={contentRef}
-        className="relative flex min-h-dvh flex-col gap-section pt-page-top select-auto"
-      >
+      <div className="relative flex flex-col gap-section pt-page-top select-auto">
         {children}
       </div>
     </div>

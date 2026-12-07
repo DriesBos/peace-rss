@@ -1,6 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { gsap } from 'gsap';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -9,7 +17,6 @@ import { EntryPanel } from '@/components/EntryPanel/EntryPanel';
 import type { ArticlePhase } from '@/components/ArticleView/ArticleView';
 import { NavMenu } from '@/components/Nav/NavMenu';
 import { FilterBar } from '@/components/Nav/FilterBar';
-import { IconClose } from '@/components/icons/IconClose';
 import { useKeydown } from '@/hooks/useKeydown';
 import { fetchJson } from '@/app/_lib/fetchJson';
 import type {
@@ -21,6 +28,8 @@ import type {
 } from '@/app/_lib/types';
 import { useReaderData } from '@/hooks/useReaderData';
 import { useReaderGestures } from '@/hooks/useReaderGestures';
+import { useHideOnScroll } from '@/hooks/useHideOnScroll';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { fetchReaderPreferences } from '@/lib/readerApi';
 import { cn } from '@/lib/cn';
 import { DEFAULT_ENTRIES_PAGE_SIZE } from '@/lib/entriesQuery';
@@ -1398,16 +1407,41 @@ export default function Home() {
     },
   );
 
-  const isUnreadMode = !searchMode && !isStarredView && statusFilter === 'unread';
+  // After an article has faded out, fade the feed back in at its old spot
+  // (both stay in the page flow; no full-screen fixed layer, see ArticleView).
+  const reducedMotion = usePrefersReducedMotion();
+  const prevArticlePhaseRef = useRef<ArticlePhase>(articlePhase);
+  useLayoutEffect(() => {
+    const previous = prevArticlePhaseRef.current;
+    prevArticlePhaseRef.current = articlePhase;
+    const feed = appRef.current;
+    if (!feed || previous !== 'closing' || articlePhase !== 'closed') return;
+    if (reducedMotion) return;
+    const tween = gsap.fromTo(
+      feed,
+      { opacity: 0 },
+      { opacity: 1, duration: 0.25, ease: 'power2.out', clearProps: 'opacity' },
+    );
+    return () => {
+      tween.kill();
+      gsap.set(feed, { clearProps: 'opacity' });
+    };
+  }, [articlePhase, appRef, reducedMotion]);
+
   const isAllMode = !searchMode && !isStarredView && statusFilter === 'all';
   const canLoadMore = total > entries.length;
+  // The dock's back lobe hides while reading down, and comes back on scroll
+  // up, at the top and at the article footer.
+  const backHidden = useHideOnScroll(
+    (selectedEntry !== null || feedFilterId !== null) && activeModal === 'none',
+  );
 
   return (
     <>
       <>
         {/* Show provisioning error with retry button */}
         {provisionError && !isProvisioned ? (
-          <div className="relative flex min-h-screen w-screen flex-col gap-section pt-page-top will-change-transform [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="relative flex min-h-screen w-full flex-col gap-section pt-page-top will-change-transform [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div style={{ padding: '2rem', textAlign: 'center' }}>
               <div className="border-b border-fg-muted bg-surface px-3 py-[10px] text-[13px] whitespace-pre-wrap text-fg wrap-anywhere">{provisionError}</div>
               <button
@@ -1424,7 +1458,7 @@ export default function Home() {
             </div>
           </div>
         ) : !isProvisioned ? (
-          <div className="relative flex min-h-screen w-screen flex-col gap-section pt-page-top will-change-transform [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="relative flex min-h-screen w-full flex-col gap-section pt-page-top will-change-transform [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div style={{ padding: '2rem', textAlign: 'center' }}>
               Setting up your account...
             </div>
@@ -1433,14 +1467,15 @@ export default function Home() {
           <>
           <div
             className={cn(
-              'relative flex min-h-screen w-screen flex-col gap-section pt-page-top will-change-transform [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-              // While an article is the page, the feed steps out of the
-              // flow but stays mounted and laid out (rows keep their
-              // measured heights), so closing returns to the same spot.
-              articlePhase === 'open' &&
+              'relative flex min-h-screen w-full flex-col gap-section pt-page-top will-change-transform [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+              // While an article is the page (including its fades), the
+              // feed steps out of the flow but stays mounted and laid out
+              // (rows keep their measured heights), so closing returns to
+              // the same spot.
+              articlePhase !== 'closed' &&
                 'invisible absolute inset-x-0 top-0 h-0 min-h-0 overflow-hidden',
             )}
-            inert={articlePhase === 'open'}
+            inert={articlePhase !== 'closed'}
             ref={appRef}
             style={{
               transform: `translateY(${pullOffset}px)`,
@@ -1480,27 +1515,19 @@ export default function Home() {
 
             {error ? <div className="border-b border-fg-muted bg-surface px-3 py-[10px] text-[13px] whitespace-pre-wrap text-fg wrap-anywhere">{error}</div> : null}
 
-            {feedFilterId !== null && !searchMode && !isStarredView ? (
-              <div className="flex items-center gap-2 px-indent">
-                <span className="text-small text-fg">
-                  {feedsById.get(feedFilterId)?.title ?? 'Source'}
-                </span>
-                <span className="text-small text-fg-muted">
-                  {total} {isUnreadMode ? 'unread' : 'posts'}
-                </span>
-                <button
-                  type="button"
-                  className="-my-3 flex size-11 cursor-pointer items-center justify-center border-0 bg-none p-0 text-fg [&_svg]:size-3"
-                  onClick={closeStack}
-                  aria-label="Back to all stacks"
-                >
-                  <IconClose />
-                </button>
-              </div>
-            ) : null}
-
             <FilterBar
               items={[
+                // A stack opened from its label (?feed=<id>). Starred and
+                // search ignore the source, so it only shows outside them.
+                ...(feedFilterId !== null && !searchMode && !isStarredView
+                  ? [
+                      {
+                        key: `feed-${feedFilterId}`,
+                        label: feedsById.get(feedFilterId)?.title ?? 'Source',
+                        onRemove: closeStack,
+                      },
+                    ]
+                  : []),
                 ...(isStarredView
                   ? [
                       {
@@ -1519,6 +1546,7 @@ export default function Home() {
               onClearAll={() => {
                 setIsStarredView(false);
                 setSelectedTagIds([]);
+                if (feedFilterId !== null) closeStack();
               }}
               forceCollapsed={activeModal !== 'none'}
             />
@@ -1544,7 +1572,9 @@ export default function Home() {
               onOpen={openMenuModal}
               onClose={closeNav}
               back={
-                selectedEntry
+                backHidden
+                  ? null
+                  : selectedEntry
                   ? { label: 'Back to list', onBack: closeEntry }
                   : feedFilterId !== null
                     ? { label: 'Back to all stacks', onBack: closeStack }
@@ -1559,6 +1589,7 @@ export default function Home() {
               searchMode={searchMode}
               searchResults={searchMode ? entries : []}
               searchTotal={total}
+              searchLoading={isLoading}
               onOpenSearchResult={handleEntrySelect}
               tagsPanel={{
                 tags,

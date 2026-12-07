@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { cn } from '@/lib/cn';
 import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
 import { IconClose } from '@/components/icons/IconClose';
 import { stepRowsPath } from '@/lib/nav/shapePath';
@@ -21,7 +20,7 @@ export type FilterItem = { key: string; label: string; onRemove: () => void };
 /**
  * Active filters at the top of the feed, styled like the article footer.
  * Closed: a "Filters N" text button. Open: it merges into a panel listing
- * every filter (× removes one) and Clear all. Hidden when nothing filters.
+ * every filter (× removes one) and clear. Hidden when nothing filters.
  */
 export function FilterBar({
   items,
@@ -143,7 +142,7 @@ export function FilterBar({
           aria-expanded={isOpen}
           className="absolute top-2 left-2 flex h-10 w-[84px] cursor-pointer items-center rounded-[20px] px-3.5 text-body/[1.25]"
         >
-          <LabelCount label="Filters" count={items.length} />
+          <LabelCount label="Filters" count={items.length} countClassName="text-small/none text-fg" />
         </button>
 
         {showPanel ? (
@@ -178,7 +177,7 @@ export function FilterBar({
               }}
               className="ml-auto flex h-8 cursor-pointer items-center px-3 text-body/[1.25] underline underline-offset-2"
             >
-              Clear all
+              clear
             </button>
           </div>
         ) : null}

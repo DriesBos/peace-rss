@@ -162,8 +162,21 @@ type Cut = { x0: number; x1: number; run: number; depth: number };
 /**
  * A cut into a horizontal edge between x0 and x1: `depth` deep with sides
  * `slant` wide. When the sides meet before the full depth, it is a V.
+ *
+ * A floor too short for its two `notchR` corners is drawn as a V too: the
+ * sides run on to where they meet, and that one corner is rounded with
+ * `notchR` (as in the back dock's neck). Otherwise both corners would be
+ * clamped to almost nothing on a floor of a pixel or two, leaving straight
+ * sides at the full depth. The switch is seamless: on a floor exactly two
+ * corners long, both corners and the V's corner are the same arc.
  */
-function cutShape(x0: number, x1: number, depth: number, slant: number): Cut | null {
+function cutShape(
+  x0: number,
+  x1: number,
+  depth: number,
+  slant: number,
+  notchR: number,
+): Cut | null {
   const width = x1 - x0;
   if (width < SLIVER || depth < SLIVER) return null;
   let run = Math.max(0, slant);
@@ -171,6 +184,13 @@ function cutShape(x0: number, x1: number, depth: number, slant: number): Cut | n
   if (2 * run > width) {
     d = (depth * width) / (2 * run);
     run = width / 2;
+  } else if (run > 0) {
+    // Each floor corner turns by the sides' angle and needs this much floor.
+    const corner = notchR * Math.tan(Math.atan2(depth, run) / 2);
+    if (width - 2 * run < 2 * corner) {
+      d = (depth * width) / (2 * run);
+      run = width / 2;
+    }
   }
   // A narrow cut is never deeper than it is wide: no thin cracks.
   d = Math.min(d, width);
@@ -261,7 +281,7 @@ export function morphPath(input: MorphParams, offsetY = 0, offsetX = 0): string 
   // Where the cuts open, between the two lobes.
   const cutLeft = Math.min(botLeft + themeW, W - p.closeW);
   const cutRight = W - p.closeW;
-  const gapCut = cutShape(cutLeft, cutRight, p.gapH, p.slant);
+  const gapCut = cutShape(cutLeft, cutRight, p.gapH, p.slant, p.notchR);
   const gap = cutPoints(gapCut, h, -1, p.notchR).reverse();
   // The waist cut sits on the part of the bottom band's top edge that no
   // band above covers, and never leaves less than the dock's waist below
@@ -270,19 +290,19 @@ export function morphPath(input: MorphParams, offsetY = 0, offsetX = 0): string 
   const waistRight = alone ? cutRight : Math.min(cutRight, W - tabW);
   const room = p.botH - NECK - visibleDepth(gapCut, p.notchR);
   let waistH = p.waistH;
-  if (visibleDepth(cutShape(cutLeft, waistRight, waistH, p.slant), p.notchR) > room) {
+  if (visibleDepth(cutShape(cutLeft, waistRight, waistH, p.slant, p.notchR), p.notchR) > room) {
     let lo = 0;
     let hi = waistH;
     for (let i = 0; i < 12; i++) {
       const mid = (lo + hi) / 2;
       const fits =
-        visibleDepth(cutShape(cutLeft, waistRight, mid, p.slant), p.notchR) <= room;
+        visibleDepth(cutShape(cutLeft, waistRight, mid, p.slant, p.notchR), p.notchR) <= room;
       if (fits) lo = mid;
       else hi = mid;
     }
     waistH = lo;
   }
-  const waist = cutPoints(cutShape(cutLeft, waistRight, waistH, p.slant), tabBottom, 1, p.notchR);
+  const waist = cutPoints(cutShape(cutLeft, waistRight, waistH, p.slant, p.notchR), tabBottom, 1, p.notchR);
 
   const points: CornerPoint[] = alone
     ? [[botLeft, 0], ...waist, [W, 0], [W, h], ...gap, [botLeft, h]]

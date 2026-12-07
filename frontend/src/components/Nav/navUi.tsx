@@ -60,16 +60,21 @@ export function LabelCount({
   label,
   count,
   className,
+  countClassName,
 }: {
   label: ReactNode;
   count?: ReactNode;
   className?: string;
+  countClassName?: string;
 }) {
   return (
     <span className={cn('flex min-w-0 items-start gap-px', className)}>
       <span className="truncate">{label}</span>
       {count !== undefined && count !== null && count !== '' ? (
-        <span data-count className="-mt-0.5 text-micro text-(--nav-fg-muted)">
+        <span
+          data-count
+          className={cn('-mt-0.5 shrink-0 text-micro text-(--nav-fg-muted)', countClassName)}
+        >
           {count}
         </span>
       ) : null}
@@ -230,16 +235,16 @@ export function Chip({
       disabled={disabled}
       aria-pressed={on}
       className={cn(
-        'flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 text-body/[1.25] text-current',
+        'flex h-8 max-w-full min-w-0 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 text-body/[1.25] text-current',
         'border-transparent',
         on && (surface === 'card' ? 'bg-(--card-fill)' : 'bg-(--nav-selected)'),
-        trailing && 'pr-2',
         'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
         className,
       )}
     >
-      <span>{label}</span>
-      {trailing}
+      {/* Long labels end in an ellipsis; the trailing icon always shows. */}
+      <span className="min-w-0 truncate">{label}</span>
+      {trailing ? <span className="flex shrink-0">{trailing}</span> : null}
     </button>
   );
 }
@@ -356,7 +361,48 @@ export function IconCog() {
   );
 }
 
-export function IconTheme() {
+/**
+ * Theme button icon: one glyph per theme option, drawn in the 16px box with a
+ * 1px stroke like the cog and the ×. System keeps the half-filled circle;
+ * Night is the Dark moon (same size, so only a star appears) with a star
+ * like the saved-articles icon, tucked into the moon's curve.
+ */
+export function IconTheme({ theme = 'system' }: { theme?: string }) {
+  const stroke = {
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+  };
+  if (theme === 'light') {
+    return (
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden>
+        <circle cx="8" cy="8" r="3.5" {...stroke} />
+        <path
+          {...stroke}
+          d="M8 .5v2M8 13.5v2M.5 8h2M13.5 8h2M2.697 2.697l1.414 1.414M11.889 11.889l1.414 1.414M13.303 2.697l-1.414 1.414M4.111 11.889l-1.414 1.414"
+        />
+      </svg>
+    );
+  }
+  if (theme === 'dark') {
+    return (
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden>
+        <path {...stroke} d="M8 .5a5 5 0 0 0 7.5 7.5A7.5 7.5 0 1 1 8 .5Z" />
+      </svg>
+    );
+  }
+  if (theme === 'night') {
+    return (
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden>
+        <path {...stroke} d="M8 .5a5 5 0 0 0 7.5 7.5A7.5 7.5 0 1 1 8 .5Z" />
+        <path
+          {...stroke}
+          d="M10 3.5h5M12.5 1v5M10.732 1.732l3.536 3.536M14.268 1.732l-3.536 3.536"
+        />
+      </svg>
+    );
+  }
   return (
     <svg viewBox="0 0 16 16" fill="none" aria-hidden>
       {/* r 7.5 + 1px stroke fills the 16px box, like the × and the cog. */}

@@ -885,7 +885,8 @@ export function EntryPanel({
               "relative flex flex-col pt-8",
               // Same side padding as the article copy (.entry-content).
               "pr-[calc(env(safe-area-inset-right)+var(--spacing-gutter-story))]",
-              "pb-[calc(env(safe-area-inset-bottom)+96px)]",
+              // <main> already pads the bottom safe area.
+              "pb-24",
               "pl-[calc(env(safe-area-inset-left)+var(--spacing-gutter-story))]",
             )}
           >
