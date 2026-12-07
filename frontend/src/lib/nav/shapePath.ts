@@ -172,6 +172,20 @@ export const DIAGONAL_NECK_PATH =
 
 /** Shift an absolute-command path (M, L, C, A, Z) by dx, dy. */
 export function translatePath(d: string, dx: number, dy: number): string {
+  return mapPath(d, (x) => x + dx, (y) => y + dy);
+}
+
+/**
+ * Turn a path 180° inside a `width` x `height` box: its bottom-right corner
+ * becomes the top-left. Arcs keep their sweep (a rotation keeps the
+ * direction of travel), so rounded corners stay rounded the same way.
+ */
+export function rotatePath180(d: string, width: number, height: number): string {
+  return mapPath(d, (x) => width - x, (y) => height - y);
+}
+
+/** Map every point of an absolute-command path (M, L, C, A, Z). */
+function mapPath(d: string, mapX: (x: number) => number, mapY: (y: number) => number): string {
   const tokens = d.match(/[MLCAZ]|-?\d*\.?\d+(?:e-?\d+)?/gi) ?? [];
   const out: string[] = [];
   let command = '';
@@ -181,11 +195,11 @@ export function translatePath(d: string, dx: number, dy: number): string {
     if (args.length === 0) return;
     const shifted = args.map((value, index) => {
       if (command === 'A') {
-        if (index === 5) return value + dx;
-        if (index === 6) return value + dy;
+        if (index === 5) return mapX(value);
+        if (index === 6) return mapY(value);
         return value;
       }
-      return index % 2 === 0 ? value + dx : value + dy;
+      return index % 2 === 0 ? mapX(value) : mapY(value);
     });
     out.push(command, ...shifted.map((value) => String(round(value))));
     args = [];

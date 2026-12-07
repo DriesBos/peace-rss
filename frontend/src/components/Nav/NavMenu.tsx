@@ -16,6 +16,8 @@ import { cn } from '@/lib/cn';
 import { useKeydown } from '@/hooks/useKeydown';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { useKeyboardInset } from '@/hooks/useKeyboardInset';
+import { useNavTop } from '@/hooks/useNavPlacement';
+import { rotatePath180 } from '@/lib/nav/shapePath';
 import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
 import { IconClose } from '@/components/icons/IconClose';
 import { IconSearch } from '@/components/icons/IconSearch';
@@ -59,6 +61,7 @@ import { NavInfoPanel } from './NavInfoPanel';
 import { NavAddFeedPanel, type NavAddFeedPanelProps } from './NavAddFeedPanel';
 import { NavEditPanel, type NavEditPanelProps } from './NavEditPanel';
 import { GridOverlay } from './GridOverlay';
+import { PanelResizeContext, type FollowPanelResize } from './panelResize';
 
 /** What the nav shows: collapsed dock, open menu, or a pushed Add/Edit panel. */
 export type NavMode = 'closed' | 'menu' | 'add' | 'edit';
@@ -85,8 +88,13 @@ const CLOSE_LEAD = 0.08;
 const CLOSE_STAGGER = 0.08;
 // With the iOS keyboard open (--keyboard-inset, see useKeyboardInset) the dock
 // lifts to sit 8px above it instead of hiding behind it.
+// Landscape/desktop (nav-top, see useNavPlacement): top-left instead, twice
+// the gutter from the edges (max() so a landscape notch doesn't add to it).
 const DOCK_POSITION_CLASS =
-  'fixed right-[calc(env(safe-area-inset-right)+12px)] bottom-[max(calc(env(safe-area-inset-bottom)+12px),calc(var(--keyboard-inset,0px)+8px))] z-(--z-nav) transition-[bottom] duration-200 ease-out motion-reduce:transition-none';
+  'nav-type fixed right-[calc(env(safe-area-inset-right)+12px)] bottom-[max(calc(env(safe-area-inset-bottom)+12px),calc(var(--keyboard-inset,0px)+8px))] nav-top:top-[calc(env(safe-area-inset-top)+var(--spacing-nav-inset))] nav-top:right-auto nav-top:bottom-auto nav-top:left-[max(env(safe-area-inset-left),var(--spacing-nav-inset))] z-(--z-nav) transition-[bottom] duration-200 ease-out motion-reduce:transition-none';
+/** Pins a layer to the nav's bottom-right, or its top-left on nav-top. */
+const ANCHOR_CLASS =
+  'right-0 bottom-0 nav-top:top-0 nav-top:right-auto nav-top:bottom-auto nav-top:left-0';
 
 export type NavMenuProps = {
   mode: NavMode;
@@ -135,6 +143,9 @@ export function NavMenu({
 }: NavMenuProps) {
   const isOpen = mode !== 'closed';
   const keyboardOpen = useKeyboardInset(isOpen);
+  // Landscape/desktop: the nav sits top-left and the whole menu is turned
+  // 180° (toggle row on top, then search, tabs and the panel growing down).
+  const top = useNavTop();
   const hasBack = back !== null;
   // The back button stays mounted (faded, inert) while its lobe melts away.
   const [backLabel, setBackLabel] = useState(back?.label ?? null);
@@ -149,12 +160,22 @@ export function NavMenu({
   // Typing a search with the keyboard open: the tab row and the bottom row
   // (theme, ×) fold away so the results get their room. The search field's
   // × still clears search.
-  const folded = isOpen && keyboardOpen && isSearching;
+  // Not top-left: the toggle row (with ×) is on top there, and only the panel grows.
+  const folded = !top && isOpen && keyboardOpen && isSearching;
   const activeTab: Tab | null = isSearching
     ? null
     : mode === 'add' || mode === 'edit'
       ? 'tags'
       : tab;
+
+  // The nav jumps corners when the placement flips (a device rotates):
+  // close the menu rather than morph across the screen.
+  const wasTop = useRef(top);
+  useEffect(() => {
+    if (wasTop.current === top) return;
+    wasTop.current = top;
+    if (isOpen) onClose();
+  }, [top, isOpen, onClose]);
 
   // Everything resets when the menu collapses.
   useEffect(() => {
@@ -258,10 +279,13 @@ export function NavMenu({
   const panelBoxRef = useRef<HTMLDivElement | null>(null);
   // Moves both content layers with the card's visible top.
   const panelShiftRef = useRef<HTMLDivElement | null>(null);
+  // Replaced below once draw() exists: while a panel animates its own
+  // height (followPanelResize), the glass follows it frame by frame.
+  const panelResized = useRef((height: number) => setPanelHeight(height));
   useLayoutEffect(() => {
     const node = panelContentRef.current;
     if (!node) return;
-    const update = () => setPanelHeight(node.offsetHeight);
+    const update = () => panelResized.current(node.offsetHeight);
     // Measure before paint whenever the panel's content changes, so the
     // glass never starts from a stale height.
     update();
@@ -372,9 +396,9 @@ export function NavMenu({
   const burgerBottomRef = useRef<HTMLSpanElement | null>(null);
   // Props draw() needs; it is stable and runs every frame. Synced before the
   // redraw below, which is declared after this effect.
-  const live = useRef({ isOpen, hasBack, animate: !reducedMotion });
+  const live = useRef({ isOpen, hasBack, animate: !reducedMotion, top });
   useLayoutEffect(() => {
-    live.current = { isOpen, hasBack, animate: !reducedMotion };
+    live.current = { isOpen, hasBack, animate: !reducedMotion, top };
   });
 
   // While a tween runs, the glass and its layers keep one fixed height (the
@@ -390,15 +414,22 @@ export function NavMenu({
     // What the folded rows take off the content column's height.
     const foldOff = LOWER_ROWS_HEIGHT * f;
     setStyle(lowerRowsRef.current, 'height', f > 0 ? `${snapPx(LOWER_ROWS_HEIGHT - foldOff)}px` : '');
+    const { isOpen: open, hasBack: back, animate, top: atTop } = live.current;
     const h = Math.max(0, morphHeight(p));
+    publishNavHeight(h);
     const box = Math.max(h, frameHeight.current);
-    const d = morphPath(p);
+    // Top-left: the same outline turned 180°, pinned to the top of its box.
+    const d = atTop ? rotatePath180(morphPath(p), MORPH_WIDTH, h) : morphPath(p);
     const glass = glassRef.current;
     setStyle(glass, 'height', `${box}px`);
-    setStyle(glass, 'clipPath', `path('${box > h ? morphPath(p, box - h) : d}')`);
+    setStyle(
+      glass,
+      'clipPath',
+      `path('${box > h && !atTop ? morphPath(p, box - h) : d}')`,
+    );
     const hair = hairSvgRef.current;
     setAttr(hair, 'height', String(box));
-    setAttr(hair, 'viewBox', `0 ${h - box} ${MORPH_WIDTH} ${box}`);
+    setAttr(hair, 'viewBox', `0 ${atTop ? 0 : h - box} ${MORPH_WIDTH} ${box}`);
     setAttr(hairPathRef.current, 'd', d);
 
     // The panel fills all the room the top band has below the search row,
@@ -411,8 +442,11 @@ export function NavMenu({
     const wrapHeight = Math.max(visible, panelFrame.current);
     const hidden = snapPx(wrapHeight - visible);
     setStyle(panelWrapRef.current, 'height', `${wrapHeight}px`);
-    setStyle(panelWrapRef.current, 'clipPath', hidden > 0 ? `inset(${hidden}px 0 0 0)` : '');
-    const shift = hidden > 0 ? `translateY(${hidden}px)` : '';
+    // Top-left, the panel hangs below the tab row: it is cut from the
+    // bottom instead, and nothing above it moves.
+    const cut = atTop ? `0 0 ${hidden}px 0` : `${hidden}px 0 0 0`;
+    setStyle(panelWrapRef.current, 'clipPath', hidden > 0 ? `inset(${cut})` : '');
+    const shift = hidden > 0 && !atTop ? `translateY(${hidden}px)` : '';
     setStyle(panelShiftRef.current, 'transform', shift);
     setStyle(searchRowRef.current, 'transform', shift);
     const card = panelBoxRef.current;
@@ -420,7 +454,7 @@ export function NavMenu({
       setStyle(
         card,
         'clipPath',
-        hidden > 0 ? `inset(${hidden}px 0 0 0 round ${card.dataset.radius ?? '20px'})` : '',
+        hidden > 0 ? `inset(${cut} round ${card.dataset.radius ?? '20px'})` : '',
       );
     }
 
@@ -430,37 +464,45 @@ export function NavMenu({
       contentRef.current,
       'clipPath',
       frameHeight.current > 0
-        ? `path('${morphPath(p, COLUMN_BASE - foldOff + wrapHeight - h)}')`
+        ? `path('${atTop ? d : morphPath(p, COLUMN_BASE - foldOff + wrapHeight - h)}')`
         : '',
     );
 
     // Each item fades in once the glass covers it, so the content follows
     // the shape from the bottom right to the top left. Closing, everything
     // fades out first, leftmost first, before the glass moves.
-    const { isOpen: open, hasBack: back, animate } = live.current;
     // Folded rows hide as soon as they start to fold and come back once
     // they're (almost) unfolded.
     const unfolded = f < 0.05;
-    const items: [HTMLElement | null, Box, boolean][] = [
-      [themeRef.current, THEME_BOX, true],
-      [tagsTabRef.current, TAGS_BOX, true],
-      [infoTabRef.current, INFO_BOX, true],
-      [cogTabRef.current, COG_BOX, true],
-      [
-        panelWrapRef.current,
-        { ...PANEL_BOX, y0: PANEL_BOX.y0 - foldOff, y1: PANEL_BOX.y1 - foldOff },
-        false,
-      ],
-      [
-        searchRowRef.current,
-        {
-          ...SEARCH_BOX,
-          y0: SEARCH_BOX.y0 + visible - foldOff,
-          y1: SEARCH_BOX.y1 + visible - foldOff,
-        },
-        false,
-      ],
-    ];
+    const items: [HTMLElement | null, Box, boolean][] = atTop
+      ? [
+          [themeRef.current, THEME_BOX, false],
+          [searchRowRef.current, TOP_SEARCH_BOX, false],
+          [tagsTabRef.current, TOP_TAGS_BOX, false],
+          [infoTabRef.current, TOP_INFO_BOX, false],
+          [cogTabRef.current, TOP_COG_BOX, false],
+          [panelWrapRef.current, TOP_PANEL_BOX, false],
+        ]
+      : [
+          [themeRef.current, THEME_BOX, true],
+          [tagsTabRef.current, TAGS_BOX, true],
+          [infoTabRef.current, INFO_BOX, true],
+          [cogTabRef.current, COG_BOX, true],
+          [
+            panelWrapRef.current,
+            { ...PANEL_BOX, y0: PANEL_BOX.y0 - foldOff, y1: PANEL_BOX.y1 - foldOff },
+            false,
+          ],
+          [
+            searchRowRef.current,
+            {
+              ...SEARCH_BOX,
+              y0: SEARCH_BOX.y0 + visible - foldOff,
+              y1: SEARCH_BOX.y1 + visible - foldOff,
+            },
+            false,
+          ],
+        ];
     for (const [node, box, folds] of items) {
       reveal(
         node,
@@ -633,6 +675,50 @@ export function NavMenu({
     { dependencies: [isOpen, hasBack, panelTarget, reducedMotion, folded] },
   );
 
+  // A panel animating its own height (a tag's feed list in Organize): the
+  // top band follows the measured content every frame instead of tweening
+  // after it, with the glass held at the taller size so the blur surface
+  // isn't resized per frame. Once it settles, the height is stored as usual.
+  const follow = useRef({ until: 0, timer: 0 });
+  useLayoutEffect(() => {
+    panelResized.current = (height) => {
+      const following =
+        performance.now() < follow.current.until &&
+        live.current.isOpen &&
+        !timeline.current?.isActive();
+      if (!following) {
+        setPanelHeight(height);
+        return;
+      }
+      params.current.topH = MORPH_TOP_BASE + (height > 0 ? height + MORPH_PAD : 0);
+      draw();
+    };
+  });
+  useEffect(() => {
+    const state = follow.current;
+    return () => window.clearTimeout(state.timer);
+  }, []);
+  const followPanelResize = useCallback<FollowPanelResize>(
+    (seconds, delta) => {
+      if (seconds <= 0 || !live.current.isOpen || timeline.current?.isActive()) return;
+      const p = params.current;
+      const grown = { ...p, topH: p.topH + Math.max(0, delta) };
+      frameHeight.current = Math.max(frameHeight.current, morphHeight(grown));
+      panelFrame.current = Math.max(panelFrame.current, grown.topH - MORPH_TOP_BASE);
+      follow.current.until = performance.now() + seconds * 1000;
+      window.clearTimeout(follow.current.timer);
+      follow.current.timer = window.setTimeout(() => {
+        follow.current.until = 0;
+        frameHeight.current = 0;
+        panelFrame.current = 0;
+        const node = panelContentRef.current;
+        if (node) setPanelHeight(node.offsetHeight);
+        draw();
+      }, seconds * 1000 + 50);
+    },
+    [draw],
+  );
+
   // The open menu's outline at rest, for the dev grid overlay.
   const restHeight = morphHeight(openParams(panelTarget));
 
@@ -646,7 +732,8 @@ export function NavMenu({
       position === 'start' && 'rounded-l-[20px] rounded-r-[4px]',
       position === 'middle' && 'rounded-[4px]',
       position === 'end' && 'rounded-l-[4px] rounded-r-[20px]',
-      isActive && 'rounded-tl-none rounded-tr-none bg-(--nav-panel)',
+      isActive && 'bg-(--nav-panel)',
+      isActive && (top ? 'rounded-br-none rounded-bl-none' : 'rounded-tl-none rounded-tr-none'),
     );
   };
 
@@ -670,7 +757,11 @@ export function NavMenu({
       case 'edit':
         return <NavEditPanel {...editPanel} onBack={onCloseEdit} />;
       case 'tags':
-        return <NavTagsPanel {...tagsPanel} onAfterNavigate={onClose} />;
+        return (
+          <PanelResizeContext value={followPanelResize}>
+            <NavTagsPanel {...tagsPanel} onAfterNavigate={onClose} />
+          </PanelResizeContext>
+        );
       case 'info':
         return <NavInfoPanel />;
       case 'settings':
@@ -679,7 +770,18 @@ export function NavMenu({
   };
 
   const bridge = (name: Tab) =>
-    activeTab === name ? (
+    activeTab === name && top ? (
+      // Top-left: the panel hangs below, so the bridge runs down to it. The
+      // outer tabs line up with the panel's edges and need no fillet there.
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 -bottom-2 h-2 bg-(--nav-panel)">
+        {name !== 'tags' ? (
+          <span className="absolute top-0 -left-2 size-2 bg-[radial-gradient(circle_at_0_0,transparent_8px,var(--nav-panel)_8.5px)]" />
+        ) : null}
+        {name !== 'settings' ? (
+          <span className="absolute top-0 -right-2 size-2 bg-[radial-gradient(circle_at_100%_0,transparent_8px,var(--nav-panel)_8.5px)]" />
+        ) : null}
+      </span>
+    ) : activeTab === name ? (
       <span aria-hidden className="pointer-events-none absolute inset-x-0 -top-2 h-2 bg-(--nav-panel)">
         <span className="absolute -top-0 -left-2 size-2 bg-[radial-gradient(circle_at_0_100%,transparent_8px,var(--nav-panel)_8.5px)]" />
         {name !== 'settings' ? (
@@ -687,6 +789,190 @@ export function NavMenu({
         ) : null}
       </span>
     ) : null;
+
+  // The menu's rows; their order depends on the corner (see `top`).
+  const searchRow = (
+    <>
+      {/* Search */}
+      <div
+        ref={searchRowRef}
+        className={cn('relative flex h-10', top ? 'mt-4 w-[260px]' : 'w-full')}
+      >
+        <div className="flex h-10 w-full items-center rounded-[20px] bg-(--nav-tab) pr-0.5 pl-3.5">
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => onSearchQueryChange(event.target.value)}
+            placeholder="Search…"
+            aria-label="Search posts"
+            className="h-full min-w-0 flex-1 bg-transparent text-body/[1.25] text-(--nav-fg) outline-none placeholder:text-(--nav-fg) [&::-webkit-search-cancel-button]:hidden"
+          />
+          {isSearching ? (
+            <button
+              type="button"
+              onClick={onClearSearch}
+              aria-label="Clear search"
+              className={cn(iconButtonClass, 'size-9')}
+            >
+              <IconWrapper>
+                <IconClose />
+              </IconWrapper>
+            </button>
+          ) : (
+            <span className="flex size-9 items-center justify-center text-(--nav-fg)">
+              <IconWrapper>
+                <IconSearch />
+              </IconWrapper>
+            </span>
+          )}
+        </div>
+      </div>
+
+    </>
+  );
+  const panelBlock = (
+    <>
+      {/*
+        Panel: search results or the active tab. The wrapper's height
+        follows the glass every frame; the card fills it below an 8px
+        gap, pinned to the tab row. The current content layer is
+        measured for the glass's target height; a panel being switched
+        away from stays on top of it, inert, while it fades out.
+      */}
+      <div ref={panelWrapRef} className="relative h-0 w-full shrink-0 overflow-hidden">
+        {shownPanel ? (
+          <div
+            ref={panelBoxRef}
+            data-radius={
+              top
+                ? shownPanel === 'settings'
+                  ? '20px 4px 20px 20px'
+                  : shownPanel === 'tags'
+                    ? '4px 20px 20px 20px'
+                    : '20px'
+                : shownPanel === 'settings'
+                  ? '20px 20px 4px 20px'
+                  : '20px'
+            }
+            className={cn(
+              'absolute inset-x-0 top-2 bottom-0 overflow-hidden rounded-[20px] bg-(--nav-panel)',
+              !top && shownPanel === 'settings' && 'rounded-br-[4px]',
+              top && shownPanel === 'settings' && 'rounded-tr-[4px]',
+              top && shownPanel === 'tags' && 'rounded-tl-[4px]',
+            )}
+          >
+            <div ref={panelShiftRef} className="absolute inset-x-0 top-0">
+              {[leavingPanel, shownPanel].map((kind) => {
+                if (kind === null) return null;
+                const current = kind === shownPanel;
+                return (
+                  <div
+                    key={kind}
+                    ref={current ? panelContentRef : leavingContentRef}
+                    aria-hidden={current ? undefined : true}
+                    inert={!current}
+                    className={cn(
+                      'p-1',
+                      !current && 'pointer-events-none absolute inset-x-0 top-0',
+                    )}
+                  >
+                    <div
+                      ref={current ? panelScrollRef : undefined}
+                      onScroll={current ? updatePanelFade : undefined}
+                      className={cn(
+                        'flex flex-col gap-1 overflow-y-auto overscroll-contain [&>*]:shrink-0',
+                        // The menu may grow up to 8px below the status
+                        // bar: at least 64px, since iOS Safari reports a
+                        // 0 safe-area top but still covers the page with
+                        // its status bar. The rest is the menu's own rows
+                        // and padding and the gap below the dock: with
+                        // the keyboard open, the dock sits 8px above it.
+                        // Top-left: the rows above the panel (176) and its
+                        // padding (8), with the inset above and below.
+                        top &&
+                          'max-h-[calc(var(--visual-height,100dvh)-env(safe-area-inset-top)-var(--spacing-nav-inset)*2-184px)]',
+                        !top &&
+                          !keyboardOpen &&
+                          'max-h-[calc(100dvh-max(env(safe-area-inset-top),64px)-env(safe-area-inset-bottom)-196px)]',
+                        !top &&
+                          keyboardOpen &&
+                          !folded &&
+                          'max-h-[calc(var(--visual-height,100dvh)-max(env(safe-area-inset-top),64px)-200px)]',
+                        folded &&
+                          'max-h-[calc(var(--visual-height,100dvh)-max(env(safe-area-inset-top),64px)-96px)]',
+                        // Never show a scrollbar.
+                        '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&::-webkit-scrollbar]:size-0',
+                      )}
+                      // Soft fades at the top (once scrolled) and bottom
+                      // (while there is more below). Only lists that
+                      // scroll get them.
+                      style={
+                        current && (panelFade.top || panelFade.bottom)
+                          ? {
+                              maskImage: `linear-gradient(to bottom, ${
+                                panelFade.top ? 'transparent, black 40px' : 'black'
+                              }, ${
+                                panelFade.bottom
+                                  ? 'black calc(100% - 40px), transparent'
+                                  : 'black'
+                              })`,
+                            }
+                          : undefined
+                      }
+                    >
+                      {renderPanel(kind)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+    </>
+  );
+  const tabsRow = (
+    <>
+      {/* Tabs */}
+      <div className={cn('relative mt-2 flex h-10 gap-1', top ? 'w-full' : 'w-[260px]')}>
+        <button
+          ref={tagsTabRef}
+          type="button"
+          className={cn(tabClass('tags', 'start'), top ? 'w-[172px]' : 'w-[128px]')}
+          onClick={() => toggleTab('tags')}
+          aria-expanded={activeTab === 'tags'}
+        >
+          {bridge('tags')}
+          <LabelCount label="Organize" count={tagsPanel.tagCount} />
+        </button>
+        <button
+          ref={infoTabRef}
+          type="button"
+          className={cn(tabClass('info', 'middle'), 'w-[84px]')}
+          onClick={() => toggleTab('info')}
+          aria-expanded={activeTab === 'info'}
+        >
+          {bridge('info')}
+          <span>Info</span>
+        </button>
+        <button
+          ref={cogTabRef}
+          type="button"
+          className={cn(tabClass('settings', 'end'), 'w-10 justify-center px-0')}
+          onClick={() => toggleTab('settings')}
+          aria-expanded={activeTab === 'settings'}
+          aria-label="Settings"
+        >
+          {bridge('settings')}
+          <IconWrapper>
+            <IconCog />
+          </IconWrapper>
+        </button>
+      </div>
+
+    </>
+  );
 
   return createPortal(
     <>
@@ -710,12 +996,15 @@ export function NavMenu({
         <div
           ref={glassRef}
           aria-hidden
-          className="pointer-events-none absolute right-0 bottom-0 w-[320px] bg-(--nav-glass) backdrop-blur-(--nav-blur)"
+          className={cn(
+            'pointer-events-none absolute w-[320px] bg-(--nav-glass) backdrop-blur-(--nav-blur)',
+            ANCHOR_CLASS,
+          )}
         />
         <svg
           ref={hairSvgRef}
           aria-hidden
-          className="pointer-events-none absolute right-0 bottom-0 max-w-none overflow-visible"
+          className={cn('pointer-events-none absolute max-w-none overflow-visible', ANCHOR_CLASS)}
           width={MORPH_WIDTH}
           height={0}
         >
@@ -731,170 +1020,40 @@ export function NavMenu({
           <div
             ref={contentRef}
             className={cn(
-              'relative flex flex-col items-end p-2',
+              'relative flex flex-col p-2',
+              top ? 'items-start' : 'items-end',
               isOpen ? 'pointer-events-auto' : 'pointer-events-none',
             )}
           >
-            <GridOverlay width={MORPH_WIDTH} height={restHeight} align="right" />
+            <GridOverlay width={MORPH_WIDTH} height={restHeight} align={top ? 'left' : 'right'} />
 
-            {/* Search */}
-            <div ref={searchRowRef} className="relative flex h-10 w-full">
-              <div className="flex h-10 w-full items-center rounded-[20px] bg-(--nav-tab) pr-0.5 pl-3.5">
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(event) => onSearchQueryChange(event.target.value)}
-                  placeholder="Search…"
-                  aria-label="Search posts"
-                  className="h-full min-w-0 flex-1 bg-transparent text-body/[1.25] text-(--nav-fg) outline-none placeholder:text-(--nav-fg) [&::-webkit-search-cancel-button]:hidden"
-                />
-                {isSearching ? (
-                  <button
-                    type="button"
-                    onClick={onClearSearch}
-                    aria-label="Clear search"
-                    className={cn(iconButtonClass, 'size-9')}
-                  >
-                    <IconWrapper>
-                      <IconClose />
-                    </IconWrapper>
-                  </button>
-                ) : (
-                  <span className="flex size-9 items-center justify-center text-(--nav-fg)">
-                    <IconWrapper>
-                      <IconSearch />
-                    </IconWrapper>
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/*
-              Panel: search results or the active tab. The wrapper's height
-              follows the glass every frame; the card fills it below an 8px
-              gap, pinned to the tab row. The current content layer is
-              measured for the glass's target height; a panel being switched
-              away from stays on top of it, inert, while it fades out.
-            */}
-            <div ref={panelWrapRef} className="relative h-0 w-full shrink-0 overflow-hidden">
-              {shownPanel ? (
+            {top ? (
+              <>
+                {/* Toggle row: room for the close button (drawn below), theme on the right. */}
+                <div className="size-10 shrink-0" />
+                {searchRow}
+                {tabsRow}
+                {panelBlock}
+              </>
+            ) : (
+              <>
+                {searchRow}
+                {panelBlock}
+                {/* Tab row and bottom row; they fold away while typing a search. */}
                 <div
-                  ref={panelBoxRef}
-                  data-radius={shownPanel === 'settings' ? '20px 20px 4px 20px' : '20px'}
-                  className={cn(
-                    'absolute inset-x-0 top-2 bottom-0 overflow-hidden rounded-[20px] bg-(--nav-panel)',
-                    shownPanel === 'settings' && 'rounded-br-[4px]',
-                  )}
+                  ref={lowerRowsRef}
+                  className="flex w-full shrink-0 flex-col items-end overflow-hidden"
                 >
-                  <div ref={panelShiftRef} className="absolute inset-x-0 top-0">
-                    {[leavingPanel, shownPanel].map((kind) => {
-                      if (kind === null) return null;
-                      const current = kind === shownPanel;
-                      return (
-                        <div
-                          key={kind}
-                          ref={current ? panelContentRef : leavingContentRef}
-                          aria-hidden={current ? undefined : true}
-                          inert={!current}
-                          className={cn(
-                            'p-1',
-                            !current && 'pointer-events-none absolute inset-x-0 top-0',
-                          )}
-                        >
-                          <div
-                            ref={current ? panelScrollRef : undefined}
-                            onScroll={current ? updatePanelFade : undefined}
-                            className={cn(
-                              'flex flex-col gap-1 overflow-y-auto overscroll-contain [&>*]:shrink-0',
-                              // The menu may grow up to 8px below the status
-                              // bar: at least 64px, since iOS Safari reports a
-                              // 0 safe-area top but still covers the page with
-                              // its status bar. The rest is the menu's own rows
-                              // and padding and the gap below the dock: with
-                              // the keyboard open, the dock sits 8px above it.
-                              !keyboardOpen &&
-                                'max-h-[calc(100dvh-max(env(safe-area-inset-top),64px)-env(safe-area-inset-bottom)-196px)]',
-                              keyboardOpen &&
-                                !folded &&
-                                'max-h-[calc(var(--visual-height,100dvh)-max(env(safe-area-inset-top),64px)-200px)]',
-                              folded &&
-                                'max-h-[calc(var(--visual-height,100dvh)-max(env(safe-area-inset-top),64px)-96px)]',
-                              // Never show a scrollbar.
-                              '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&::-webkit-scrollbar]:size-0',
-                            )}
-                            // Soft fades at the top (once scrolled) and bottom
-                            // (while there is more below). Only lists that
-                            // scroll get them.
-                            style={
-                              current && (panelFade.top || panelFade.bottom)
-                                ? {
-                                    maskImage: `linear-gradient(to bottom, ${
-                                      panelFade.top ? 'transparent, black 40px' : 'black'
-                                    }, ${
-                                      panelFade.bottom
-                                        ? 'black calc(100% - 40px), transparent'
-                                        : 'black'
-                                    })`,
-                                  }
-                                : undefined
-                            }
-                          >
-                            {renderPanel(kind)}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  {tabsRow}
+                  {/* Bottom row: room for the close button (drawn below), theme on the left. */}
+                  <div className="mt-4 size-10" />
                 </div>
-              ) : null}
-            </div>
-
-            {/* Tab row and bottom row; they fold away while typing a search. */}
+              </>
+            )}
             <div
-              ref={lowerRowsRef}
-              className="flex w-full shrink-0 flex-col items-end overflow-hidden"
+              ref={themeRef}
+              className={cn('absolute size-10', top ? 'top-2 right-2' : 'bottom-2 left-2')}
             >
-              {/* Tabs */}
-              <div className="relative mt-2 flex h-10 w-[260px] gap-1">
-                <button
-                  ref={tagsTabRef}
-                  type="button"
-                  className={cn(tabClass('tags', 'start'), 'w-[128px]')}
-                  onClick={() => toggleTab('tags')}
-                  aria-expanded={activeTab === 'tags'}
-                >
-                  {bridge('tags')}
-                  <LabelCount label="Tags" count={tagsPanel.tagCount} />
-                </button>
-                <button
-                  ref={infoTabRef}
-                  type="button"
-                  className={cn(tabClass('info', 'middle'), 'w-[84px]')}
-                  onClick={() => toggleTab('info')}
-                  aria-expanded={activeTab === 'info'}
-                >
-                  {bridge('info')}
-                  <span>Info</span>
-                </button>
-                <button
-                  ref={cogTabRef}
-                  type="button"
-                  className={cn(tabClass('settings', 'end'), 'w-10 justify-center px-0')}
-                  onClick={() => toggleTab('settings')}
-                  aria-expanded={activeTab === 'settings'}
-                  aria-label="Settings"
-                >
-                  {bridge('settings')}
-                  <IconWrapper>
-                    <IconCog />
-                  </IconWrapper>
-                </button>
-              </div>
-
-              {/* Bottom row: room for the close button (drawn below), theme on the left. */}
-              <div className="mt-4 size-10" />
-            </div>
-            <div ref={themeRef} className="absolute bottom-2 left-2 size-10">
               <button
                 type="button"
                 onClick={cycleTheme}
@@ -920,9 +1079,11 @@ export function NavMenu({
             inert={!back || isOpen}
             className={cn(
               pillClass,
-              'pointer-events-auto absolute bottom-2 w-[84px] justify-center px-0',
+              'pointer-events-auto absolute w-[84px] justify-center px-0',
+              top ? 'top-2' : 'bottom-2',
             )}
-            style={{ left: MORPH_WIDTH - DOCK_WIDTH + MORPH_PAD }}
+            // Top-left, the back lobe sits right of the burger.
+            style={{ left: top ? DOCK_WIDTH - MORPH_PAD - 84 : MORPH_WIDTH - DOCK_WIDTH + MORPH_PAD }}
           >
             <IconWrapper variant="wide" className="w-14">
               <IconArrowLeft />
@@ -937,7 +1098,10 @@ export function NavMenu({
           onClick={isOpen ? onClose : onOpen}
           aria-label={isOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={isOpen}
-          className={cn(iconButtonClass, 'pointer-events-auto absolute right-2 bottom-2')}
+          className={cn(
+            iconButtonClass,
+            'pointer-events-auto absolute right-2 bottom-2 nav-top:top-2 nav-top:right-auto nav-top:bottom-auto nav-top:left-2',
+          )}
         >
           <IconWrapper>
             <span aria-hidden className="relative block size-full">
@@ -980,6 +1144,18 @@ function setStyle(node: HTMLElement | null, key: StyleKey, value: string) {
   if (node && changed(node, key, value)) node.style[key] = value;
 }
 
+let publishedNavHeight = '';
+/**
+ * The outline's current height as `--nav-height` on <html>, every frame, so
+ * the toasts (see Notifications) stack right next to the dock or open menu.
+ */
+function publishNavHeight(height: number) {
+  const value = `${Math.round(height)}px`;
+  if (value === publishedNavHeight) return;
+  publishedNavHeight = value;
+  document.documentElement.style.setProperty('--nav-height', value);
+}
+
 function setAttr(node: Element | null, name: string, value: string) {
   if (node && changed(node, `@${name}`, value)) node.setAttribute(name, value);
 }
@@ -996,6 +1172,17 @@ const COG_BOX: Box = { x0: 272, x1: 312, y0: 64, y1: 104 };
 const PANEL_BOX: Box = { x0: 8, x1: 312, y0: 120, y1: 120 };
 /** The search row without a panel; it moves up by the panel's visible height. */
 const SEARCH_BOX: Box = { x0: 8, x1: 312, y0: 112, y1: 152 };
+/**
+ * Top-left menu (nav-top): the same outline turned 180°, so these boxes are
+ * the items' places on screen turned 180° too (x from the right edge of the
+ * 320px frame, y down from the top).
+ */
+const TOP_SEARCH_BOX: Box = { x0: 52, x1: 312, y0: 64, y1: 104 };
+const TOP_TAGS_BOX: Box = { x0: 140, x1: 312, y0: 112, y1: 152 };
+const TOP_INFO_BOX: Box = { x0: 52, x1: 136, y0: 112, y1: 152 };
+const TOP_COG_BOX: Box = { x0: 8, x1: 48, y0: 112, y1: 152 };
+/** The panel, tested just below the tab row. */
+const TOP_PANEL_BOX: Box = { x0: 8, x1: 312, y0: 160, y1: 160 };
 /** Tab row (8 + 40) and bottom row (16 + 40) in the content column. */
 const LOWER_ROWS_HEIGHT = 104;
 /**
@@ -1139,18 +1326,25 @@ function MorphingBackDock({
 }) {
   const showBack = !hidden;
   const reducedMotion = usePrefersReducedMotion();
+  const top = useNavTop();
   const params = useRef<MorphParams>(closedParams(showBack));
   const was = useRef(showBack);
   const glassRef = useRef<HTMLDivElement | null>(null);
   const backRef = useRef<HTMLButtonElement | null>(null);
-  const live = useRef({ showBack, animate: !reducedMotion });
+  const live = useRef({ showBack, animate: !reducedMotion, top });
   useLayoutEffect(() => {
-    live.current = { showBack, animate: !reducedMotion };
+    live.current = { showBack, animate: !reducedMotion, top };
   });
   const draw = useCallback(() => {
     const p = params.current;
-    setStyle(glassRef.current, 'clipPath', `path('${morphPath(p, 0, DOCK_WIDTH - MORPH_WIDTH)}')`);
-    const { showBack: show, animate } = live.current;
+    const { showBack: show, animate, top: atTop } = live.current;
+    const d = morphPath(p, 0, DOCK_WIDTH - MORPH_WIDTH);
+    // Top-left: turned 180°, burger on the left and the back lobe right of it.
+    setStyle(
+      glassRef.current,
+      'clipPath',
+      `path('${atTop ? rotatePath180(d, DOCK_WIDTH, MORPH_ROW) : d}')`,
+    );
     reveal(backRef.current, show && dockSettled(p), animate, 0, BACK_FADE_IN);
   }, []);
   useLayoutEffect(() => {
@@ -1212,7 +1406,10 @@ function MorphingBackDock({
         aria-label={back.label}
         aria-hidden={hidden ? true : undefined}
         inert={hidden}
-        className={cn(pillClass, 'pointer-events-auto absolute top-2 left-2 w-[84px] justify-center px-0')}
+        className={cn(
+          pillClass,
+          'pointer-events-auto absolute top-2 left-2 w-[84px] justify-center px-0 nav-top:right-2 nav-top:left-auto',
+        )}
       >
         <IconWrapper variant="wide" className="w-14">
           <IconArrowLeft />
@@ -1223,7 +1420,10 @@ function MorphingBackDock({
         onClick={onOpen}
         aria-label="Open menu"
         aria-expanded={false}
-        className={cn(iconButtonClass, 'pointer-events-auto absolute top-2 right-2')}
+        className={cn(
+          iconButtonClass,
+          'pointer-events-auto absolute top-2 right-2 nav-top:right-auto nav-top:left-2',
+        )}
       >
         <IconWrapper>
           <MenuToggleIcon open={false} />

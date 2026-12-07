@@ -6,6 +6,7 @@
  *   html[data-theme]          light | dark | night   colors
  *   body[data-font-family]    sans-serif | serif     families, display weight
  *   body[data-type-size]      default | larger       type and icon sizes
+ *   (both skip the nav layer: see the nav-type utility)
  */
 
 @layer theme, base, components, utilities;
@@ -60,6 +61,8 @@
   --spacing-modal-y: 48px;
   --spacing-section: 64px;
   --spacing-page-top: 128px;
+  /* Floating nav distance from the screen edge on landscape/desktop (nav-top): twice the gutter. */
+  --spacing-nav-inset: calc(var(--spacing-gutter) * 2);
   --spacing-page-bottom: 64px;
 
   --radius-sm: 4px;
@@ -76,6 +79,18 @@
     }
     50% {
       opacity: 1;
+    }
+  }
+
+  /* Toast entrance: one soft accent flash of the background, then it
+     settles on the plain glass. */
+  --animate-toast-pulse: toast-pulse 1.2s ease-out both;
+  @keyframes toast-pulse {
+    0% {
+      background-color: color-mix(in srgb, var(--nav-accent) 40%, var(--nav-glass));
+    }
+    100% {
+      background-color: var(--nav-glass);
     }
   }
 
@@ -118,6 +133,9 @@
  * Use as btn-label:pb-[2px], btn-label:after:underline-bar ...
  */
 @custom-variant btn-label (& > span:not([data-count]):first-of-type);
+/* Landscape screens from the tablet width up: the floating nav sits top-left
+   (see hooks/useNavPlacement.ts, which uses the same query). */
+@custom-variant nav-top (@media (orientation: landscape) and (width >= 745px));
 
 /* A 1px bar under its box. Set the color with bg-*: after:underline-bar after:bg-fg */
 @utility underline-bar {
@@ -128,6 +146,26 @@
   display: block;
   width: 100%;
   height: 1px;
+}
+
+/*
+ * Fixed type for anything drawn on the nav grid (menu, dock, mini player, toasts,
+ * filter bar, article footer card, audio card). Settings > Type size and
+ * Typography only change content; this resets their tokens to the defaults.
+ */
+@utility nav-type {
+  --text-title: --theme(--text-title inline);
+  --text-body: --theme(--text-body inline);
+  --text-small: --theme(--text-small inline);
+  --text-label: --theme(--text-label inline);
+  --text-micro: --theme(--text-micro inline);
+  --size-icon: 16px;
+  --size-icon-sm: 12px;
+  --size-icon-lg: 32px;
+  --font-sans: var(--font-untitled-sans), Helvetica, sans-serif;
+  --font-display: var(--font-untitled-sans), Helvetica, sans-serif;
+  --display-weight: 400;
+  font-family: var(--font-sans);
 }
 
 /* Tokens with no Tailwind namespace: use as z-(--z-modal), duration-(--duration-fast) ... */
@@ -163,6 +201,8 @@
     --nav-on-fg: hsl(0 0% 100%);
     /* Menu outline: hairline on the glass edge. */
     --nav-hairline: rgb(255 255 255 / 0.6);
+    /* Accent: only for the toast entrance pulse. */
+    --nav-accent: #2f5bff;
     /* In-flow cards (article footer, filter bar): two layers of this tint. */
     --card-fill: color-mix(in srgb, var(--color-fg) 6%, transparent);
   }
@@ -188,6 +228,7 @@
     --nav-fg-muted: color-mix(in srgb, var(--color-fg) 62%, transparent);
     --nav-on-fg: hsl(0 0% 0%);
     --nav-hairline: rgb(255 255 255 / 0.12);
+    --nav-accent: #3dd68c;
     --card-fill: color-mix(in srgb, var(--color-fg) 9%, transparent);
   }
 
@@ -201,6 +242,11 @@
     --nav-fg-muted: rgb(255 255 255 / 0.62);
     --nav-on-fg: rgb(26 26 26);
     --nav-hairline: rgb(255 255 255 / 0.08);
+    --nav-accent: #3dd68c;
+  }
+  /* Night keeps everything red, the pulse too. */
+  :root[data-theme='night'] {
+    --nav-accent: var(--color-fg);
   }
   :root[data-nav-style='dark']:is([data-theme='dark'], [data-theme='night']) {
     --nav-glass: rgb(31 31 31);

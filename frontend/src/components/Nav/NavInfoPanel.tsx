@@ -4,14 +4,16 @@ import Link from 'next/link';
 import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
 import { IconArrowShortRight } from '@/components/icons/IconArrowShortRight';
 import { IconExit } from '@/components/icons/IconExit';
+import { lastUpdateLabel } from '@/lib/updates';
+import { LabelCount } from './navUi';
 
 const rowClass =
   'flex h-10 w-full shrink-0 items-center justify-between gap-2 rounded-(--nav-radius-item) pr-3 pl-2.5 text-body/[1.25] text-(--nav-fg)';
 
 const PAGES = [
-  { href: '/about', label: 'About' },
-  { href: '/updates', label: 'Updates' },
-  { href: '/tips', label: 'Tips' },
+  { href: '/about', label: 'About', withLastUpdate: false },
+  { href: '/updates', label: 'Updates', withLastUpdate: true },
+  { href: '/tips', label: 'Tips', withLastUpdate: false },
 ];
 
 const EXTERNAL = [
@@ -21,11 +23,15 @@ const EXTERNAL = [
 
 /** Info tab: the app's own pages, then contact links. */
 export function NavInfoPanel() {
+  const lastUpdate = lastUpdateLabel();
   return (
     <>
       {PAGES.map((page) => (
         <Link key={page.href} href={page.href} className={rowClass}>
-          <span>{page.label}</span>
+          <LabelCount
+            label={page.label}
+            count={page.withLastUpdate ? lastUpdate : undefined}
+          />
           <IconWrapper>
             <IconArrowShortRight />
           </IconWrapper>

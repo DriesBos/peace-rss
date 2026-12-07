@@ -108,6 +108,8 @@ export type EntryRow = {
   tag_ids: number[];
   /** Stacked layout only: posts in this feed's stack, this one included. */
   stack_count?: number;
+  /** Audio enclosures (podcast episodes), in feed order. */
+  audio?: { url: string; mime_type?: string }[];
 };
 
 type RawEntryRow = Omit<
@@ -119,6 +121,7 @@ type RawEntryRow = Omit<
   | 'preview'
   | 'thumbnail_url'
   | 'stack_count'
+  | 'audio'
 > & {
   id: string;
   feed_id: string;
@@ -127,12 +130,17 @@ type RawEntryRow = Omit<
   preview: string | null;
   thumbnail_url: string | null;
   stack_count?: string | null;
+  audio: { url?: string | null; mime_type?: string | null }[] | null;
 };
 
 function toEntryRow(row: RawEntryRow): EntryRow {
-  const { stack_count, ...rest } = row;
+  const { stack_count, audio, ...rest } = row;
+  const audioFiles = (audio ?? []).flatMap((file) =>
+    file.url ? [{ url: file.url, mime_type: file.mime_type ?? undefined }] : [],
+  );
   return {
     ...rest,
+    ...(audioFiles.length ? { audio: audioFiles } : {}),
     ...(stack_count != null ? { stack_count: Number(stack_count) } : {}),
     id: Number(row.id),
     feed_id: Number(row.feed_id),
@@ -149,6 +157,9 @@ const ENTRY_COLUMNS = `
   e.id, e.feed_id, e.title, e.url, e.author, e.content, e.preview,
   e.thumbnail_url, e.reading_time, e.published_at, e.status, e.starred,
   f.title AS feed_title,
+  (SELECT jsonb_agg(x) FROM jsonb_array_elements(e.enclosures) x
+    WHERE x->>'mime_type' ILIKE 'audio/%'
+       OR x->>'url' ~* '\\.(mp3|m4a|aac|ogg|oga|opus|wav)([?#]|$)') AS audio,
   ARRAY(
     SELECT t.id FROM reader.tags t
     WHERE t.user_id = e.user_id AND ${hasTagSql('e', 't.id')}

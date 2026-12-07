@@ -10,7 +10,7 @@
 ## Entry Loading
 
 - Lists are read from our own `reader` tables (see Tags And The Reader Database). Feeds with `hide_globally=true` stay out of `Unread` and `All` until a tag is selected.
-- List layout (Menu > Theme > List, stored per device in `localStorage`): `Stacked` (default) or `Chronological`. Stacked shows one card per source: its newest post that matches the current view, with a `stack (N)` label in the meta line when the source has more than one. N counts unread posts in `Unread` and all posts in `All`. Clicking the card opens that newest post. Clicking the `stack (N)` label opens that source's own list (newest first, `?feed=<id>` in the URL, an × goes back). In `Unread`, after reading a stack's top post the card swaps in place to the source's next unread post when the reader closes; a fully read stack stays, dimmed. Search and `Starred` are always chronological. The API side is `GET /api/entries?stack=feed`, which pages over sources.
+- List layout (Menu > Settings (cog) > List, a two-option toggle in the row, stored per device in `localStorage`): `Stacked` (default) or `Chronological`. Stacked shows one card per source: its newest post that matches the current view, with a `stack (N)` label in the meta line when the source has more than one. N counts unread posts in `Unread` and all posts in `All`. Clicking the card opens that newest post. Clicking the `stack (N)` label opens that source's own list (newest first, `?feed=<id>` in the URL, an × goes back). In `Unread`, after reading a stack's top post the card swaps in place to the source's next unread post when the reader closes; a fully read stack stays, dimmed. Search and `Starred` are always chronological. The API side is `GET /api/entries?stack=feed`, which pages over sources.
 - Opening a post shows it as the page itself (not a panel over the list), so the window scrolls it and on iOS it runs under the status bar like the list does. The list stays mounted but hidden, and closing the post returns to the same spot in it. The open post lives in the URL as `?entry=<id>`: opening adds a history entry, prev/next replace it, and back (the back button, the browser or the iOS back swipe) returns to the list. Escape closes only the menu or a modal, never the post. A link or reload with `?entry=<id>` opens that post, fetched on its own (`GET /api/entries/<id>`) when it isn't in the loaded list; prev/next are then off.
 - Original article fetching is manual. The reader shows Miniflux entry content by default, and `Fetch source` updates the entry through Miniflux when requested.
 
@@ -22,7 +22,8 @@
 - Tags replace categories in the UI. On first sync every Miniflux category becomes a tag on its feeds.
 - Feeds carry tags; a post has its feed's tags plus its own. Tags can be switched on or off per post in the entry panel.
 - Auto tags are set per post when it is synced: `Video`, `Audio`, `Images` (3+ images and under 150 words) and `Long-form` (10+ minutes reading time). An auto tag removed by hand stays removed.
-- The menu's Tags tab shows `All`, `Unread`, `Starred` and all tags. Tags are toggles: several can be on at once and the list shows posts that have any of them (OR). The selection lives in the URL as `?tags=slug,slug`.
+- The menu's Organize tab shows `All`, `Unread`, `Starred` and all tags. Tags are toggles: several can be on at once and the list shows posts that have any of them (OR). The selection lives in the URL as `?tags=slug,slug`.
+- Naming: **Organize** is the menu tab where feeds, tags and views are set up; **Filters** is the home bar showing what narrows the list right now; **Tags** always means the tags on a thing (the article footer's Tags button). Keep each word to its one job.
 - Posts older than `READER_RETENTION_DAYS` (default 180) are dropped from the mirror unless starred or tagged by hand.
 
 ## Hidden Global Feeds
@@ -46,3 +47,10 @@
 - The UI uses `data-layout` attributes to style layouts:
   - `EntryList` uses `data-layout` for category-specific list layouts (`youtube`).
   - `EntryItem` uses `data-layout` for entry-specific rendering/styling.
+
+## Audio (podcasts)
+
+- Podcast feeds are plain RSS: Miniflux stores each episode's audio file as an enclosure, the mirror keeps it in `reader.entries.enclosures`, and entries come back with `audio` (audio enclosures only, also files ending in .mp3/.m4a/.aac/.ogg/.opus/.wav).
+- The article shows an audio card per file under the title (`components/AudioCard`). Not started: one row (play + title). Started (playing, paused, or listened to before on this device): title, play/pause + progress, −15 s / +30 s and speeds 1×/1.25×/1.5×. Feeds give files no title: one file uses the post title, several use their file names.
+- One shared audio element (`lib/audioPlayer.ts`) keeps playing across the app. Speed and per-file positions are saved in localStorage (this device only); a file within 10 s of its end counts as finished.
+- While a file is loaded, a mini player sits 4 px above the dock (`components/Nav/NavMiniPlayer.tsx`): play/pause, title over progress (scrolls right to left while playing and too long; ellipsis when paused or with reduced motion), open-article arrow, close. It hides while the menu is open (back after the morph) and while that file's own article card is on screen.

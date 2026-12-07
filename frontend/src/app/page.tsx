@@ -16,6 +16,7 @@ import { EntryList } from '@/components/EntryList/EntryList';
 import { EntryPanel } from '@/components/EntryPanel/EntryPanel';
 import type { ArticlePhase } from '@/components/ArticleView/ArticleView';
 import { NavMenu } from '@/components/Nav/NavMenu';
+import { NavMiniPlayer } from '@/components/Nav/NavMiniPlayer';
 import { FilterBar } from '@/components/Nav/FilterBar';
 import { useKeydown } from '@/hooks/useKeydown';
 import { fetchJson } from '@/app/_lib/fetchJson';
@@ -683,12 +684,8 @@ export default function Home() {
 
         setDiscoveredFeeds(subscriptions);
         setSelectedDiscoveredFeedUrl(subscriptions[0]?.url ?? '');
-        setAddFeedError(
-          response.notice ??
-            (subscriptions.length > 1
-              ? 'Multiple feeds found. Choose one, then submit again.'
-              : 'No exact URL match was found. Review the suggested feed and submit again to confirm.'),
-        );
+        // The Add feed panel explains the choice next to the options.
+        setAddFeedError(null);
         return false;
       }
 
@@ -1080,6 +1077,21 @@ export default function Home() {
         });
     },
     [selectEntry, markEntryStatus],
+  );
+
+  // The mini player opens the episode's post, loaded or not, like a link.
+  const openPlayerEntry = useCallback(
+    (entryId: number) => {
+      const current = readEntryParam();
+      if (current === null) {
+        writeEntryParam(entryId, 'push');
+        pushedEntryRef.current = true;
+      } else if (current !== entryId) {
+        writeEntryParam(entryId, 'replace');
+      }
+      openLinkedEntry(entryId);
+    },
+    [openLinkedEntry],
   );
 
   // Back and forward through ?entry= history.
@@ -1657,6 +1669,10 @@ export default function Home() {
                 onChangeTagIds: setEditTagIds,
               }}
               onCloseEdit={closeEditModal}
+            />
+            <NavMiniPlayer
+              menuOpen={activeModal !== 'none'}
+              onOpenEntry={openPlayerEntry}
             />
           </div>
 

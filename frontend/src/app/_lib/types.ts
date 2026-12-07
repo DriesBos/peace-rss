@@ -72,6 +72,14 @@ export type Entry = {
   tag_ids?: number[];
   /** Stacked layout only: posts in this feed's stack, this one included. */
   stack_count?: number;
+  /** Audio files attached to the post (podcast episodes). */
+  audio?: AudioFile[];
+};
+
+/** An audio enclosure. Feeds give no title of its own. */
+export type AudioFile = {
+  url: string;
+  mime_type?: string;
 };
 
 export type EntriesResponse = {

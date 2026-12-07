@@ -3,17 +3,18 @@
 import { useMemo, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { IconPlus } from '@/components/icons/IconPlus';
-import { IconEdit } from '@/components/icons/IconEdit';
+import { IconChevronRight } from '@/components/icons/IconChevronRight';
 import { isProtectedCategoryTitle } from '@/lib/protectedCategories';
 import type { Feed, Tag } from '@/app/_lib/types';
-import { IconMinus, LabelCount, NavRow, RowIconButton } from './navUi';
+import { LabelCount, NavRow, NavToggleRow, RowIconButton, RowMoreMenu } from './navUi';
+import { NavReveal } from './NavReveal';
 
 export type ReadingView = 'unread' | 'all' | 'starred';
 
 export type NavTagsPanelProps = {
   tags: Tag[];
   feeds: Feed[];
-  /** Number shown on the Tags tab. */
+  /** Number shown on the Organize tab. */
   tagCount: number;
   selectedTagIds: number[];
   view: ReadingView;
@@ -37,9 +38,30 @@ const VIEWS: { id: ReadingView; label: string }[] = [
   { id: 'starred', label: 'Starred' },
 ];
 
+type SortOrder = 'az' | 'newest';
+const SORT_KEY = 'organize-sort';
+const SORT_OPTIONS = [
+  { value: 'az', label: 'A–Z' },
+  { value: 'newest', label: 'Newest' },
+] as const satisfies readonly { value: SortOrder; label: string }[];
+
+const readSort = (): SortOrder =>
+  typeof window !== 'undefined' && window.localStorage.getItem(SORT_KEY) === 'newest'
+    ? 'newest'
+    : 'az';
+
+/** A–Z by title, or newest first (highest id = created last). */
+const sortBy = <T extends { id: number; title: string }>(list: T[], order: SortOrder) =>
+  [...list].sort((a, b) =>
+    order === 'newest'
+      ? b.id - a.id
+      : a.title.localeCompare(b.title, undefined, { sensitivity: 'base', numeric: true }),
+  );
+
 /**
- * Tags tab: All / Unread / Starred, then "All feeds +", then every tag.
- * Tapping a tag filters the feed (several combine); +/− shows its feeds;
+ * Organize tab: All / Unread / Starred, then "All feeds +", then every tag.
+ * Tapping a tag filters the feed (several combine); the caret (right, before
+ * the ⋮ menu with Edit) shows its feeds, indented 16px;
  * the pencil edits it.
  */
 export function NavTagsPanel({
@@ -61,20 +83,32 @@ export function NavTagsPanel({
     () => new Set(),
   );
 
+  // Per device. The menu only renders on the client, so reading storage
+  // in the initializer can't cause a hydration mismatch.
+  const [sort, setSort] = useState<SortOrder>(readSort);
+  const changeSort = (order: SortOrder) => {
+    setSort(order);
+    window.localStorage.setItem(SORT_KEY, order);
+  };
+
+  const sortedFeeds = useMemo(() => sortBy(feeds, sort), [feeds, sort]);
   const manualTags = useMemo(
     () =>
-      tags.filter(
-        (tag) => tag.kind === 'manual' && !isProtectedCategoryTitle(tag.title),
+      sortBy(
+        tags.filter(
+          (tag) => tag.kind === 'manual' && !isProtectedCategoryTitle(tag.title),
+        ),
+        sort,
       ),
-    [tags],
+    [tags, sort],
   );
   const autoTags = useMemo(
-    () => tags.filter((tag) => tag.kind === 'auto' && tag.has_entries),
-    [tags],
+    () => sortBy(tags.filter((tag) => tag.kind === 'auto' && tag.has_entries), sort),
+    [tags, sort],
   );
   const untaggedFeeds = useMemo(
-    () => feeds.filter((feed) => (feed.tag_ids ?? []).length === 0),
-    [feeds],
+    () => sortedFeeds.filter((feed) => (feed.tag_ids ?? []).length === 0),
+    [sortedFeeds],
   );
 
   const toggleExpanded = (key: number | 'untagged') => {
@@ -100,12 +134,7 @@ export function NavTagsPanel({
         }}
         title={`Show only ${feed.title}`}
         action={
-          <RowIconButton
-            onClick={() => onEditFeed(feed)}
-            aria-label={`Edit feed ${feed.title}`}
-          >
-            <IconEdit />
-          </RowIconButton>
+          <RowMoreMenu label={feed.title} onEdit={() => onEditFeed(feed)} />
         }
       />
     ));
@@ -118,7 +147,12 @@ export function NavTagsPanel({
         aria-expanded={isOpen}
         aria-label={`${isOpen ? 'Hide' : 'Show'} feeds in ${label}`}
       >
-        {isOpen ? <IconMinus /> : <IconPlus />}
+        <IconChevronRight
+          className={cn(
+            'transition-transform duration-300 ease-out motion-reduce:transition-none',
+            isOpen && 'rotate-90',
+          )}
+        />
       </RowIconButton>
     );
   };
@@ -162,13 +196,15 @@ export function NavTagsPanel({
         }
       />
 
+      <NavToggleRow label="Sort" options={SORT_OPTIONS} value={sort} onChange={changeSort} />
+
       {manualTags.map((tag) => {
-        const tagFeeds = feeds.filter((feed) =>
+        const tagFeeds = sortedFeeds.filter((feed) =>
           (feed.tag_ids ?? []).includes(tag.id),
         );
         const isOn = selectedTagIds.includes(tag.id);
         return (
-          <div key={tag.id} className="flex flex-col gap-1">
+          <div key={tag.id} className="flex flex-col">
             <NavRow
               label={tag.title}
               count={tag.total_unread || undefined}
@@ -176,44 +212,48 @@ export function NavTagsPanel({
               muted
               ariaPressed={isOn}
               onClick={() => onToggleTag(tag.id)}
-              lead={
-                tagFeeds.length > 0 ? (
-                  expandButton(tag.id, tag.title)
-                ) : (
-                  <span className="w-9 shrink-0" />
-                )
-              }
               action={
-                <RowIconButton
-                  onClick={() => onEditTag(tag)}
-                  aria-label={`Edit tag ${tag.title}`}
-                >
-                  <IconEdit />
-                </RowIconButton>
+                <>
+                  {tagFeeds.length > 0 ? (
+                    expandButton(tag.id, tag.title)
+                  ) : (
+                    <span className="w-9 shrink-0" />
+                  )}
+                  <RowMoreMenu label={tag.title} onEdit={() => onEditTag(tag)} />
+                </>
               }
             />
-            {expanded.has(tag.id) ? feedRows(tagFeeds) : null}
+            <NavReveal open={expanded.has(tag.id)}>{feedRows(tagFeeds)}</NavReveal>
           </div>
         );
       })}
 
       {untaggedFeeds.length > 0 ? (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col">
           <NavRow
             label="Untagged"
             count={untaggedFeeds.length}
             muted
             onClick={() => toggleExpanded('untagged')}
-            lead={expandButton('untagged', 'Untagged')}
+            action={
+              <>
+                {expandButton('untagged', 'Untagged')}
+                <span className="w-9 shrink-0" />
+              </>
+            }
           />
-          {expanded.has('untagged') ? feedRows(untaggedFeeds) : null}
+          <NavReveal open={expanded.has('untagged')}>
+            {feedRows(untaggedFeeds)}
+          </NavReveal>
         </div>
       ) : null}
 
       {autoTags.length > 0 ? (
         <>
-          <p className="px-2.5 pt-3 pb-1 text-small text-(--nav-fg-muted)">
-            Automatic
+          {/* Section heading, not a row: a hairline above, small muted
+              text sitting close to the rows it introduces. */}
+          <p className="mx-2.5 mt-3 border-t border-(--nav-hairline) pt-4 pb-0.5 text-small/[1] text-(--nav-fg-muted)">
+            Automatic tags
           </p>
           {autoTags.map((tag) => {
             const isOn = selectedTagIds.includes(tag.id);

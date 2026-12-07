@@ -34,6 +34,51 @@
   flex-grow: 1;
   min-width: 0;
 }
+/*
+ * Long URLs and words wrap anywhere so nothing widens the page. Every
+ * element, and !important, because feeds bring their own inline styles
+ * (white-space, word-break). word-break: break-word is the WebKit fallback.
+ */
+.entry-content,
+.entry-content * {
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+.entry-content :is(p, a, li, span, div, blockquote, td, th):not(pre *) {
+  white-space: normal !important;
+}
+.entry-content figure {
+  margin-inline: 0;
+}
+/*
+ * Nothing in the feed's HTML is wider than the column (inline widths,
+ * width attributes). Images, figures and frames override this with their
+ * own, more specific max-width (they may break out on desktop).
+ */
+.entry-content * {
+  max-width: 100%;
+  min-width: 0;
+}
+/* Code: blocks scroll inside the column; inline code wraps. */
+.entry-content pre {
+  overflow-x: auto;
+}
+.entry-content :not(pre) > code {
+  white-space: pre-wrap;
+}
+/* Embeds and media never exceed the column. */
+.entry-content :is(iframe, embed, object, video, audio, canvas, svg, input, textarea, select) {
+  max-width: 100% !important;
+}
+.entry-content :is(video, canvas) {
+  height: auto;
+}
+/* Wide tables scroll inside the column instead of widening the page. */
+.entry-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
 .entry-content pre {
   white-space: pre-wrap;
   border: 1px solid var(--color-fg-muted) !important;
@@ -61,9 +106,12 @@
   word-wrap: break-word;
   hyphens: auto;
 }
-.entry-content :is(picture, figure, iframe, code, pre, video, img) {
+.entry-content :is(iframe, code, pre, video) {
   width: 100%;
   max-width: 100%;
+  margin-bottom: 1rem;
+}
+.entry-content :is(picture, figure, img) {
   margin-bottom: 1rem;
 }
 .entry-content a {
@@ -73,15 +121,12 @@
 
 /* Lead image above the article, inside the side gutters. */
 .entry-lead {
-  width: 100%;
-  max-width: 100%;
   position: relative;
   margin-bottom: 1rem;
   padding: 0 var(--spacing-gutter);
 }
 .entry-lead img {
   position: relative !important;
-  width: 100%;
   height: auto !important;
 }
 /* Keep the loading surface inside the side padding. */
@@ -96,7 +141,6 @@
 /* Frame around an article image while it loads. */
 .entry-image-frame {
   display: block;
-  width: 100%;
   margin-bottom: 1rem;
   border-radius: var(--radius-image);
 }
@@ -126,4 +170,68 @@
 .entry-youtube-link {
   display: inline-block;
   text-decoration: underline;
+}
+
+/*
+ * Images keep their natural width, centred, never wider than --entry-image-max:
+ * the column on mobile; on landscape/desktop they may break out of the 720px
+ * text column up to 1320px (inside the page gutters). 100cqw is the
+ * full-width container around the article (EntryPanel).
+ *
+ * Boxes size to their image (max-content) and centre themselves on the
+ * column with left 50% + translate, so they can be wider than it.
+ */
+.entry-content {
+  --entry-image-max: 100%;
+}
+.entry-lead {
+  --entry-image-max: 100%;
+}
+@media (width >= 745px) {
+  .entry-content,
+  .entry-lead {
+    --entry-image-max: min(1320px, calc(100cqw - 2 * var(--spacing-gutter)));
+  }
+  .entry-lead {
+    padding: 0;
+  }
+  .entry-lead::before {
+    left: 0;
+    right: 0;
+  }
+}
+.entry-content :is(picture, figure, .entry-image-frame),
+.entry-content img,
+.entry-lead {
+  display: block;
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: var(--entry-image-max);
+}
+/* Size unknown until it loads: hold the column width for the surface. */
+.entry-lead[data-loading='true'],
+.entry-image-frame[data-loading='true'] {
+  width: 100%;
+}
+/* Inside a box that already centres: just fill up to its width. */
+.entry-content :is(picture, figure, .entry-image-frame) img,
+.entry-lead img {
+  display: block;
+  left: auto;
+  transform: none;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+.entry-content :is(picture, figure, .entry-image-frame) :is(picture, .entry-image-frame) {
+  left: auto;
+  transform: none;
+  max-width: 100%;
+}
+/* Captions wrap to the image instead of widening the figure. */
+.entry-content figcaption {
+  contain: inline-size;
 }

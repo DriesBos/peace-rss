@@ -1,0 +1,118 @@
+/**
+ * Update log shown on /updates. Newest first. Several entries can share a
+ * date: give each its own feature-focused title and points.
+ */
+export type UpdateEntry = {
+  /** dd.mm.yyyy */
+  date: string;
+  title: string;
+  items: string[];
+};
+
+export const UPDATES: UpdateEntry[] = [
+  {
+    date: '07.12.2026',
+    title: 'Podcasts and audio player',
+    items: [
+      'Better podcast support: posts with an audio file now get a player in the article',
+      'See where you are, the total time, skip back and forward, and change the speed',
+      'A mini player above the menu keeps playing while you browse, with a shortcut back to the episode',
+    ],
+  },
+  {
+    date: '07.12.2026',
+    title: 'MCP for AI agents',
+    items: [
+      'Let your AI agent (Claude Code, Cursor, Codex) find feeds, add them and tag them for you',
+      'Copy the server URL and your token under Menu > Settings > MCP',
+      'Agents can add and tag feeds but never delete anything',
+    ],
+  },
+  {
+    date: '06.12.2026',
+    title: 'New menu',
+    items: [
+      'One floating menu in the bottom-right corner that morphs open and closed',
+      'Organize, Info and Settings all live in that one menu',
+      'Search your posts straight from the menu',
+      'Active filters gather in a Filters bar at the top of the list',
+      'Each theme has its own icon; tap to cycle System, Light, Dark and Night',
+      'Articles open as pages with a back button in the menu',
+    ],
+  },
+  {
+    date: '05.12.2026',
+    title: 'Stacked list',
+    items: [
+      'New stacked list: one card per source with its newest post, so busy feeds no longer bury quieter ones',
+      'Tap "stack (N)" to see all posts from that source',
+      'Switch between Stacked and Chronological under Menu > Theme',
+    ],
+  },
+  {
+    date: '05.12.2026',
+    title: 'Authentication overhaul',
+    items: [
+      'Moved to a new sign-in system that runs on our own server',
+      'Stay signed in for 90 days, renewed every time you use the app',
+    ],
+  },
+  {
+    date: '05.12.2026',
+    title: 'Magic link signup',
+    items: [
+      'Sign up and sign in with a link sent to your email, no password needed',
+      'In the home-screen app, paste the link into the sign-in field',
+    ],
+  },
+  {
+    date: '21.03.2026',
+    title: 'Theming and minor fixes',
+    items: [
+      'Added komorebi effect as an option',
+      'Improved menu and page animation effect',
+      'Increased touch surface of buttons',
+    ],
+  },
+  {
+    date: '20.03.2026',
+    title: 'Caching fixes and new options',
+    items: [
+      'Resolved issues with caching.',
+      'Added type family "Newspaper"',
+      'Added font sizing option',
+      '"Dark" theme shows wider content on mobile, using screen border as padding',
+    ],
+  },
+  {
+    date: '01.02.2026',
+    title: 'Application launch',
+    items: ['Application launch.'],
+  },
+];
+
+/** Entries grouped by date, keeping the log's order. */
+export function updatesByDate(): { date: string; entries: UpdateEntry[] }[] {
+  const groups: { date: string; entries: UpdateEntry[] }[] = [];
+  for (const entry of UPDATES) {
+    const last = groups[groups.length - 1];
+    if (last && last.date === entry.date) last.entries.push(entry);
+    else groups.push({ date: entry.date, entries: [entry] });
+  }
+  return groups;
+}
+
+/** "Today" when the newest entry is from today (local time), else "dd.mm". */
+export function lastUpdateLabel(now: Date = new Date()): string {
+  const latest = UPDATES[0]?.date;
+  if (!latest) return '';
+  const [dd, mm, yyyy] = latest.split('.').map(Number);
+  if (
+    dd === now.getDate() &&
+    mm === now.getMonth() + 1 &&
+    yyyy === now.getFullYear()
+  ) {
+    return 'Today';
+  }
+  return latest.slice(0, 5);
+}

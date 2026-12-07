@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
 import { IconArrowShortLeft } from '@/components/icons/IconArrowShortLeft';
+import { IconEdit } from '@/components/icons/IconEdit';
+import { IconMoreVertical } from '@/components/icons/IconMoreVertical';
 import { IconArrowShortRight } from '@/components/icons/IconArrowShortRight';
 
 /*
@@ -114,7 +116,7 @@ export function NavRow({
         'flex h-10 shrink-0 items-center rounded-(--nav-radius-item) border border-transparent',
         // Active = one surface layer up, not an outline.
         selected && 'bg-(--nav-selected)',
-        indent ? 'pl-9' : lead ? 'pl-1' : 'pl-0',
+        indent ? 'pl-4' : lead ? 'pl-1' : 'pl-0',
       )}
     >
       {lead}
@@ -151,6 +153,176 @@ export function RowIconButton({
     >
       <IconWrapper>{children}</IconWrapper>
     </button>
+  );
+}
+
+/**
+ * Row "more" button (vertical dots). Opens a small pill to its left, in the
+ * row itself (so the panel's scroll never clips it), with "Edit" spelled
+ * out next to its icon. Closes on a tap outside or Escape.
+ */
+export function RowMoreMenu({ label, onEdit }: { label: string; onEdit: () => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false);
+    };
+    // Capture, so Escape closes this pill and not the whole menu.
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <RowIconButton
+        onClick={() => setOpen((value) => !value)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`More for ${label}`}
+      >
+        <IconMoreVertical />
+      </RowIconButton>
+      <div
+        role="menu"
+        inert={!open}
+        className={cn(
+          'absolute top-1/2 right-full z-10 mr-1 flex origin-right -translate-y-1/2 items-center',
+          'rounded-full border border-(--nav-hairline) bg-(--nav-tab) p-0.5',
+          'transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none',
+          open ? 'scale-100 opacity-100' : 'pointer-events-none scale-95 opacity-0',
+        )}
+      >
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            setOpen(false);
+            onEdit();
+          }}
+          className="flex h-8 cursor-pointer items-center gap-2 rounded-full px-3 text-body/[1.25] whitespace-nowrap text-(--nav-fg)"
+        >
+          <IconWrapper as="span">
+            <IconEdit />
+          </IconWrapper>
+          Edit
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Settings row with a short choice switched in place: label on the left,
+ * the options as small pills on the right. Tapping the label cycles to the
+ * next option; tapping an option picks it.
+ */
+export function NavToggleRow<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: ReactNode;
+  options: readonly { value: T; label: ReactNode }[];
+  value: T;
+  onChange: (value: T) => void;
+  disabled?: boolean;
+}) {
+  const index = options.findIndex((option) => option.value === value);
+  const next = options[(index + 1) % options.length];
+  return (
+    <div
+      role="group"
+      className="flex h-10 shrink-0 items-center gap-1 rounded-(--nav-radius-item) pr-1"
+    >
+      <button
+        type="button"
+        onClick={() => next && onChange(next.value)}
+        disabled={disabled}
+        className={cn(
+          'flex h-full min-w-0 flex-1 cursor-pointer items-center px-2.5 text-left text-body/[1.25] text-(--nav-fg)',
+          'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
+        )}
+      >
+        <span className="truncate">{label}</span>
+      </button>
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => onChange(option.value)}
+            disabled={disabled}
+            aria-pressed={active}
+            className={cn(
+              'flex h-8 shrink-0 cursor-pointer items-center rounded-full px-2.5 text-small whitespace-nowrap',
+              'transition-[background-color,color] duration-(--duration-fast)',
+              'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
+              'focus-visible:outline focus-visible:outline-1 focus-visible:outline-(--nav-fg)',
+              active
+                ? 'bg-(--nav-selected) text-(--nav-fg)'
+                : 'text-(--nav-fg-muted) hover:text-(--nav-fg)',
+            )}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Settings row with one-shot actions as small pills on the right (e.g. Backup: Import · Export). */
+export function NavActionsRow({
+  label,
+  actions,
+}: {
+  label: ReactNode;
+  actions: readonly {
+    key: string;
+    label: ReactNode;
+    onClick: () => void;
+    disabled?: boolean;
+  }[];
+}) {
+  return (
+    <div
+      role="group"
+      className="flex h-10 shrink-0 items-center gap-1 rounded-(--nav-radius-item) pr-1"
+    >
+      <span className="min-w-0 flex-1 truncate px-2.5 text-body/[1.25] text-(--nav-fg)">
+        {label}
+      </span>
+      {actions.map((action) => (
+        <button
+          key={action.key}
+          type="button"
+          onClick={action.onClick}
+          disabled={action.disabled}
+          className={cn(
+            'flex h-8 shrink-0 cursor-pointer items-center rounded-full px-2.5 text-small whitespace-nowrap text-(--nav-fg)',
+            'transition-[background-color,opacity] duration-(--duration-fast) hover:bg-(--nav-selected)',
+            'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
+            'focus-visible:outline focus-visible:outline-1 focus-visible:outline-(--nav-fg)',
+          )}
+        >
+          {action.label}
+        </button>
+      ))}
+    </div>
   );
 }
 

@@ -57,7 +57,7 @@ export function NavMcpPanel({ onBack }: { onBack: () => void }) {
     try {
       const data = await fetchJson<{ token: string }>('/api/mcp-token', { method: 'POST' });
       setToken(data.token);
-      toast.success('New token made. Update it in your agents.');
+      toast.success('Token regenerated. Update it in your agents.');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not make a new token.');
     } finally {
@@ -93,7 +93,7 @@ export function NavMcpPanel({ onBack }: { onBack: () => void }) {
           disabled={!token || rotating}
           onClick={() => (confirming ? void rotate() : setConfirming(true))}
         >
-          {rotating ? 'Making…' : confirming ? 'Confirm: replace token' : 'New token'}
+          {rotating ? 'Regenerating…' : confirming ? 'Confirm: regenerate' : 'Regenerate token'}
         </button>
       </div>
     </div>

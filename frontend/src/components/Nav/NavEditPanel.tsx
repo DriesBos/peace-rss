@@ -32,7 +32,7 @@ export type NavEditPanelProps = {
   onChangeTagIds: (value: number[]) => void;
 };
 
-/** Pushed panel in the Tags tab: edit a tag (name) or a feed (title, URL, tags). */
+/** Pushed panel in the Organize tab: edit a tag (name) or a feed (title, URL, tags). */
 export function NavEditPanel({
   onBack,
   editType,

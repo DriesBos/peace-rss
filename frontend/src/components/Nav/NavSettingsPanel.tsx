@@ -33,7 +33,14 @@ import {
   setNavStyle,
   type NavStyle,
 } from '@/lib/navStyle';
-import { NavLinkRow, NavRow, Note, PanelHeader } from './navUi';
+import {
+  NavActionsRow,
+  NavLinkRow,
+  NavRow,
+  NavToggleRow,
+  Note,
+  PanelHeader,
+} from './navUi';
 import { NavMcpPanel } from './NavMcpPanel';
 import { NAV_GRID_AVAILABLE, setNavGrid, useNavGrid } from './GridOverlay';
 
@@ -43,17 +50,27 @@ export type NavSettingsPanelProps = {
   isLoading: boolean;
 };
 
-type SettingsView =
-  | 'list'
-  | 'account'
-  | 'mcp'
-  | 'typeSize'
-  | 'typography'
-  | 'menuStyle';
+type SettingsView = 'account' | 'mcp';
+
+const GRID_OPTIONS = [
+  { value: 'off', label: 'Off' },
+  { value: 'on', label: 'On' },
+] as const;
+
+function toOptions<T extends string>(
+  values: readonly T[],
+  labels: Record<T, string>,
+) {
+  return values.map((value) => ({ value, label: labels[value] }));
+}
 
 const MAX_OPML_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
-/** Settings tab: rows that push a sub-panel with ← back; OPML rows act directly. */
+/**
+ * Settings tab: Account and MCP push a sub-panel with ← back; short choices
+ * (list, type size, typography, menu) switch in place; Backup imports or
+ * exports the feed list (an OPML file).
+ */
 export function NavSettingsPanel({
   listLayout,
   onListLayoutChange,
@@ -76,88 +93,6 @@ export function NavSettingsPanel({
   const opml = useOpml(() => opmlInputRef.current?.click());
   const back = () => setView(null);
 
-  if (view === 'list') {
-    return (
-      <>
-        <PanelHeader title="List" onBack={back} />
-        {LIST_LAYOUT_VALUES.map((value) => (
-          <NavRow
-            key={value}
-            label={LIST_LAYOUT_LABELS[value]}
-            selected={listLayout === value}
-            muted
-            ariaPressed={listLayout === value}
-            onClick={() => onListLayoutChange(value)}
-          />
-        ))}
-        <Note>Stacked shows one card per source with its newest post on top.</Note>
-      </>
-    );
-  }
-
-  if (view === 'typeSize') {
-    return (
-      <>
-        <PanelHeader title="Type size" onBack={back} />
-        {TYPE_SIZE_VALUES.map((value) => (
-          <NavRow
-            key={value}
-            label={TYPE_SIZE_LABELS[value]}
-            selected={typeSize === value}
-            muted
-            ariaPressed={typeSize === value}
-            onClick={() => {
-              setTypeSizeChoice(value);
-              setTypeSize(value);
-            }}
-          />
-        ))}
-      </>
-    );
-  }
-
-  if (view === 'typography') {
-    return (
-      <>
-        <PanelHeader title="Typography" onBack={back} />
-        {FONT_FAMILY_VALUES.map((value) => (
-          <NavRow
-            key={value}
-            label={FONT_FAMILY_LABELS[value]}
-            selected={fontFamily === value}
-            muted
-            ariaPressed={fontFamily === value}
-            onClick={() => {
-              setFontFamilyChoice(value);
-              setFontFamily(value);
-            }}
-          />
-        ))}
-      </>
-    );
-  }
-
-  if (view === 'menuStyle') {
-    return (
-      <>
-        <PanelHeader title="Menu" onBack={back} />
-        {NAV_STYLE_VALUES.map((value) => (
-          <NavRow
-            key={value}
-            label={NAV_STYLE_LABELS[value]}
-            selected={navStyle === value}
-            muted
-            ariaPressed={navStyle === value}
-            onClick={() => {
-              setNavStyleChoice(value);
-              setNavStyle(value);
-            }}
-          />
-        ))}
-      </>
-    );
-  }
-
   if (view === 'account') {
     return <AccountPanel onBack={back} />;
   }
@@ -170,51 +105,70 @@ export function NavSettingsPanel({
     <>
       <NavLinkRow label="Account" onClick={() => setView('account')} />
       <NavLinkRow label="MCP" onClick={() => setView('mcp')} />
-      <NavLinkRow
+      <NavToggleRow
         label="List"
-        value={LIST_LAYOUT_LABELS[listLayout]}
-        onClick={() => setView('list')}
+        options={toOptions(LIST_LAYOUT_VALUES, LIST_LAYOUT_LABELS)}
+        value={listLayout}
+        onChange={onListLayoutChange}
       />
-      <NavLinkRow
+      <NavToggleRow
         label="Type size"
-        value={TYPE_SIZE_LABELS[typeSize]}
-        onClick={() => setView('typeSize')}
+        options={toOptions(TYPE_SIZE_VALUES, TYPE_SIZE_LABELS)}
+        value={typeSize}
+        onChange={(value) => {
+          setTypeSizeChoice(value);
+          setTypeSize(value);
+        }}
       />
-      <NavLinkRow
+      <NavToggleRow
         label="Typography"
-        value={FONT_FAMILY_LABELS[fontFamily]}
-        onClick={() => setView('typography')}
+        options={toOptions(FONT_FAMILY_VALUES, FONT_FAMILY_LABELS)}
+        value={fontFamily}
+        onChange={(value) => {
+          setFontFamilyChoice(value);
+          setFontFamily(value);
+        }}
       />
-      <NavLinkRow
+      <NavToggleRow
         label="Menu"
-        value={NAV_STYLE_LABELS[navStyle]}
-        onClick={() => setView('menuStyle')}
+        options={toOptions(NAV_STYLE_VALUES, NAV_STYLE_LABELS)}
+        value={navStyle}
+        onChange={(value) => {
+          setNavStyleChoice(value);
+          setNavStyle(value);
+        }}
       />
-      <NavLinkRow
-        label={opml.importing ? 'Importing…' : 'Import OPML'}
-        onClick={opml.chooseFile}
-        disabled={isLoading || opml.busy}
-      />
-      <NavLinkRow
-        label={opml.exporting ? 'Exporting…' : 'Export OPML'}
-        onClick={() => void opml.exportFile()}
-        disabled={isLoading || opml.busy}
+      <NavActionsRow
+        label="Backup"
+        actions={[
+          {
+            key: 'import',
+            label: opml.importing ? 'Importing…' : 'Import',
+            onClick: opml.chooseFile,
+            disabled: isLoading || opml.busy,
+          },
+          {
+            key: 'export',
+            label: opml.exporting ? 'Exporting…' : 'Export',
+            onClick: () => void opml.exportFile(),
+            disabled: isLoading || opml.busy,
+          },
+        ]}
       />
       <input
         ref={opmlInputRef}
         type="file"
         hidden
-        aria-label="Choose OPML subscriptions file"
+        aria-label="Choose a feed backup file (.opml)"
         accept=".opml,.xml,text/xml,application/xml"
         onChange={(event) => void opml.importFile(event)}
       />
       {NAV_GRID_AVAILABLE ? (
-        <NavRow
+        <NavToggleRow
           label="Grid (dev)"
-          count={gridOn ? 'On' : 'Off'}
-          selected={gridOn}
-          ariaPressed={gridOn}
-          onClick={() => setNavGrid(!gridOn)}
+          options={GRID_OPTIONS}
+          value={gridOn ? 'on' : 'off'}
+          onChange={(value) => setNavGrid(value === 'on')}
         />
       ) : null}
     </>
@@ -272,8 +226,8 @@ function useOpml(chooseFile: () => void) {
     if (file.size === 0 || file.size > MAX_OPML_FILE_SIZE_BYTES) {
       toast.error(
         file.size === 0
-          ? 'OPML file is empty.'
-          : 'Choose an OPML file no larger than 5 MB.',
+          ? 'That backup file is empty.'
+          : 'Choose a backup file (.opml) no larger than 5 MB.',
       );
       return;
     }

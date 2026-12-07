@@ -13,6 +13,8 @@ import { cn } from "@/lib/cn";
 import { ScrollToTop } from "@/components/ScrollToTop/ScrollToTop";
 import type { Entry, Feed, Tag } from "@/app/_lib/types";
 import { EntryFooterCard } from "@/components/Nav/EntryFooterCard";
+import { AudioCard } from "@/components/AudioCard/AudioCard";
+import { titleFromUrl } from "@/lib/audioPlayer";
 import { extractYouTubeVideoId, getYouTubeEmbedUrl } from "@/lib/youtube";
 import {
   extractImageSrcSetFromElement,
@@ -780,9 +782,15 @@ export function EntryPanel({
         behavior="instant"
       />
       {currentEntry && (
+        // Full-width query container: article images break out of the
+        // 720px column against it (see .entry-content.css, 100cqw).
+        // overflow-x-clip: nothing in a feed's HTML can widen the page.
+        <div className="@container flex grow flex-col overflow-x-clip">
         <div
           ref={rootRef}
-          className="relative flex grow flex-col gap-section bg-app select-auto"
+          // Landscape/desktop: one centred 720px reading column (title,
+          // image, copy and footer).
+          className="relative flex grow flex-col gap-section bg-app select-auto tablet:mx-auto tablet:w-full tablet:max-w-[720px]"
         >
           <div className="flex flex-col gap-1 px-gutter">
             <h1 ref={headingRef} tabIndex={-1} className="outline-none">
@@ -808,6 +816,28 @@ export function EntryPanel({
               ) : null}
             </div>
           </div>
+
+          {currentEntry.audio?.length ? (
+            <div className="flex flex-col gap-2 px-gutter">
+              {currentEntry.audio.map((file, index, files) => (
+                <AudioCard
+                  key={file.url}
+                  track={{
+                    url: file.url,
+                    // Feeds give files no title: one file is the episode
+                    // itself, several get their file names.
+                    title:
+                      files.length === 1
+                        ? currentEntry.title || "Episode"
+                        : titleFromUrl(file.url) ||
+                          `${currentEntry.title || "Audio"} (${index + 1})`,
+                    entryId: currentEntry.id,
+                    feedTitle: sourceFeedTitle ?? undefined,
+                  }}
+                />
+              ))}
+            </div>
+          ) : null}
 
           {pinnedLeadImage && !isPinnedLeadImageErrored ? (
             <div
@@ -888,6 +918,9 @@ export function EntryPanel({
               // <main> already pads the bottom safe area.
               "pb-24",
               "pl-[calc(env(safe-area-inset-left)+var(--spacing-gutter-story))]",
+              // Landscape/desktop: line up with the title and media cards
+              // (page gutter), the full width of the 720px column.
+              "tablet:px-gutter",
             )}
           >
             <EntryFooterCard
@@ -917,6 +950,7 @@ export function EntryPanel({
               onNavigateNext={onNavigateNext}
             />
           </div>
+        </div>
         </div>
       )}
     </ArticleView>

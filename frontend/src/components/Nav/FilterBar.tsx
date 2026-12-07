@@ -14,6 +14,10 @@ const PILL_W = 100; // 2 modules (84) + padding
 const ROW = 56;
 /** Scroll distance that closes the open filter list. */
 const SCROLL_CLOSE_PX = 8;
+/** Landscape and desktop (the tablet breakpoint): the panel hugs its chips. */
+const FIT_QUERY = '(width >= 745px)';
+/** Widest the hugging panel gets before its chips wrap. */
+const FIT_MAX_W = 640;
 
 export type FilterItem = { key: string; label: string; onRemove: () => void };
 
@@ -38,6 +42,17 @@ export function FilterBar({
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(364);
+  // Row width inside the gutter: the panel's limit when it hugs its chips.
+  const [available, setAvailable] = useState(364);
+  const [fitContent, setFitContent] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia(FIT_QUERY);
+    const update = () => setFitContent(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
   const [panelHeight, setPanelHeight] = useState(40);
 
   useLayoutEffect(() => {
@@ -50,15 +65,24 @@ export function FilterBar({
         wrap.clientWidth -
         parseFloat(style.paddingLeft) -
         parseFloat(style.paddingRight);
-      setWidth(Math.max(200, Math.floor(inner)));
-      if (panelRef.current) setPanelHeight(panelRef.current.offsetHeight);
+      const row = Math.max(200, Math.floor(inner));
+      setAvailable(row);
+      const panel = panelRef.current;
+      // Mobile fills the row; wider screens hug the chips (panel is
+      // max-content there, so its width doesn't depend on the card's).
+      setWidth(
+        fitContent && panel
+          ? Math.min(row, Math.max(PILL_W, Math.ceil(panel.offsetWidth) + PAD * 2))
+          : row,
+      );
+      if (panel) setPanelHeight(panel.offsetHeight);
     };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(wrap);
     if (panelRef.current) observer.observe(panelRef.current);
     return () => observer.disconnect();
-  }, [isOpen, items.length]);
+  }, [isOpen, items.length, fitContent]);
 
   // Collapse on a scroll (past a little jitter), a tap outside, or Escape.
   // The tap listener only observes (no preventDefault or stopPropagation),
@@ -123,7 +147,7 @@ export function FilterBar({
   if (items.length === 0) return null;
 
   return (
-    <div ref={wrapRef} className="px-gutter">
+    <div ref={wrapRef} className="nav-type px-gutter">
       <div className="relative text-fg" style={{ width: shape.width, height: shape.height }}>
         <svg
           aria-hidden
@@ -150,7 +174,12 @@ export function FilterBar({
             ref={panelRef}
             className="absolute top-14 left-2 flex flex-wrap items-center gap-1"
             style={{
-              width: width - PAD * 2,
+              ...(fitContent
+                ? {
+                    width: 'max-content',
+                    maxWidth: Math.min(available, FIT_MAX_W) - PAD * 2,
+                  }
+                : { width: width - PAD * 2 }),
               opacity: panelReveal,
               pointerEvents: panelReveal < 0.5 ? 'none' : undefined,
             }}

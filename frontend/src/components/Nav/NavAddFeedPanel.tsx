@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { NOTIFICATION_COPY } from '@/lib/notificationCopy';
 import type { DiscoveredFeed, Tag } from '@/app/_lib/types';
@@ -13,6 +13,8 @@ import {
   PrimaryButton,
   QuietButton,
 } from './navUi';
+import { NavReveal } from './NavReveal';
+import { NAV_MORPH_DURATION } from '@/lib/nav/menuMorph';
 
 export type NavAddFeedPanelProps = {
   onBack: () => void;
@@ -36,7 +38,7 @@ export type NavAddFeedPanelProps = {
   isLoading: boolean;
 };
 
-/** Pushed panel in the Tags tab: URL, tags to put on it, Add. */
+/** Pushed panel in the Organize tab: URL, tags to put on it, Add. */
 export function NavAddFeedPanel({
   onBack,
   tags,
@@ -63,6 +65,23 @@ export function NavAddFeedPanel({
     ? Boolean(selectedDiscoveredFeedUrl)
     : Boolean(newFeedUrl.trim());
   const busy = addFeedLoading || isLoading;
+  const isSingleSuggestion = discoveredFeeds.length === 1;
+  const selectedFeed = discoveredFeeds.find((feed) => feed.url === selectedDiscoveredFeedUrl);
+  const choicesRef = useRef<HTMLDivElement | null>(null);
+
+  // When choices appear, move focus to the picked one once the reveal has
+  // run: it closes the phone keyboard and brings the choices into view.
+  useEffect(() => {
+    if (!isChoosing) return;
+    const timer = window.setTimeout(() => {
+      const picked = choicesRef.current?.querySelector<HTMLButtonElement>(
+        'button[aria-pressed="true"]',
+      );
+      picked?.focus({ preventScroll: true });
+      picked?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, NAV_MORPH_DURATION * 1000);
+    return () => window.clearTimeout(timer);
+  }, [isChoosing, discoveredFeeds]);
 
   const submitFeed = async (event: React.FormEvent) => {
     const ok = await addFeed(event);
@@ -85,35 +104,61 @@ export function NavAddFeedPanel({
     <div className="flex flex-col gap-2">
       <PanelHeader title="Add feed" onBack={onBack} />
       <form onSubmit={submitFeed} className="flex flex-col gap-2">
-        <NavField
-          id="nav-add-feed-url"
-          label="Feed or website URL"
-          value={newFeedUrl}
-          onChange={setNewFeedUrl}
-          placeholder="example.com"
-          disabled={busy}
-          type="url"
-          autoFocus
-        />
+        {/* Address section: the URL and any follow-up it needs (pick a feed,
+            confirm a suggestion) expand inside it, apart from the tags. */}
+        <div className="relative isolate flex flex-col rounded-(--nav-radius-item) bg-(--nav-fg)/5 p-1 pt-2">
+          {isChoosing ? (
+            // Fresh key per discovery, so the pulse plays once each time.
+            <span
+              key={discoveredFeeds.map((feed) => feed.url).join('|')}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-(--nav-fg)/10 opacity-0 animate-attention motion-reduce:animate-none"
+            />
+          ) : null}
+          <NavField
+            id="nav-add-feed-url"
+            label="Feed or website URL"
+            value={newFeedUrl}
+            onChange={setNewFeedUrl}
+            placeholder="example.com"
+            disabled={busy}
+            type="url"
+            autoFocus
+          />
 
-        {isChoosing ? (
-          <div className="flex flex-col gap-1" role="radiogroup" aria-label="Choose feed">
-            <span className="pl-3.5 text-small text-(--nav-fg-muted)">
-              Choose a feed
-            </span>
-            {discoveredFeeds.map((feed) => (
-              <NavRow
-                key={feed.url}
-                label={feed.title || feed.url}
-                count={feed.type.toUpperCase()}
-                selected={selectedDiscoveredFeedUrl === feed.url}
-                muted
-                ariaPressed={selectedDiscoveredFeedUrl === feed.url}
-                onClick={() => setSelectedDiscoveredFeedUrl(feed.url)}
-              />
-            ))}
-          </div>
-        ) : null}
+          <NavReveal open={isChoosing} className="pt-1">
+            <div
+              ref={choicesRef}
+              className="flex flex-col gap-1"
+              role="radiogroup"
+              aria-labelledby="nav-add-feed-choices"
+            >
+              <div className="flex flex-col gap-0.5 px-2.5 pt-2 pb-1" aria-live="polite">
+                <span id="nav-add-feed-choices" className="text-body/[1.25] text-(--nav-fg)">
+                  {isSingleSuggestion
+                    ? 'Is this the right feed?'
+                    : `Found ${discoveredFeeds.length} feeds, pick one`}
+                </span>
+                <span className="text-small text-(--nav-fg-muted)">
+                  {isSingleSuggestion
+                    ? 'Nothing matched that exact address. This is the closest feed on the site.'
+                    : 'This site has more than one feed.'}
+                </span>
+              </div>
+              {discoveredFeeds.map((feed) => (
+                <NavRow
+                  key={feed.url}
+                  label={feed.title || feed.url}
+                  count={feed.type.toUpperCase()}
+                  selected={selectedDiscoveredFeedUrl === feed.url}
+                  muted
+                  ariaPressed={selectedDiscoveredFeedUrl === feed.url}
+                  onClick={() => setSelectedDiscoveredFeedUrl(feed.url)}
+                />
+              ))}
+            </div>
+          </NavReveal>
+        </div>
 
         <span className="pt-1 pl-3.5 text-small text-(--nav-fg-muted)">Tags</span>
         <div className="flex flex-wrap gap-1.5 px-1 text-(--nav-fg)">
@@ -144,7 +189,15 @@ export function NavAddFeedPanel({
 
         <div className="flex items-center justify-end gap-2 pt-1">
           <PrimaryButton type="submit" disabled={busy || !canSubmit}>
-            {addFeedLoading ? 'Adding…' : isChoosing ? 'Subscribe' : 'Add'}
+            {addFeedLoading ? (
+              'Adding…'
+            ) : isChoosing ? (
+              <span className="max-w-56 truncate">
+                {selectedFeed?.title ? `Subscribe to ${selectedFeed.title}` : 'Subscribe'}
+              </span>
+            ) : (
+              'Add'
+            )}
           </PrimaryButton>
         </div>
       </form>

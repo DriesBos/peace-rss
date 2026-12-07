@@ -8,7 +8,7 @@ app hosts a remote MCP server at `/api/mcp` (production:
 
 1. Menu > Settings (cog) > **MCP**.
 2. Copy the server URL and the token (or the ready-made Claude Code command).
-   Each user has one token. **New token** replaces it, and the old one stops
+   Each user has one token. **Regenerate token** replaces it, and the old one stops
    working right away.
 3. Add the server to the agent:
 

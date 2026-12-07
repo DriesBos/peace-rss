@@ -51,7 +51,7 @@ export function EntryItem({
 
   return (
     <div
-      className="flex cursor-pointer flex-row items-start gap-4"
+      className="flex cursor-pointer flex-row items-start gap-1"
       data-active={active}
       data-marked={marked ? "true" : "false"}
       data-starred={starred ? "true" : "false"}
@@ -126,7 +126,7 @@ export function EntryItem({
       {thumbnailUrl && thumbnailState !== "error" && (
         <div
           className={cn(
-            "relative aspect-4/3 w-[90px] shrink-0 overflow-hidden rounded-sm [@media(max-width:745px)]:w-[23vw]",
+            "relative aspect-4/3 w-[108px] shrink-0 overflow-hidden rounded-sm [@media(max-width:745px)]:w-[27vw]",
             "[&_img]:block [&_img]:size-full [&_img]:object-cover",
             dimmed && "opacity-25",
           )}

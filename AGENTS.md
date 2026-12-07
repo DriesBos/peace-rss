@@ -24,6 +24,7 @@ Guidance for AI coding agents (Claude, Codex, etc.) working in this repo. Keep i
 - After styling changes, run the visual check (`pnpm visual` in `frontend/`, see `docs/DEVELOPMENT.md`).
 - API routes in `frontend/src/app/api/` proxy Miniflux. Auth is self-hosted Better Auth (`frontend/src/lib/auth.ts`); routes get the user's Miniflux token through `requireMinifluxToken()`.
 - Run `pnpm lint` in `frontend/` before finishing.
+- When you add, remove or change a keyboard shortcut or gesture (`useKeydown` handlers in `app/page.tsx`, `GlobalKeybindings`, the nav, `useReaderGestures`), or a user-facing feature listed there, update the Tips page (`frontend/src/app/tips/page.tsx`) in the same change.
 
 ## Design
 

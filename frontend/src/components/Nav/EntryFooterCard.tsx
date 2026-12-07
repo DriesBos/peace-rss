@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
 import { IconStar } from '@/components/icons/IconStar';
@@ -46,6 +46,8 @@ const ITEM = 40;
 const PITCH = ITEM + PAD; // row to row
 const MIN_W = 320; // 7 modules (304) + padding; the card fills wider rows
 const SEGMENT_W = 100; // Prev / Next: 2 modules + padding
+/** Landscape and desktop (the tablet breakpoint). */
+const WIDE_QUERY = '(width >= 745px)';
 
 const itemClass = cn(
   'absolute flex h-10 cursor-pointer items-center gap-1.5 px-2.5 text-body/[1.25] text-fg',
@@ -109,10 +111,42 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
   }, []);
   const INDENT_W = W - 44; // row 2 is one module narrower
 
-  // Room above row 1 for the tags panel; eases open and closed.
-  const top = useTweenedNumber(tagsMode === 'closed' ? 0 : panelHeight + PAD);
+  // Landscape/desktop: all tags inline in row 1, all actions in row 2.
+  const [isWide, setIsWide] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia(WIDE_QUERY);
+    const update = () => setIsWide(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  const segmentW = SEGMENT_W;
+  const navItemW = segmentW - PAD * 2;
+
+  // Wide: row 1 lists every tag inline and grows when the chips wrap.
+  const tagsRowRef = useRef<HTMLDivElement | null>(null);
+  const [tagsRowHeight, setTagsRowHeight] = useState(ITEM);
+  useLayoutEffect(() => {
+    const node = tagsRowRef.current;
+    if (!isWide || !node) return;
+    const update = () => setTagsRowHeight(Math.max(ITEM, node.offsetHeight));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isWide]);
+
+  // Rows 2 and 3 start this much lower. Narrow: room above row 1 for the
+  // tags panel, eased open and closed. Wide: extra lines of wrapped tags.
+  const top = useTweenedNumber(
+    isWide
+      ? tagsRowHeight - ITEM
+      : tagsMode === 'closed'
+        ? 0
+        : panelHeight + PAD,
+  );
   // The panel stays mounted until the card has closed over it.
-  const showPanel = tagsMode !== 'closed' || top > 0.5;
+  const showPanel = !isWide && (tagsMode !== 'closed' || top > 0.5);
   const panelShown = Math.max(0, top - PAD);
   const panelReveal = Math.min(
     1,
@@ -130,13 +164,13 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
         [INDENT_W, top + PAD + PITCH + ITEM],
         [W, top + PAD + PITCH + ITEM],
         [W, height],
-        [W - SEGMENT_W, height],
-        [W - SEGMENT_W, top + PAD + PITCH * 2],
-        [SEGMENT_W, top + PAD + PITCH * 2],
-        [SEGMENT_W, height],
+        [W - segmentW, height],
+        [W - segmentW, top + PAD + PITCH * 2],
+        [segmentW, top + PAD + PITCH * 2],
+        [segmentW, height],
         [0, height],
       ]),
-    [height, top, W, INDENT_W],
+    [height, top, W, INDENT_W, segmentW],
   );
 
   const fetchLabel = fetchingOriginal
@@ -149,8 +183,112 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
 
   const shownTags = tagsMode === 'adding' ? assignableTags : entryTags;
 
+  // Tag chips plus "Add tag" / "Done": the narrow panel and the wide row 1.
+  const tagItems = (
+    <>
+      {shownTags.map((tag) =>
+        tagsMode === 'adding' ? (
+          <Chip
+            surface="card"
+            key={tag.id}
+            label={tag.title}
+            on={entryTagIds.includes(tag.id)}
+            onClick={() => onToggleTag(tag.id, !entryTagIds.includes(tag.id))}
+          />
+        ) : (
+          <Chip
+            surface="card"
+            key={tag.id}
+            label={tag.title}
+            on
+            onClick={() => onFilterByTag(tag.id)}
+          />
+        ),
+      )}
+      {tagsMode === 'adding' ? (
+        <button
+          type="button"
+          onClick={() => setTagsMode(isWide ? 'closed' : 'open')}
+          className="flex h-8 cursor-pointer items-center px-3 text-body/[1.25] underline underline-offset-2"
+        >
+          Done
+        </button>
+      ) : assignableTags.length > 0 ? (
+        <button
+          type="button"
+          onClick={() => setTagsMode('adding')}
+          className="flex h-8 cursor-pointer items-center gap-1 px-2 text-body/[1.25]"
+        >
+          <IconWrapper>
+            <IconPlus />
+          </IconWrapper>
+          <span>Add tag</span>
+        </button>
+      ) : null}
+    </>
+  );
+
+  const starButton = (className: string) => (
+    <button
+      type="button"
+      onClick={onToggleStar}
+      disabled={isTogglingStar}
+      aria-pressed={isStarred}
+      className={cn(itemClass, className)}
+      style={isWide ? undefined : { top: top + PAD }}
+    >
+      <IconWrapper>
+        <IconStar />
+      </IconWrapper>
+      <span className="underline underline-offset-2">{isStarred ? 'Unstar' : 'Star'}</span>
+    </button>
+  );
+  const sourceLink = (className: string) => (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      onClick={onOpenExternalLink}
+      onAuxClick={onOpenExternalLink}
+      className={cn(itemClass, className)}
+      style={isWide ? undefined : { top: top + PAD, left: W - PAD - 128 }}
+    >
+      <span className="underline underline-offset-2">Source link</span>
+      <IconWrapper variant="small">
+        <IconExit />
+      </IconWrapper>
+    </a>
+  );
+  const fetchButton = (
+    <button
+      type="button"
+      onClick={onFetchOriginal}
+      disabled={fetchingOriginal}
+      className={cn(
+        itemClass,
+        'static min-w-0 text-left',
+        originalFetchStatus === 'success' && !fetchingOriginal && 'text-fg-muted',
+      )}
+    >
+      <span>{fetchLabel}</span>
+    </button>
+  );
+  const statusButton = (
+    <button
+      type="button"
+      onClick={onToggleStatus}
+      disabled={isUpdatingStatus}
+      className={cn(itemClass, 'static min-w-0 text-right')}
+    >
+      <span className="underline underline-offset-2">
+        {isUnread ? 'Mark as read' : 'Mark as unread'}
+      </span>
+    </button>
+  );
+
   return (
-    <div ref={wrapRef} className="w-full">
+    // Width comes from the article column (720px on landscape/desktop).
+    <div ref={wrapRef} className="nav-type w-full">
     <div className="relative" style={{ width: W, height }}>
       <svg
         aria-hidden
@@ -177,134 +315,78 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
           role="group"
           aria-label={tagsMode === 'adding' ? 'Choose tags' : 'Tags'}
         >
-          {shownTags.map((tag) =>
-            tagsMode === 'adding' ? (
-              <Chip
-                surface="card"
-                key={tag.id}
-                label={tag.title}
-                on={entryTagIds.includes(tag.id)}
-                onClick={() => onToggleTag(tag.id, !entryTagIds.includes(tag.id))}
-              />
-            ) : (
-              <Chip
-                surface="card"
-                key={tag.id}
-                label={tag.title}
-                on
-                onClick={() => onFilterByTag(tag.id)}
-              />
-            ),
-          )}
-          {tagsMode === 'adding' ? (
-            <button
-              type="button"
-              onClick={() => setTagsMode('open')}
-              className="flex h-8 cursor-pointer items-center px-3 text-body/[1.25] underline underline-offset-2"
-            >
-              Done
-            </button>
-          ) : assignableTags.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => setTagsMode('adding')}
-              className="flex h-8 cursor-pointer items-center gap-1 px-2 text-body/[1.25]"
-            >
-              <IconWrapper>
-                <IconPlus />
-              </IconWrapper>
-              <span>Add tag</span>
-            </button>
-          ) : null}
+          {tagItems}
         </div>
       ) : null}
 
-      {/* Row 1 */}
-      <button
-        type="button"
-        onClick={() => setTagsMode((mode) => (mode === 'closed' ? 'open' : 'closed'))}
-        aria-expanded={tagsMode !== 'closed'}
-        className={cn(
-          itemClass,
-          'left-2 w-[84px] rounded-[20px] bg-(--card-fill) px-3.5',
-          showPanel && 'rounded-t-none',
-        )}
-        style={{ top: top + PAD }}
-      >
-        <LabelCount label="Tags" count={entryTags.length} />
-        {showPanel ? (
-          <span aria-hidden className="pointer-events-none absolute inset-x-0 -top-2 h-2 bg-(--card-fill)">
-            <span className="absolute top-0 -right-2 size-2 bg-[radial-gradient(circle_at_100%_100%,transparent_8px,var(--card-fill)_8.5px)]" />
-          </span>
-        ) : null}
-      </button>
-      <button
-        type="button"
-        onClick={onToggleStar}
-        disabled={isTogglingStar}
-        aria-pressed={isStarred}
-        className={cn(itemClass, 'left-24 w-[84px]')}
-        style={{ top: top + PAD }}
-      >
-        <IconWrapper>
-          <IconStar />
-        </IconWrapper>
-        <span className="underline underline-offset-2">{isStarred ? 'Unstar' : 'Star'}</span>
-      </button>
-      <a
-        href={url}
-        target="_blank"
-        rel="noreferrer"
-        onClick={onOpenExternalLink}
-        onAuxClick={onOpenExternalLink}
-        className={cn(itemClass, 'w-32 justify-between')}
-        style={{ top: top + PAD, left: W - PAD - 128 }}
-      >
-        <span className="underline underline-offset-2">Source link</span>
-        <IconWrapper variant="small">
-          <IconExit />
-        </IconWrapper>
-      </a>
+      {isWide ? (
+        <>
+          {/* Row 1 (wide): every tag inline, chips wrap onto more lines. */}
+          <div
+            ref={tagsRowRef}
+            className="absolute top-2 left-2 flex flex-wrap items-center gap-x-1 text-fg [&>*]:my-1"
+            style={{ width: W - PAD * 2 }}
+            role="group"
+            aria-label={tagsMode === 'adding' ? 'Choose tags' : 'Tags'}
+          >
+            {tagItems}
+          </div>
+          {/* Row 2 (wide): every article action on one line, from the start. */}
+          <div
+            className="absolute left-2 flex h-10 items-center justify-start gap-2"
+            style={{ top: top + PAD + PITCH, width: INDENT_W - PAD * 2 }}
+          >
+            {starButton('static')}
+            {fetchButton}
+            {statusButton}
+            {sourceLink('static gap-2')}
+          </div>
+        </>
+      ) : (
+        <>
+          {/* Row 1 */}
+          <button
+            type="button"
+            onClick={() => setTagsMode((mode) => (mode === 'closed' ? 'open' : 'closed'))}
+            aria-expanded={tagsMode !== 'closed'}
+            className={cn(
+              itemClass,
+              'left-2 w-[84px] rounded-[20px] bg-(--card-fill) px-3.5',
+              showPanel && 'rounded-t-none',
+            )}
+            style={{ top: top + PAD }}
+          >
+            <LabelCount label="Tags" count={entryTags.length} />
+            {showPanel ? (
+              <span aria-hidden className="pointer-events-none absolute inset-x-0 -top-2 h-2 bg-(--card-fill)">
+                <span className="absolute top-0 -right-2 size-2 bg-[radial-gradient(circle_at_100%_100%,transparent_8px,var(--card-fill)_8.5px)]" />
+              </span>
+            ) : null}
+          </button>
+          {starButton('left-24 w-[84px]')}
+          {sourceLink('w-32 justify-between')}
 
-      {/*
-        Row 2: one line each while both labels fit the indented row; on a
-        narrow card the longer label wraps instead of overlapping.
-      */}
-      <div
-        className="absolute left-2 flex h-10 items-center justify-between gap-1"
-        style={{ top: top + PAD + PITCH, width: INDENT_W - PAD * 2 }}
-      >
-        <button
-          type="button"
-          onClick={onFetchOriginal}
-          disabled={fetchingOriginal}
-          className={cn(
-            itemClass,
-            'static min-w-0 text-left',
-            originalFetchStatus === 'success' && !fetchingOriginal && 'text-fg-muted',
-          )}
-        >
-          <span>{fetchLabel}</span>
-        </button>
-        <button
-          type="button"
-          onClick={onToggleStatus}
-          disabled={isUpdatingStatus}
-          className={cn(itemClass, 'static min-w-0 text-right')}
-        >
-          <span className="underline underline-offset-2">
-            {isUnread ? 'Mark as read' : 'Mark as unread'}
-          </span>
-        </button>
-      </div>
+          {/*
+            Row 2: one line each while both labels fit the indented row; on a
+            narrow card the longer label wraps instead of overlapping.
+          */}
+          <div
+            className="absolute left-2 flex h-10 items-center justify-between gap-1"
+            style={{ top: top + PAD + PITCH, width: INDENT_W - PAD * 2 }}
+          >
+            {fetchButton}
+            {statusButton}
+          </div>
+        </>
+      )}
 
       {/* Row 3 */}
       <button
         type="button"
         onClick={onNavigatePrev}
         disabled={!hasPrev}
-        className={cn(itemClass, 'left-2 w-[84px]')}
-        style={{ top: top + PAD + PITCH * 2 }}
+        className={cn(itemClass, 'left-2')}
+        style={{ top: top + PAD + PITCH * 2, width: navItemW }}
       >
         <IconWrapper>
           <IconArrowShortLeft />
@@ -315,8 +397,8 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
         type="button"
         onClick={onNavigateNext}
         disabled={!hasNext}
-        className={cn(itemClass, 'w-[84px] justify-end')}
-        style={{ top: top + PAD + PITCH * 2, left: W - PAD - 84 }}
+        className={cn(itemClass, 'justify-end')}
+        style={{ top: top + PAD + PITCH * 2, left: W - PAD - navItemW, width: navItemW }}
       >
         <span>Next</span>
         <IconWrapper>
