@@ -106,7 +106,7 @@ export function NavMcpPanel({ onBack }: { onBack: () => void }) {
         `Server URL: ${serverUrl} (remote MCP, Streamable HTTP)`,
         `Auth header: Authorization: Bearer ${token}`,
         `In Claude Code: claude mcp add -s user --transport http komorebi ${serverUrl} --header "Authorization: Bearer ${token}"`,
-        'Tools: list_feeds, list_tags, discover_feed, add_feed, set_feed_tags. You can add and tag feeds, not delete them.',
+        'You can add and edit feeds, create and rename tags, star posts and export an OPML backup. You cannot delete anything.',
         'When connected, show me my feeds and tags, then ask what kind of feeds I want you to find.',
       ].join('\n')
     : '';
@@ -116,8 +116,7 @@ export function NavMcpPanel({ onBack }: { onBack: () => void }) {
     <div className="flex flex-col gap-1 pb-1">
       <PanelHeader title="MCP" onBack={onBack} />
       <Note>
-        Let your AI agent find feeds, add them and tag them for you. It can&apos;t delete
-        anything. Copy the setup prompt into Claude Code, Cursor or Codex.
+        Give your AI agent access to add and edit feeds. Paste the setup prompt into your agent.
       </Note>
       <CopyRow label="Server URL" value={serverUrl} copyText={serverUrl} />
       {token ? (

@@ -3,10 +3,16 @@ import 'server-only';
 import { PublicApiError } from '@/lib/apiErrors';
 import {
   agentAddFeed,
+  agentCreateTag,
   agentDiscoverFeed,
+  agentExportOpml,
+  agentFindEntries,
   agentListFeeds,
   agentListTags,
+  agentRenameTag,
   agentSetFeedTags,
+  agentSetStar,
+  agentUpdateFeed,
 } from '@/lib/agentApi';
 import type { ReaderContext } from '@/lib/reader/account';
 
@@ -37,6 +43,21 @@ function tagsArg(args: Record<string, unknown>, key = 'tags'): string[] {
   return value as string[];
 }
 
+function idArg(args: Record<string, unknown>, key: string): number {
+  const value = args[key];
+  if (!Number.isInteger(value) || (value as number) <= 0) {
+    throw new PublicApiError(`${key} must be an id`, 400);
+  }
+  return value as number;
+}
+
+function optionalString(args: Record<string, unknown>, key: string): string | undefined {
+  const value = args[key];
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== 'string') throw new PublicApiError(`${key} must be text`, 400);
+  return value;
+}
+
 const tagsSchema = {
   type: 'array',
   items: { type: 'string' },
@@ -45,8 +66,7 @@ const tagsSchema = {
     'Tag names, for example ["Design", "Long reads"]. Tags that do not exist yet are created.',
 };
 
-/** Sorted by name, so tools/list is stable (spec: deterministic order). */
-export const MCP_TOOLS: McpTool[] = [
+const TOOLS: McpTool[] = [
   {
     name: 'add_feed',
     title: 'Add feed',
@@ -136,4 +156,114 @@ export const MCP_TOOLS: McpTool[] = [
       return { feed: await agentSetFeedTags(ctx, feedId as number, tagsArg(args), mode) };
     },
   },
+  {
+    name: 'create_tag',
+    title: 'Create tag',
+    description: 'Create a new tag (a group for feeds). Fails if a tag with that name exists.',
+    inputSchema: {
+      type: 'object',
+      properties: { name: { type: 'string', description: 'Tag name.' } },
+      required: ['name'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    run: async (ctx, args) => ({ tag: await agentCreateTag(ctx.userId, stringArg(args, 'name')) }),
+  },
+  {
+    name: 'rename_tag',
+    title: 'Rename tag',
+    description: "Rename one of the user's own tags (kind \"manual\"). Automatic tags can't be renamed.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tag_id: { type: 'integer', minimum: 1, description: 'Tag id from list_tags.' },
+        name: { type: 'string', description: 'New name.' },
+      },
+      required: ['tag_id', 'name'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    run: async (ctx, args) => ({
+      tag: await agentRenameTag(ctx.userId, idArg(args, 'tag_id'), stringArg(args, 'name')),
+    }),
+  },
+  {
+    name: 'update_feed',
+    title: 'Edit feed',
+    description:
+      "Change a feed's display title and/or its feed URL (for example when a site moved its feed). Use set_feed_tags for tags.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        feed_id: { type: 'integer', minimum: 1, description: 'Feed id from list_feeds.' },
+        title: { type: 'string', description: 'New title shown in the app.' },
+        feed_url: { type: 'string', description: 'New RSS/Atom URL.' },
+      },
+      required: ['feed_id'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    run: async (ctx, args) => ({
+      feed: await agentUpdateFeed(ctx, idArg(args, 'feed_id'), {
+        title: optionalString(args, 'title'),
+        feed_url: optionalString(args, 'feed_url'),
+      }),
+    }),
+  },
+  {
+    name: 'find_posts',
+    title: 'Find posts',
+    description:
+      'Find posts (titles and links, newest first) by text, feed or starred, so they can be starred or unstarred. Returns at most 50.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        search: { type: 'string', description: 'Words in the title or text.' },
+        feed_id: { type: 'integer', minimum: 1, description: 'Only posts from this feed.' },
+        starred: { type: 'boolean', description: 'true = only starred posts.' },
+        limit: { type: 'integer', minimum: 1, maximum: 50, default: 20 },
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    run: (ctx, args) =>
+      agentFindEntries(ctx.userId, {
+        search: optionalString(args, 'search'),
+        feed_id: args.feed_id === undefined ? undefined : idArg(args, 'feed_id'),
+        starred: args.starred === true,
+        limit: typeof args.limit === 'number' ? args.limit : undefined,
+      }),
+  },
+  {
+    name: 'set_post_star',
+    title: 'Star or unstar a post',
+    description: 'Star (starred: true) or unstar (starred: false) one post, by id from find_posts.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        post_id: { type: 'integer', minimum: 1 },
+        starred: { type: 'boolean' },
+      },
+      required: ['post_id', 'starred'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    run: async (ctx, args) => {
+      if (typeof args.starred !== 'boolean') throw new PublicApiError('starred must be true or false', 400);
+      return { post: await agentSetStar(ctx, idArg(args, 'post_id'), args.starred) };
+    },
+  },
+  {
+    name: 'export_opml',
+    title: 'Back up feeds (OPML)',
+    description:
+      "Export the user's subscriptions as OPML, the standard backup format other readers can import. Offer to save it to a file.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    run: (ctx) => agentExportOpml(ctx),
+  },
 ];
+
+/** Sorted by name, so tools/list is stable (spec: deterministic order). */
+export const MCP_TOOLS: McpTool[] = [...TOOLS].sort((a, b) => a.name.localeCompare(b.name));
+

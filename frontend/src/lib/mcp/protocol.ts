@@ -17,10 +17,10 @@ export const LEGACY_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const SERVER_INFO = { name: 'komorebi-reader', title: 'Komorebi Reader', version: '1.0.0' };
 
 export const MCP_INSTRUCTIONS =
-  "Komorebi Reader is the user's RSS reader. Use these tools to research and add feeds for them: " +
-  'list_feeds and list_tags first to see what they follow, discover_feed to check a site, ' +
-  'add_feed to subscribe (with tags), set_feed_tags to organise. ' +
-  'There are no delete tools. Prefer one well-chosen feed per source over several near-duplicates.';
+  "Komorebi Reader is the user's RSS reader. These tools organise it: " +
+  'list_feeds and list_tags first to see what they follow; discover_feed and add_feed to find and subscribe; ' +
+  'update_feed, set_feed_tags, create_tag and rename_tag to organise; find_posts and set_post_star to star posts; ' +
+  'export_opml for a backup. Nothing can be deleted. Prefer one well-chosen feed per source over near-duplicates.';
 
 const META_VERSION = 'io.modelcontextprotocol/protocolVersion';
 const META_SERVER_INFO = 'io.modelcontextprotocol/serverInfo';

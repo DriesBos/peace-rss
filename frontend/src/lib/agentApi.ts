@@ -13,9 +13,13 @@ import type { ReaderContext } from '@/lib/reader/account';
 import {
   addFeedTags,
   createTag,
+  getEntry,
+  listEntries,
   listFeeds,
   listTags,
+  renameTag,
   setFeedTags,
+  toggleEntryStar,
   type FeedRow,
   type TagRow,
 } from '@/lib/reader/queries';
@@ -23,8 +27,10 @@ import { slugifyTag } from '@/lib/reader/slug';
 import { syncFeeds, syncUser } from '@/lib/reader/sync';
 
 /**
- * What the agent API (/api/mcp) can do for one user: read feeds and tags,
- * find feeds, add feeds and tag them. Nothing here deletes anything.
+ * What the agent API (/api/mcp) can do for one user: organise only. Read
+ * and add feeds, edit their title/URL and tags, create and rename tags,
+ * star posts and export a backup. Nothing here deletes anything, reads
+ * article text, marks posts read or changes settings.
  */
 
 export type AgentFeed = {
@@ -269,4 +275,147 @@ export async function agentSetFeedTags(
     await setFeedTags(ctx.userId, feedId, tagIds);
   }
   return getAgentFeed(ctx.userId, feedId);
+}
+
+/* ------------------------------------------------------------------ */
+/* Organising: tags, feed details, stars, backup. Still no deletes.    */
+/* ------------------------------------------------------------------ */
+
+export async function agentCreateTag(userId: string, name: string): Promise<AgentTag> {
+  const { id } = await createTag(userId, name);
+  const tag = (await agentListTags(userId)).find((item) => item.id === id);
+  if (!tag) throw new PublicApiError('Tag not found', 404);
+  return tag;
+}
+
+/** Renames a tag; only the user's own (manual) tags can be renamed. */
+export async function agentRenameTag(
+  userId: string,
+  tagId: number,
+  name: string,
+): Promise<AgentTag> {
+  await renameTag(userId, tagId, name);
+  const tag = (await agentListTags(userId)).find((item) => item.id === tagId);
+  if (!tag) throw new PublicApiError('Tag not found', 404);
+  return tag;
+}
+
+/** Changes a feed's title and/or feed URL in Miniflux, then mirrors it. */
+export async function agentUpdateFeed(
+  ctx: ReaderContext,
+  feedId: number,
+  changes: { title?: string; feed_url?: string },
+): Promise<AgentFeed> {
+  await getAgentFeed(ctx.userId, feedId);
+  const payload: Record<string, string> = {};
+  if (changes.title !== undefined) {
+    const title = changes.title.trim();
+    if (!title) throw new PublicApiError('title cannot be empty', 400);
+    payload.title = title.slice(0, 200);
+  }
+  if (changes.feed_url !== undefined) {
+    if (!parseHttpUrl(changes.feed_url.trim())) {
+      throw new PublicApiError('feed_url must start with http:// or https://', 400);
+    }
+    payload.feed_url = changes.feed_url.trim();
+  }
+  if (Object.keys(payload).length === 0) {
+    throw new PublicApiError('Give a title or a feed_url to change', 400);
+  }
+  try {
+    await mfFetchUser(ctx.token, `/v1/feeds/${feedId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    if (err instanceof MinifluxApiError && err.publicStatus < 500) {
+      throw new PublicApiError(
+        err.body.toLowerCase().includes('already exists')
+          ? 'Another feed already uses this feed URL'
+          : 'Miniflux refused the change. Check the feed URL.',
+        400,
+      );
+    }
+    throw err;
+  }
+  await syncFeeds(ctx);
+  return getAgentFeed(ctx.userId, feedId);
+}
+
+export type AgentEntry = {
+  id: number;
+  title: string;
+  url: string;
+  feed_id: number;
+  feed_title: string;
+  published_at: string;
+  status: 'read' | 'unread';
+  starred: boolean;
+  tags: string[];
+};
+
+/** Finds posts to star: by text, feed or starred, newest first. */
+export async function agentFindEntries(
+  userId: string,
+  filter: { search?: string; feed_id?: number; starred?: boolean; limit?: number },
+): Promise<{ total: number; entries: AgentEntry[] }> {
+  const limit = Math.min(Math.max(Math.floor(filter.limit ?? 20), 1), 50);
+  const [result, names] = await Promise.all([
+    listEntries(
+      userId,
+      {
+        search: filter.search?.trim() || null,
+        feedId: filter.feed_id ?? null,
+        starred: filter.starred === true,
+      },
+      { limit, offset: 0, direction: 'desc' },
+    ),
+    tagNameMap(userId),
+  ]);
+  return {
+    total: result.total,
+    entries: result.entries.map((entry) => ({
+      id: entry.id,
+      title: entry.title,
+      url: entry.url,
+      feed_id: entry.feed_id,
+      feed_title: entry.feed_title,
+      published_at: entry.published_at,
+      status: entry.status,
+      starred: entry.starred,
+      tags: entry.tag_ids
+        .map((id) => names.get(id))
+        .filter((name): name is string => Boolean(name)),
+    })),
+  };
+}
+
+/** Stars or unstars a post (in Miniflux and our copy), like the star button. */
+export async function agentSetStar(
+  ctx: ReaderContext,
+  entryId: number,
+  starred: boolean,
+): Promise<{ id: number; title: string; starred: boolean }> {
+  const entry = await getEntry(ctx.userId, entryId);
+  if (!entry) throw new PublicApiError('Post not found', 404);
+  if (entry.starred !== starred) {
+    try {
+      await mfFetchUser<void>(ctx.token, `/v1/entries/${entryId}/bookmark`, {
+        method: 'PUT',
+      });
+    } catch (err) {
+      // We keep posts longer than Miniflux; see /api/entries/[id]/star.
+      if (!(err instanceof MinifluxApiError && err.publicStatus === 404)) throw err;
+    }
+    await toggleEntryStar(ctx.userId, entryId);
+  }
+  return { id: entry.id, title: entry.title, starred };
+}
+
+/** Backup: the user's subscriptions as OPML, like Settings > Export OPML. */
+export async function agentExportOpml(ctx: ReaderContext): Promise<{ opml: string }> {
+  const opml = await mfFetchUser<string>(ctx.token, '/v1/export', {
+    headers: { Accept: 'application/xml,text/xml,*/*' },
+  });
+  return { opml: typeof opml === 'string' ? opml : String(opml) };
 }

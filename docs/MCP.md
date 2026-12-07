@@ -55,9 +55,16 @@ sign-in rather than a pasted token, so they don't work with tokens yet.
 | `discover_feed` | Finds the feeds behind a site, page, YouTube channel or Medium profile without subscribing; flags ones the user already follows. |
 | `add_feed` | Subscribes to a feed or page URL, optionally with tag names. Returns candidates instead of guessing when a page has several feeds. |
 | `set_feed_tags` | Sets a feed's tags by name (`replace` or `add`). Missing tags are created. |
+| `update_feed` | Changes a feed's title and/or feed URL. |
+| `create_tag` | Creates a tag. |
+| `rename_tag` | Renames one of the user's own (manual) tags. |
+| `find_posts` | Finds posts by text, feed or starred (titles and links only, max 50). |
+| `set_post_star` | Stars or unstars one post. |
+| `export_opml` | Returns the subscriptions as OPML, for a backup. |
 
-There are no delete tools. Agents can't remove feeds or tags, read posts or
-change settings.
+Agents can only organise. There are no delete tools (feeds, tags or posts),
+and agents can't read article text, mark posts read, or change settings. The
+token works only on `/api/mcp`: every other API route needs a browser session.
 
 ## How it works
 
