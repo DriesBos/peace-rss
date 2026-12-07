@@ -29,6 +29,19 @@ The remote commands are implemented in `scripts/deploy.sh`.
 
 `infra/proxy/Caddyfile.prod` sets the security headers (HSTS, CSP, nosniff, Referrer-Policy, Permissions-Policy) and zstd/gzip compression. Only Miniflux's media proxy (`/miniflux/proxy/…`) is public; the Miniflux UI and API answer 404 from outside. The app reaches Miniflux internally, so `MINIFLUX_BASE_URL` in the server `.env` must stay `http://miniflux:8080/miniflux`.
 
+## Stripe (support tips)
+
+Optional; without the keys the support forms say support isn't set up. Set these in the server `.env` (live) and `.env.local` (sandbox):
+
+- `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`: live keys only on the VPS.
+
+Each Stripe account (sandbox and live) also needs, in the Dashboard:
+
+- Apple Pay and Google Pay on under Settings > Payment methods. Nothing else is used.
+- `komorebi-reader.com` registered under Settings > Payment method domains, or the buttons won't show. Register every hostname that serves `/support`.
+
+The CSP and Permissions-Policy in `infra/proxy/Caddyfile.prod` already allow Stripe.js and the Payment Request API.
+
 ## Required GitHub Secrets
 
 Add these repository or environment secrets in GitHub:

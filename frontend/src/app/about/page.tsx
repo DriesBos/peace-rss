@@ -1,6 +1,7 @@
 import { textPage } from '@/lib/textPage';
 import { EscapeToHome } from '@/components/EscapeToHome/EscapeToHome';
 import { BackButton } from '@/components/BackButton/BackButton';
+import Link from 'next/link';
 import { PageShell } from '@/components/PageShell/PageShell';
 
 const VALUES = [
@@ -31,6 +32,20 @@ export default function AboutPage() {
                 <li key={value}>{value}</li>
               ))}
             </ol>
+            <h2 className={textPage.sectionTitle}>Support</h2>
+            <p>
+              Komorebi has no ads, no tracking and no subscription. It is made by
+              one person and runs on a small server. If it gives you calmer
+              reading, a one-time tip keeps it that way.
+            </p>
+            <div>
+              <Link
+                href="/support"
+                className="inline-flex h-11 items-center rounded-full bg-fg px-5 text-app"
+              >
+                Support Komorebi
+              </Link>
+            </div>
           </div>
         </div>
       </div>

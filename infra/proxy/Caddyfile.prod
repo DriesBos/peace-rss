@@ -8,13 +8,15 @@ komorebi-reader.com {
     Strict-Transport-Security "max-age=31536000; includeSubDomains"
     X-Content-Type-Options "nosniff"
     Referrer-Policy "strict-origin-when-cross-origin"
-    Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    Permissions-Policy `camera=(), microphone=(), geolocation=(), payment=(self "https://js.stripe.com"), usb=()`
     # Article HTML comes from other sites (Miniflux sanitises it); this is
     # the backstop. 'unsafe-inline' scripts stay because Next.js and
     # next-themes inline small bootstrap scripts and the static pages can't
     # carry a per-request nonce. Images, audio and video load from any
     # https host (feeds); iframes from any https host (YouTube, Vimeo…).
-    Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self'; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+    # Stripe.js (support page and menu) loads from js.stripe.com, talks to
+    # api.stripe.com and needs the Payment Request API for Apple Pay.
+    Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com https://*.js.stripe.com https://pay.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https://api.stripe.com https://*.stripe.com https://pay.google.com; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
     -Server
     -X-Powered-By
   }

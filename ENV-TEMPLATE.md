@@ -26,6 +26,14 @@ RESEND_API_KEY=re_xxxxx
 AUTH_EMAIL_FROM="Komorebi Reader <no-reply@komorebi-reader.com>"
 
 # ============================================
+# Support / tips (Stripe), optional
+# ============================================
+# Test keys (sk_test_/pk_test_) in .env.local, live keys only in the VPS .env.
+# https://dashboard.stripe.com/apikeys
+STRIPE_SECRET_KEY=sk_test_xxxxx
+STRIPE_PUBLISHABLE_KEY=pk_test_xxxxx
+
+# ============================================
 # Miniflux Configuration
 # ============================================
 # Internal Docker URL (used by Next.js server to call Miniflux API)

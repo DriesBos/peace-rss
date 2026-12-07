@@ -54,3 +54,15 @@
 - The article shows an audio card per file under the title (`components/AudioCard`). Not started: one row (play + title). Started (playing, paused, or listened to before on this device): title, play/pause + progress, −15 s / +30 s and speeds 1×/1.25×/1.5×. Feeds give files no title: one file uses the post title, several use their file names.
 - One shared audio element (`lib/audioPlayer.ts`) keeps playing across the app. Speed and per-file positions are saved in localStorage (this device only); a file within 10 s of its end counts as finished.
 - While a file is loaded, a mini player sits 4 px above the dock (`components/Nav/NavMiniPlayer.tsx`): play/pause, title over progress (scrolls right to left while playing and too long; ellipsis when paused or with reduced motion), open-article arrow, close. It hides while the menu is open (back after the morph) and while that file's own article card is on screen.
+
+## Support (tips)
+
+One-time tips through Stripe, on `/support` and in Menu > Info. Apple Pay and Google Pay only. The copy says tip or support, never donate: Stripe only allows donations for charities.
+
+- The visitor picks €3/€5/€10/€25 or another amount (€1 to €500, checked again on the server).
+- The Express Checkout Element shows the Apple Pay or Google Pay button with a deferred PaymentIntent: the server creates the PaymentIntent (`POST /api/support`, `payment_method_types: card`) only when the visitor confirms in the wallet sheet.
+- Without a wallet on the device, the form says "Apple Pay or Google Pay isn't available on this device." There is no card form or hosted checkout.
+- A wallet payment that needed a redirect returns to `/support?redirect_status=…`, which shows the thank-you (or "still processing").
+- Payments carry `metadata[project]=komorebi-reader` and the statement suffix `KOMOREBI`, so they stay apart from other apps on the same Stripe account.
+- There are no webhooks: a tip unlocks nothing, so the Stripe Dashboard is the record.
+- Code: `lib/stripeServer.ts` (one REST call, no SDK, API version pinned to match Stripe.js, idempotency key with one retry), `lib/stripeJs.ts`, `lib/support.ts`, `components/Support/SupportForm.tsx`, `app/api/support/route.ts`, `app/support/page.tsx`.

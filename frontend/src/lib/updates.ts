@@ -12,6 +12,14 @@ export type UpdateEntry = {
 export const UPDATES: UpdateEntry[] = [
   {
     date: '07.12.2026',
+    title: 'Support Komorebi',
+    items: [
+      'Komorebi stays free. If you like it, you can now leave a one-time tip under Menu > Info > Support Komorebi',
+      'Pick €3, €5, €10 or €25, or type your own amount, then pay with one tap using Apple Pay or Google Pay',
+    ],
+  },
+  {
+    date: '07.12.2026',
     title: 'Pick your accent colour',
     items: [
       'Choose the accent colour under Menu > Settings > Accent: Blue, Purple, Pink, Orange, Yellow or Green, the macOS accent colours',
