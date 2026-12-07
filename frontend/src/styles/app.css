@@ -170,6 +170,21 @@
 }
 
 /*
+/*
+ * Text field focus: the ring goes around the whole rounded field (the pill with
+ * its padding), like a button's, not tight around the bare input inside it.
+ * Put field-ring on the wrapper that draws the field.
+ */
+@utility field-ring {
+  &:focus-within {
+    outline: 1px solid var(--focus-color);
+    outline-offset: var(--focus-offset, 2px);
+  }
+  & :is(input, textarea):focus-visible {
+    outline: none;
+  }
+}
+
  * Fixed type for anything drawn on the nav grid (menu, dock, mini player, toasts,
  * filter bar, article footer card, audio card). Settings > Type size and
  * Typography only change content; this resets their tokens to the defaults.
@@ -188,7 +203,7 @@
   --display-weight: 400;
   --focus-color: var(--nav-fg);
   /* Nav rows sit in clipped, scrolling panels: draw the ring inside. */
-  --focus-offset: -2px;
+  --focus-offset: -1px;
   font-family: var(--font-sans);
 }
 
@@ -362,11 +377,10 @@
     overscroll-behavior: none;
   }
 
-  /* One keyboard focus ring for the whole app: 2px, just outside the box.
-     Inputs that draw their own ring (search, fields) opt out with outline-none
-     and use focus-within on their wrapper. */
+  /* One keyboard focus ring for the whole app: 1px, just outside the box.
+     Text fields draw it on their wrapper instead: see field-ring. */
   :focus-visible {
-    outline: 2px solid var(--focus-color);
+    outline: 1px solid var(--focus-color);
     outline-offset: var(--focus-offset, 2px);
   }
 

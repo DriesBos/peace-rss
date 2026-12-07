@@ -94,7 +94,7 @@ const readerScreens: Record<string, (page: Page) => Promise<void>> = {
     });
   },
   stack: async (page) => {
-    await page.getByRole('button', { name: /^Show all \d+ posts/ }).first().click();
+    await page.getByRole('button', { name: /^stack \(\d+\), show all posts/ }).first().click();
   },
 };
 

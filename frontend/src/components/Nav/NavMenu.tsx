@@ -838,7 +838,7 @@ export function NavMenu({
             onClick={startPanel.onAddFeed}
             className={cn(
               'flex h-10 w-full cursor-pointer items-center justify-between rounded-[20px] bg-(--nav-tab) pr-0.5 pl-3.5 text-left text-body/[1.25] text-(--nav-fg)',
-              'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--nav-fg)',
+              'focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-(--nav-fg)',
               // Pulses until the add panel is open.
               mode !== 'add' &&
                 'animate-guide-pulse [--guide-pulse-base:var(--nav-tab)] motion-reduce:animate-none motion-reduce:outline-2 motion-reduce:-outline-offset-2 motion-reduce:outline-(--nav-accent)',
@@ -852,15 +852,15 @@ export function NavMenu({
             </span>
           </button>
         ) : (
-        <div className="flex h-10 w-full items-center rounded-[20px] bg-(--nav-tab) pr-0.5 pl-3.5 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:-outline-offset-2 has-[input:focus-visible]:outline-(--nav-fg)">
+        <div className="field-ring flex h-10 w-full items-center rounded-[20px] bg-(--nav-tab) pr-0.5 pl-3.5">
           <input
             type="search"
             value={searchQuery}
             onChange={(event) => onSearchQueryChange(event.target.value)}
             placeholder="Search…"
             aria-label="Search posts"
-            className="h-full min-w-0 flex-1 bg-transparent text-body/[1.25] text-(--nav-fg) outline-none placeholder:text-(--nav-fg) [&::-webkit-search-cancel-button]:hidden"
-            // The ring is drawn on the pill around it.
+            className="h-full min-w-0 flex-1 bg-transparent text-body/[1.25] text-(--nav-fg) placeholder:text-(--nav-fg) [&::-webkit-search-cancel-button]:hidden"
+            // The ring is drawn on the pill around it (field-ring).
           />
           {isSearching ? (
             <button

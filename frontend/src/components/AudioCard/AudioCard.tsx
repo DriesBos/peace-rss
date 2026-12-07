@@ -182,7 +182,7 @@ export function AudioCard({ track }: { track: AudioTrack }) {
       <div className="flex items-center gap-1">
         {playButton}
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 px-2">
-          <div className="relative flex h-4 items-center rounded-full has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-4 has-[input:focus-visible]:outline-(--focus-color)">
+          <div className="relative flex h-4 items-center rounded-full has-[input:focus-visible]:outline-1 has-[input:focus-visible]:outline-offset-4 has-[input:focus-visible]:outline-(--focus-color)">
             <span aria-hidden className="h-[2px] w-full rounded-full bg-[color-mix(in_srgb,currentColor_15%,transparent)]">
               <span className="block h-full rounded-full bg-current" style={{ width: `${progress * 100}%` }} />
             </span>

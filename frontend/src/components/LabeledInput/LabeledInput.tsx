@@ -37,7 +37,7 @@ export function LabeledInput({
           'w-full min-w-[150px] appearance-none rounded-sm border border-fg-muted bg-transparent px-2 pt-[5px] pb-[6px]',
           'text-(length:--text-body) text-fg placeholder:text-(length:--text-body) placeholder:text-fg-muted',
           'transition-[border-color,opacity] duration-(--duration-base) ease-[ease]',
-          'focus:border-fg focus:outline-none disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
+          'focus:border-fg disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
         ].join(' ')}
       />
     </div>

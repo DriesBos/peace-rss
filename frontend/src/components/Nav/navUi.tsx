@@ -426,7 +426,7 @@ export function Chip({
   );
 }
 
-/** Text input inside a panel. Focus shows the app's focus ring. */
+/** Text input inside a panel. Focus rings the whole field (field-ring). */
 export function NavField({
   id,
   label,
@@ -449,20 +449,23 @@ export function NavField({
   return (
     <label htmlFor={id} className="flex w-full flex-col gap-1">
       <span className="pl-3.5 text-small text-(--nav-fg-muted)">{label}</span>
-      <input
-        id={id}
-        type={type}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        disabled={disabled}
-        autoFocus={autoFocus}
+      <span
         className={cn(
-          'h-10 w-full rounded-(--nav-radius-item) border border-transparent bg-(--nav-selected) px-3.5',
-          'text-body/[1.25] text-(--nav-fg) placeholder:text-(--nav-fg-muted)',
-          'disabled:opacity-(--opacity-disabled)',
+          'field-ring flex h-10 w-full items-center rounded-(--nav-radius-item) border border-transparent bg-(--nav-selected) px-3.5',
+          disabled && 'opacity-(--opacity-disabled)',
         )}
-      />
+      >
+        <input
+          id={id}
+          type={type}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder}
+          disabled={disabled}
+          autoFocus={autoFocus}
+          className="h-full w-full min-w-0 bg-transparent text-body/[1.25] text-(--nav-fg) placeholder:text-(--nav-fg-muted)"
+        />
+      </span>
     </label>
   );
 }

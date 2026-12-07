@@ -72,7 +72,7 @@ export function EntryItem({
     <article
       className={cn(
         "relative flex flex-row items-start gap-1",
-        "has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:outline-offset-4 has-[[data-open]:focus-visible]:outline-(--focus-color)",
+        "has-[[data-open]:focus-visible]:outline-1 has-[[data-open]:focus-visible]:outline-offset-4 has-[[data-open]:focus-visible]:outline-(--focus-color)",
       )}
       data-active={active}
       data-marked={marked ? "true" : "false"}
@@ -121,7 +121,7 @@ export function EntryItem({
                   "[&_svg]:size-[0.9em] [&_svg]:shrink-0",
                   dimmed && "text-fg-faint",
                 )}
-                aria-label={`Show all ${stackCount} posts from ${
+                aria-label={`stack (${stackCount}), show all posts from ${
                   feedTitle ?? "this source"
                 }`}
                 onClick={(event) => {
