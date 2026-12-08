@@ -103,7 +103,8 @@ export function SupportForm({
             applePay: dark ? 'white' : 'black',
             googlePay: dark ? 'white' : 'black',
           },
-          layout: { maxColumns: 1, maxRows: 2, overflow: 'never' },
+          // maxRows 0 (no limit): Endive only allows overflow 'never' with it.
+          layout: { maxColumns: 1, maxRows: 0, overflow: 'never' },
           paymentMethods: {
             applePay: 'auto',
             googlePay: 'auto',
