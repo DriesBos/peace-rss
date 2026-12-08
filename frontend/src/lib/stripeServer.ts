@@ -64,7 +64,8 @@ export async function createSupportPaymentIntent(cents: number) {
     amount: String(cents),
     currency: SUPPORT_CURRENCY,
     // Apple Pay and Google Pay pay as cards; nothing else is offered.
-    'payment_method_types[0]': 'card',
+    // (Endive removed payment_method_types; this is its replacement.)
+    'allowed_payment_method_types[0]': 'card',
     description: DESCRIPTION,
     statement_descriptor_suffix: STATEMENT_SUFFIX,
     'metadata[project]': PROJECT,

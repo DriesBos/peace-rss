@@ -89,8 +89,9 @@ export function SupportForm({
           mode: 'payment',
           amount: centsRef.current ?? SUPPORT_DEFAULT * 100,
           currency: SUPPORT_CURRENCY,
-          // Must match the PaymentIntent the server creates.
-          paymentMethodTypes: ['card'],
+          // Must match the PaymentIntent the server creates. Stripe.js Endive
+          // throws on the old `paymentMethodTypes`, so no wallet ever showed.
+          allowedPaymentMethodTypes: ['card'],
         });
         elementsRef.current = elements;
         express = elements.create('expressCheckout', {
