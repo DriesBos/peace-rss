@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { apiCopy } from '@/content/api';
 import { apiErrorResponse, PublicApiError } from '@/lib/apiErrors';
 import { createSupportPaymentIntent, stripePublishableKey } from '@/lib/stripeServer';
 import { SUPPORT_MAX, SUPPORT_MIN, supportCents } from '@/lib/support';
@@ -32,7 +33,7 @@ export function GET() {
 export async function POST(request: Request) {
   try {
     if (rateLimited(request)) {
-      throw new PublicApiError('Too many tries. Wait a few minutes.', 429);
+      throw new PublicApiError(apiCopy.generic.tooManyTries, 429);
     }
     const body = (await request.json().catch(() => null)) as {
       amount?: unknown;
@@ -42,11 +43,11 @@ export async function POST(request: Request) {
         ? supportCents(body.amount)
         : null;
     if (cents === null) {
-      throw new PublicApiError(`Choose an amount from €${SUPPORT_MIN} to €${SUPPORT_MAX}.`, 400);
+      throw new PublicApiError(apiCopy.support.chooseAmount(SUPPORT_MIN, SUPPORT_MAX), 400);
     }
 
     return NextResponse.json({ clientSecret: await createSupportPaymentIntent(cents) });
   } catch (err) {
-    return apiErrorResponse(err, 'POST /api/support', 'Payment could not be started. Try again.');
+    return apiErrorResponse(err, 'POST /api/support', apiCopy.support.startFailed);
   }
 }

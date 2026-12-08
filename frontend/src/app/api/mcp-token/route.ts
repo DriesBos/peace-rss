@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { NextResponse } from 'next/server';
 import { apiErrorResponse, PublicApiError } from '@/lib/apiErrors';
@@ -10,7 +11,7 @@ export const runtime = 'nodejs';
 /** Browser session only: an MCP token can't read or replace itself. */
 async function requireUserId(): Promise<string> {
   const session = await getSession();
-  if (!session) throw new PublicApiError('Unauthorized', 401);
+  if (!session) throw new PublicApiError(apiCopy.generic.unauthorized, 401);
   return session.user.id;
 }
 

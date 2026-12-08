@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { apiErrorResponse, PublicApiError } from '@/lib/apiErrors';
@@ -17,7 +18,7 @@ export async function GET(_request: NextRequest, context: Ctx) {
     const { userId } = await getReaderContext();
     const entryId = parseId((await context.params).id, 'entry id');
     const entry = await getEntry(userId, entryId);
-    if (!entry) throw new PublicApiError('Entry not found', 404);
+    if (!entry) throw new PublicApiError(apiCopy.entries.notFound, 404);
     return NextResponse.json(entry);
   } catch (err) {
     return apiErrorResponse(err, 'Failed to fetch entry');

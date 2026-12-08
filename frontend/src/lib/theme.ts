@@ -1,3 +1,5 @@
+import { navCopy } from '@/content/nav';
+
 export const THEME_OPTIONS = [
   'system',
   'light',
@@ -10,12 +12,8 @@ export type ResolvedThemeOption = Exclude<ThemeOption, 'system'>;
 
 export const DEFAULT_THEME: ThemeOption = 'system';
 
-export const THEME_LABELS: Record<ThemeOption, string> = {
-  system: 'System',
-  light: 'Light',
-  dark: 'Dark',
-  night: 'Night',
-};
+/** Copy lives in src/content/nav.ts. */
+export const THEME_LABELS: Record<ThemeOption, string> = navCopy.settings.options.theme;
 
 export function isThemeOption(value: string): value is ThemeOption {
   return value in THEME_LABELS;

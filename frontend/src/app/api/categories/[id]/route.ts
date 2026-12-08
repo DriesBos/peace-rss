@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { requireMinifluxToken } from '@/lib/minifluxAuth';
@@ -37,7 +38,7 @@ export async function PUT(
 
     if (isNaN(categoryId)) {
       return NextResponse.json(
-        { error: 'Invalid category ID' },
+        { error: apiCopy.categories.invalidId },
         { status: 400 }
       );
     }
@@ -50,7 +51,7 @@ export async function PUT(
     const existing = categories.find((cat) => cat.id === categoryId);
     if (existing && isProtectedCategoryTitle(existing.title)) {
       return NextResponse.json(
-        { error: 'This category is managed automatically and cannot be edited.' },
+        { error: apiCopy.categories.managedNoEdit },
         { status: 403 }
       );
     }
@@ -59,7 +60,7 @@ export async function PUT(
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
       return NextResponse.json(
-        { error: 'Invalid request body' },
+        { error: apiCopy.generic.invalidBody },
         { status: 400 }
       );
     }
@@ -67,12 +68,12 @@ export async function PUT(
     const { title } = body as UpdateCategoryRequest;
 
     if (!title || typeof title !== 'string' || !title.trim()) {
-      return NextResponse.json({ error: 'title is required' }, { status: 400 });
+      return NextResponse.json({ error: apiCopy.categories.titleRequired }, { status: 400 });
     }
 
     if (isProtectedCategoryTitle(title)) {
       return NextResponse.json(
-        { error: 'This category title is reserved.' },
+        { error: apiCopy.categories.reserved },
         { status: 400 }
       );
     }
@@ -104,7 +105,7 @@ export async function DELETE(
 
     if (isNaN(categoryId)) {
       return NextResponse.json(
-        { error: 'Invalid category ID' },
+        { error: apiCopy.categories.invalidId },
         { status: 400 }
       );
     }
@@ -117,7 +118,7 @@ export async function DELETE(
     const existing = categories.find((cat) => cat.id === categoryId);
     if (existing && isProtectedCategoryTitle(existing.title)) {
       return NextResponse.json(
-        { error: 'This category is managed automatically and cannot be deleted.' },
+        { error: apiCopy.categories.managedNoDelete },
         { status: 403 }
       );
     }

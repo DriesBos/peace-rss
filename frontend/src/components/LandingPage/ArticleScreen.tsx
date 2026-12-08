@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { landingCopy } from '@/content/landing';
 import { IconPause } from '@/components/icons/IconPause';
 import { IconPlay } from '@/components/icons/IconPlay';
 import { PLAYBACK_RATES, SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS, formatTime } from '@/lib/audioPlayer';
@@ -60,24 +61,18 @@ function Page({ title, source, children }: { title: string; source: string; chil
 
 function ReadPage() {
   return (
-    <Page title="Five Studies on Light" source="Hana Mori">
-      <p className={body}>
-        In the gap between two leaves the sun draws itself on the pavement, a small round coin of light. Every gap
-        does it, so under a tree in summer the ground is covered in suns, each one a picture of the sky.
-      </p>
+    <Page title={landingCopy.demo.read.title} source={landingCopy.demo.read.source}>
+      <p className={body}>{landingCopy.demo.read.paragraphs[0]}</p>
       <figure className="flex flex-col gap-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/landing/article/lead.webp" alt="" width={374} height={280} loading="lazy" className="w-full" />
-        <figcaption className={`text-[14px]/[1.25] ${muted}`}>From the series Shadows, autumn</figcaption>
+        <figcaption className={`text-[14px]/[1.25] ${muted}`}>{landingCopy.demo.read.caption}</figcaption>
       </figure>
-      <p className={body}>
-        The Japanese have a word for it: komorebi, light filtering through leaves. It moves when the wind moves,
-        and it never repeats. These five studies follow it through one day, from the first light on a white wall
-        to the long gold of the evening.
-      </p>
-      <p className={body}>
-        The first study is the quietest. A window, a curtain, and the shadow of a tree that grows outside.
-      </p>
+      {landingCopy.demo.read.paragraphs.slice(1).map((text) => (
+        <p key={text} className={body}>
+          {text}
+        </p>
+      ))}
     </Page>
   );
 }
@@ -188,7 +183,7 @@ function MockPlayer({ autoPlay, onPlayingChange, onInteract }: PlayerCallbacks &
           <button type="button" tabIndex={-1} onClick={toggle} className={`${roundButton} ${selected}`}>
             <PlayIcon playing={false} />
           </button>
-          <span className="min-w-0 flex-1 truncate px-2 text-[14px]">The long middle</span>
+          <span className="min-w-0 flex-1 truncate px-2 text-[14px]">{landingCopy.demo.listen.episode}</span>
           <span className={`shrink-0 pr-3.5 text-[12px]/[1.25] tabular-nums ${muted}`}>48:12</span>
         </div>
       </Expand>
@@ -197,7 +192,7 @@ function MockPlayer({ autoPlay, onPlayingChange, onInteract }: PlayerCallbacks &
       <Expand open={started}>
         <div className="flex flex-col gap-2 p-2">
           <p className="flex h-10 items-center px-3.5 text-[14px]">
-            <span className="truncate text-[14px]">The long middle</span>
+            <span className="truncate text-[14px]">{landingCopy.demo.listen.episode}</span>
           </p>
           <div className="flex items-center gap-1">
             <button type="button" tabIndex={-1} onClick={toggle} className={`${roundButton} ${selected}`}>
@@ -265,45 +260,14 @@ function MockPlayer({ autoPlay, onPlayingChange, onInteract }: PlayerCallbacks &
 
 function ListenPage({ active, ...callbacks }: PlayerCallbacks & { active: boolean }) {
   return (
-    <Page title="41. The long middle" source="A design podcast">
+    <Page title={landingCopy.demo.listen.title} source={landingCopy.demo.listen.source}>
       <MockPlayer autoPlay={active} {...callbacks} />
       <div className={`${body} flex flex-col gap-4`}>
-        <p className="text-[16px]">
-          <i>
-            Most projects start with energy and end with relief. It’s the middle that nobody talks about, the
-            long stretch where the idea is no longer new and not yet finished.
-          </i>
-        </p>
-        <p className="text-[16px]">
-          <i>
-            I think that’s where the good work happens, actually. You stop performing and start looking. You
-            notice the small things that are wrong.
-          </i>
-        </p>
-        <p className="text-[16px]">
-          <i>So how do you stay in it? For me it’s a walk in the morning, before the screen. Forty minutes, the same route, no podcast in my ears.</i>
-        </p>
-        <p className="text-[16px]">
-          <i>Is that where the ideas come from? Not really. It’s more that I come back emptier, and there’s room again for the thing I was making.</i>
-        </p>
-        <p className="text-[16px]">
-          <i>The other part is keeping the work visible. Pinned up on the wall, printed, so I walk past it while I make coffee and catch it off guard.</i>
-        </p>
-        <p className="text-[16px]">
-          <i>I like that: catching your own work off guard. You see it for a second the way someone else would, before you start defending it.</i>
-        </p>
-        <p className="text-[16px]">
-          <i>And then there’s the boring part. Showing up at nine, doing the small tasks, fixing the margins. The middle is mostly that, and that’s fine.</i>
-        </p>
-        <p className="text-[16px]">
-          <i>We had a project last spring that stayed in the middle for months. Nothing was wrong with it, it just wasn’t finished. It needed time more than ideas.</i>
-        </p>
-        <p className="text-[16px]">
-          <i>How did you know it was done? It got quiet. The list of things that bothered me got shorter, and one morning there was nothing left on it.</i>
-        </p>
-        <p className="text-[16px]">
-          <i>That’s a good place to stop, I think. Thank you for coming in, and for the coffee. Next week: why we still sketch on paper.</i>
-        </p>
+        {landingCopy.demo.listen.paragraphs.map((text) => (
+          <p key={text} className="text-[16px]">
+            <i>{text}</i>
+          </p>
+        ))}
       </div>
     </Page>
   );
@@ -324,7 +288,7 @@ function WatchPage({ active }: { active: boolean }) {
 
   const showPlay = reduced || paused;
   return (
-    <Page title="First snow at the Golden Pavilion" source="A YouTube documentary">
+    <Page title={landingCopy.demo.watch.title} source={landingCopy.demo.watch.source}>
       <figure className="relative">
         <video
           ref={ref}
@@ -351,21 +315,11 @@ function WatchPage({ active }: { active: boolean }) {
           </span>
         </button>
       </figure>
-      <p className={body}>
-        Seven quiet minutes at Kinkaku-ji on the morning of the first snow. No music, no voice, just the pond, the pavilion and the snow coming down.
-      </p>
-      <p className={body}>
-        Filmed in one take from the far side of the water. The camera never moves; only the snow does, and now and then a crow crosses the frame.
-      </p>
-      <p className={body}>
-        The temple gets a few snowy mornings a year, and the gardeners say the crowds arrive within the hour. The film begins before they do, in the blue light just after the gates open.
-      </p>
-      <p className={body}>
-        What it finds is a kind of stillness that is hard to film. Nothing happens, and yet you can’t look away: the roofs turn white, the reflection softens, the pond goes quiet.
-      </p>
-      <p className={body}>
-        Watch it with the sound off, or better, with a window open. It works the way a fire does, or the sea.
-      </p>
+      {landingCopy.demo.watch.paragraphs.map((text) => (
+        <p key={text} className={body}>
+          {text}
+        </p>
+      ))}
     </Page>
   );
 }

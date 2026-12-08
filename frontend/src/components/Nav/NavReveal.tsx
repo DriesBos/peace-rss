@@ -5,15 +5,13 @@ import { gsap } from 'gsap';
 import { NAV_MORPH_DURATION } from '@/lib/nav/menuMorph';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { usePanelResize } from './panelResize';
-
-const FADE_IN = 0.25;
-const FADE_IN_DELAY = NAV_MORPH_DURATION * 0.1;
-const FADE_OUT = 0.15;
+import { rectCover, revealCovered } from './coverReveal';
 
 /**
  * Content that opens and closes inside a menu panel (a tag's feed list, the
- * Add feed choices): height and opacity tween with the menu's morph timing,
- * and the menu's glass follows the height.
+ * Add feed choices): height tweens with the menu's morph timing, the menu's
+ * glass follows the height, and each row fades in once the growing height
+ * uncovers it (out bottom row first when closing): see coverReveal.ts.
  */
 export function NavReveal({
   open,
@@ -38,8 +36,27 @@ export function NavReveal({
     const appearing = !wasOpen.current && !node.style.height;
     wasOpen.current = open;
     gsap.killTweensOf(node);
+    // Rows under the current height show; closing, all fade, farthest first.
+    const revealRows = () => {
+      const box = node.getBoundingClientRect();
+      const rows = Array.from(node.firstElementChild?.children ?? []).filter(
+        (row): row is HTMLElement => row instanceof HTMLElement,
+      );
+      revealCovered(rows, {
+        open,
+        animate: !reducedMotion,
+        covered: rectCover({
+          left: box.left - 8,
+          right: box.right + 8,
+          top: box.top - 8,
+          bottom: box.bottom,
+        }),
+        origin: { x: box.left, y: box.top },
+      });
+    };
     if (reducedMotion) {
       gsap.set(node, { clearProps: 'height,opacity' });
+      revealRows();
       // Unmount right away when there's no collapse animation to wait for.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (!open) setMounted(false);
@@ -56,19 +73,15 @@ export function NavReveal({
         height: to,
         duration: NAV_MORPH_DURATION,
         ease: 'expo.out',
+        onUpdate: revealRows,
         onComplete: () => {
+          revealRows();
           if (open) gsap.set(node, { clearProps: 'height' });
           else setMounted(false);
         },
       },
     );
-    if (appearing) gsap.set(node, { opacity: 0 });
-    gsap.to(node, {
-      opacity: open ? 1 : 0,
-      duration: open ? FADE_IN : FADE_OUT,
-      delay: open ? FADE_IN_DELAY : 0,
-      ease: 'power1.out',
-    });
+    revealRows();
   }, [open, reducedMotion, followPanel]);
 
   if (!mounted) return null;

@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { requireMinifluxToken } from '@/lib/minifluxAuth';
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
       return NextResponse.json(
-        { error: 'Invalid request body' },
+        { error: apiCopy.generic.invalidBody },
         { status: 400 }
       );
     }
@@ -36,14 +37,14 @@ export async function POST(request: NextRequest) {
     const { title } = body as CreateCategoryRequest;
     if (!title || typeof title !== 'string' || !title.trim()) {
       return NextResponse.json(
-        { error: 'title is required' },
+        { error: apiCopy.categories.titleRequired },
         { status: 400 }
       );
     }
 
     if (isProtectedCategoryTitle(title)) {
       return NextResponse.json(
-        { error: 'This category is managed automatically.' },
+        { error: apiCopy.categories.managed },
         { status: 400 }
       );
     }

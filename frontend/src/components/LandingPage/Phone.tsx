@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { landingCopy } from '@/content/landing';
 
 /** The app is drawn at a 390px phone width, then zoomed down into the 280px screen. */
 export const PHONE_ZOOM = 280 / 390;
@@ -31,7 +32,7 @@ export function MetaLine({ date, source }: { date: string; source: string }) {
       <span className="text-[14px]" suppressHydrationWarning>
         {date}
       </span>
-      <span className="text-[14px]">{'  '}From </span>
+      <span className="text-[14px]">{'  '}{landingCopy.demo.from} </span>
       <i className="text-[14px] underline underline-offset-2">{source}</i>
     </p>
   );

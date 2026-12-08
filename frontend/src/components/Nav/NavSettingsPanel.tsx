@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { navCopy } from '@/content/nav';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -95,13 +96,13 @@ export function NavSettingsPanel({
   return (
     <>
       <NavToggleRow
-        label="Feed"
+        label={navCopy.settings.feed}
         options={toOptions(LIST_LAYOUT_VALUES, LIST_LAYOUT_LABELS)}
         value={listLayout}
         onChange={onListLayoutChange}
       />
       <NavToggleRow
-        label="Typography"
+        label={navCopy.settings.typography}
         options={toOptions(FONT_FAMILY_VALUES, FONT_FAMILY_LABELS)}
         value={fontFamily}
         onChange={(value) => {
@@ -110,7 +111,7 @@ export function NavSettingsPanel({
         }}
       />
       <NavToggleRow
-        label="Type size"
+        label={navCopy.settings.typeSize}
         options={toOptions(TYPE_SIZE_VALUES, TYPE_SIZE_LABELS)}
         value={typeSize}
         onChange={(value) => {
@@ -120,7 +121,7 @@ export function NavSettingsPanel({
       />
       <GroupDivider />
       <NavToggleRow
-        label="Menu"
+        label={navCopy.settings.menu}
         options={toOptions(NAV_STYLE_VALUES, NAV_STYLE_LABELS)}
         value={navStyle}
         onChange={(value) => {
@@ -131,30 +132,30 @@ export function NavSettingsPanel({
       <NavAccentRow />
       <GroupDivider />
       <NavActionsRow
-        label="Backup"
+        label={navCopy.settings.backup}
         actions={[
           {
             key: 'import',
-            label: opml.importing ? 'Importing…' : 'Import',
+            label: opml.importing ? navCopy.settings.importing : navCopy.settings.import,
             onClick: opml.chooseFile,
             disabled: isLoading || opml.busy,
           },
           {
             key: 'export',
-            label: opml.exporting ? 'Exporting…' : 'Export',
+            label: opml.exporting ? navCopy.settings.exporting : navCopy.settings.export,
             onClick: () => void opml.exportFile(),
             disabled: isLoading || opml.busy,
           },
         ]}
       />
-      <NavLinkRow label="MCP" onClick={() => setView('mcp')} />
+      <NavLinkRow label={navCopy.settings.mcp} onClick={() => setView('mcp')} />
       <GroupDivider />
-      <NavLinkRow label="Account" onClick={() => setView('account')} />
+      <NavLinkRow label={navCopy.settings.account} onClick={() => setView('account')} />
       <input
         ref={opmlInputRef}
         type="file"
         hidden
-        aria-label="Choose a feed backup file (.opml)"
+        aria-label={navCopy.settings.chooseBackupFile}
         accept=".opml,.xml,text/xml,application/xml"
         onChange={(event) => void opml.importFile(event)}
       />
@@ -185,10 +186,10 @@ function AccountPanel({ onBack }: { onBack: () => void }) {
   // Extra bottom padding (8px with the panel's 4px) shows the panel ends here.
   return (
     <div className="flex flex-col gap-1 pb-1">
-      <PanelHeader title="Account" onBack={onBack} />
+      <PanelHeader title={navCopy.settings.account} onBack={onBack} />
       {session?.user.email ? (
         <div className="flex flex-col gap-1 px-2.5 py-1">
-          <span className="text-small text-(--nav-fg-muted)">Email</span>
+          <span className="text-small text-(--nav-fg-muted)">{navCopy.settings.email}</span>
           <span className="truncate text-body/[1.25] text-(--nav-fg)">
             {session.user.email}
           </span>
@@ -201,7 +202,7 @@ function AccountPanel({ onBack }: { onBack: () => void }) {
           onClick={() => void signOut()}
           disabled={signingOut}
         >
-          {signingOut ? 'Signing out…' : 'Sign out'}
+          {signingOut ? navCopy.settings.signingOut : navCopy.settings.signOut}
         </button>
       </div>
     </div>
@@ -220,8 +221,8 @@ export function useOpml(chooseFile: () => void) {
     if (file.size === 0 || file.size > MAX_OPML_FILE_SIZE_BYTES) {
       toast.error(
         file.size === 0
-          ? 'That backup file is empty.'
-          : 'Choose a backup file (.opml) no larger than 5 MB.',
+          ? navCopy.backup.fileEmpty
+          : navCopy.backup.fileTooBig,
       );
       return;
     }
@@ -232,11 +233,11 @@ export function useOpml(chooseFile: () => void) {
       await fetchJson('/api/opml/import', { method: 'POST', body });
       await queryClient.invalidateQueries({ queryKey: readerQueryKeys.all });
       toast.success(
-        'Subscriptions imported. Articles may take a moment to arrive; refresh feeds to check.',
+        navCopy.backup.imported,
       );
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : 'Could not import subscriptions.',
+        error instanceof Error ? error.message : navCopy.backup.importFailed,
       );
     } finally {
       setImporting(false);
@@ -247,7 +248,7 @@ export function useOpml(chooseFile: () => void) {
     setExporting(true);
     try {
       const response = await fetch('/api/opml/export', { cache: 'no-store' });
-      if (!response.ok) throw new Error('Could not export subscriptions.');
+      if (!response.ok) throw new Error(navCopy.backup.exportFailed);
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement('a');
       link.href = url;
@@ -258,7 +259,7 @@ export function useOpml(chooseFile: () => void) {
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : 'Could not export subscriptions.',
+        error instanceof Error ? error.message : navCopy.backup.exportFailed,
       );
     } finally {
       setExporting(false);

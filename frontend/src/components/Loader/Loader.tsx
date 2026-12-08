@@ -1,4 +1,5 @@
 import { cn } from '@/lib/cn';
+import { readerCopy } from '@/content/reader';
 
 type LoaderProps = {
   label?: string;
@@ -8,7 +9,7 @@ type LoaderProps = {
 };
 
 export function Loader({
-  label = 'Loading',
+  label = readerCopy.pages.loading,
   fill = false,
   className,
 }: LoaderProps) {

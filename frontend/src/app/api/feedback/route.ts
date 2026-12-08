@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
+import { apiCopy } from '@/content/api';
+import { emailCopy } from '@/content/emails';
 import { getSession } from '@/lib/auth';
 import { sendFeedbackEmail } from '@/lib/authEmail';
 import { FEEDBACK_EMAIL, FEEDBACK_MAX, FEEDBACK_MIN } from '@/lib/feedback';
+
+const D = emailCopy.feedback.details;
 
 export const dynamic = 'force-dynamic';
 
@@ -38,31 +42,31 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (typeof body?.website === 'string' && body.website) return new NextResponse(null, { status: 204 });
   if (rateLimited(clientIp(request))) {
-    return error('You’ve sent a few messages already. Try again in an hour.', 429);
+    return error(apiCopy.feedback.rateLimited, 429);
   }
 
   const email = typeof body?.email === 'string' ? body.email.trim() : '';
   const message = typeof body?.message === 'string' ? body.message.trim() : '';
   const source = body?.source === 'app' ? 'app' : 'landing';
-  if (email.length > 254 || !FEEDBACK_EMAIL.test(email)) return error('Enter a valid email address.', 400);
-  if (message.length < FEEDBACK_MIN) return error('Write a little more.', 400);
-  if (message.length > FEEDBACK_MAX) return error(`Keep it under ${FEEDBACK_MAX} characters.`, 400);
+  if (email.length > 254 || !FEEDBACK_EMAIL.test(email)) return error(apiCopy.generic.enterValidEmail, 400);
+  if (message.length < FEEDBACK_MIN) return error(apiCopy.feedback.writeMore, 400);
+  if (message.length > FEEDBACK_MAX) return error(apiCopy.feedback.tooLong(FEEDBACK_MAX), 400);
 
   const session = await getSession().catch(() => null);
   const details = [
-    `From: ${email}`,
-    `Sent from: ${source === 'app' ? 'the app (Menu > Info)' : 'the landing page'}`,
-    `Signed in: ${session ? `yes, user ${session.user.id} (${session.user.email})` : 'no'}`,
-    `Browser: ${request.headers.get('user-agent') ?? 'unknown'}`,
+    D.from(email),
+    source === 'app' ? D.sentFromApp : D.sentFromLanding,
+    session ? D.signedIn(session.user.id, session.user.email) : D.signedOut,
+    D.browser(request.headers.get('user-agent') ?? D.unknown),
   ];
 
   try {
     const result = await sendFeedbackEmail({ from: email, message, details });
     if (result === 'unconfigured' && process.env.NODE_ENV === 'production') {
-      return error('Feedback isn’t set up yet. Email hello@driesbos.com instead.', 503);
+      return error(apiCopy.feedback.notSetUp, 503);
     }
   } catch {
-    return error('Your message didn’t send. Try again in a moment.', 502);
+    return error(apiCopy.feedback.notSent, 502);
   }
   return new NextResponse(null, { status: 204 });
 }

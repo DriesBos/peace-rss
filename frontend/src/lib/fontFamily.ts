@@ -1,3 +1,5 @@
+import { navCopy } from '@/content/nav';
+
 export const FONT_FAMILY_STORAGE_KEY = 'peace-rss-font-family';
 
 export const FONT_FAMILY_VALUES = ['sans-serif', 'serif'] as const;
@@ -6,10 +8,8 @@ export type FontFamilyPreference = (typeof FONT_FAMILY_VALUES)[number];
 
 export const DEFAULT_FONT_FAMILY: FontFamilyPreference = 'sans-serif';
 
-export const FONT_FAMILY_LABELS: Record<FontFamilyPreference, string> = {
-  'sans-serif': 'Sans Serif',
-  serif: 'Serif',
-};
+/** Copy lives in src/content/nav.ts. */
+export const FONT_FAMILY_LABELS: Record<FontFamilyPreference, string> = navCopy.settings.options.fontFamily;
 
 export function isFontFamilyPreference(
   value: string | null | undefined,

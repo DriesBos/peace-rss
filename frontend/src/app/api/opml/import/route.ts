@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { NextResponse } from 'next/server';
 import { requireMinifluxToken } from '@/lib/minifluxAuth';
@@ -21,24 +22,24 @@ export async function POST(request: Request) {
     const file = formData.get('file');
     if (!(file instanceof Blob)) {
       return NextResponse.json(
-        { error: 'Missing OPML file in form field "file".' },
+        { error: apiCopy.opml.missingFile },
         { status: 400 },
       );
     }
 
     if (file.size <= 0) {
-      return NextResponse.json({ error: 'OPML file is empty.' }, { status: 400 });
+      return NextResponse.json({ error: apiCopy.opml.empty }, { status: 400 });
     }
     if (file.size > MAX_OPML_FILE_SIZE_BYTES) {
       return NextResponse.json(
-        { error: 'OPML file is too large.' },
+        { error: apiCopy.opml.tooLarge },
         { status: 400 },
       );
     }
 
     const opmlXml = await file.text();
     if (!opmlXml.trim()) {
-      return NextResponse.json({ error: 'OPML file is empty.' }, { status: 400 });
+      return NextResponse.json({ error: apiCopy.opml.empty }, { status: 400 });
     }
 
     const response = await mfFetchUser<{ message?: string }>(token, '/v1/import', {
@@ -60,9 +61,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ok: true,
-      message: response?.message ?? 'Feeds imported successfully.',
+      message: response?.message ?? apiCopy.opml.imported,
     });
   } catch (err) {
-    return apiErrorResponse(err, 'Failed to import OPML', 'Failed to import OPML');
+    return apiErrorResponse(err, 'Failed to import OPML', apiCopy.opml.importFailed);
   }
 }

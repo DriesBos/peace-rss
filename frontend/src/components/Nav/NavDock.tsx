@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useLayoutEffect, useRef } from 'react';
+import { navCopy } from '@/content/nav';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { cn } from '@/lib/cn';
@@ -60,7 +61,7 @@ export function NavDock({
           <button
             type="button"
             onClick={onOpen}
-            aria-label="Open menu"
+            aria-label={navCopy.menu.openMenu}
             aria-expanded={false}
             className={cn(iconButtonClass, 'absolute top-2 left-2')}
           >
@@ -177,7 +178,7 @@ export function MorphingBackDock({
       <button
         type="button"
         onClick={onOpen}
-        aria-label="Open menu"
+        aria-label={navCopy.menu.openMenu}
         aria-expanded={false}
         className={cn(
           iconButtonClass,

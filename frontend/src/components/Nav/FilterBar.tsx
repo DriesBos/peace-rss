@@ -5,7 +5,12 @@ import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
 import { IconClose } from '@/components/icons/IconClose';
 import { stepRowsPath } from '@/lib/nav/shapePath';
 import { useTweenedNumber } from '@/hooks/useTweenedNumber';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { CLOSE_LEAD } from './navMorphDom';
+import { pathCover, useCoverReveal } from './coverReveal';
 import { Chip, LabelCount } from './navUi';
+import { TagAddButton, TagCloud, TagDoneButton, TagName } from './TagCloud';
+import { navCopy } from '@/content/nav';
 
 // 40px items with 8px padding to the card edge.
 const PAD = 8;
@@ -20,7 +25,13 @@ const FIT_MAX_W = 640;
 
 const FILTER_PANEL_ID = 'filter-panel';
 
-export type FilterItem = { key: string; label: string; onRemove: () => void };
+export type FilterItem = {
+  key: string;
+  label: string;
+  onRemove: () => void;
+  /** A tag (shown as "#name"); Starred and a stack's source are not. */
+  isTag?: boolean;
+};
 
 /**
  * Active filters at the top of the feed, styled like the article footer.
@@ -31,15 +42,23 @@ export function FilterBar({
   items,
   onClearAll,
   forceCollapsed = false,
+  addableTags = [],
+  onAddTag,
 }: {
   items: FilterItem[];
   onClearAll: () => void;
+  /** Tags not filtering yet, offered by "Add tag" inside the cloud. */
+  addableTags?: { id: number; title: string }[];
+  onAddTag?: (tagId: number) => void;
   /** Collapse the list (e.g. while the nav menu is open). */
   forceCollapsed?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  // "Add tag": the cloud lists the tags that aren't on yet, until Done.
+  const [isAdding, setIsAdding] = useState(false);
   // Opening the nav menu collapses the list, independent of the tap handler.
   if (forceCollapsed && isOpen) setIsOpen(false);
+  if (!isOpen && isAdding) setIsAdding(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(364);
@@ -83,7 +102,7 @@ export function FilterBar({
     observer.observe(wrap);
     if (panelRef.current) observer.observe(panelRef.current);
     return () => observer.disconnect();
-  }, [isOpen, items.length, fitContent]);
+  }, [isOpen, isAdding, items.length, addableTags.length, fitContent]);
 
   // Collapse on a scroll (past a little jitter), a tap outside, or Escape.
   // The tap listener only observes (no preventDefault or stopPropagation),
@@ -123,10 +142,36 @@ export function FilterBar({
   }, [isOpen]);
 
   // 0 = the closed pill, 1 = open with the panel; eases between them.
-  const progress = useTweenedNumber(isOpen ? 1 : 0);
+  // Closing, the chips fade out first and the card follows CLOSE_LEAD later.
+  const progress = useTweenedNumber(isOpen ? 1 : 0, undefined, isOpen ? 0 : CLOSE_LEAD);
   // The panel stays mounted until the card has closed over it.
   const showPanel = isOpen || progress > 0.005;
-  const panelReveal = Math.min(1, Math.max(0, (progress - 0.5) / 0.5));
+  const reducedMotion = usePrefersReducedMotion();
+  const pathRef = useRef<SVGPathElement | null>(null);
+
+  // Each chip and "clear" fade in once the growing card covers them, and out
+  // (farthest from the pill first) before it shrinks: see coverReveal.ts.
+  useCoverReveal(panelRef, () => {
+    const svg = pathRef.current?.ownerSVGElement;
+    if (!svg) return null;
+    const origin = svg.getBoundingClientRect();
+    return {
+      open: isOpen,
+      animate: !reducedMotion,
+      // Tested a little inside each item: items in the cloud sit 12px from
+      // the card edge, close enough to its rounded corners to fail otherwise.
+      covered: (box) => {
+        const inset = 8;
+        return pathCover(pathRef.current)({
+          left: box.left + inset,
+          top: box.top + inset,
+          right: box.right - inset,
+          bottom: box.bottom - inset,
+        });
+      },
+      origin: { x: origin.left, y: origin.top },
+    };
+  });
 
   const shape = useMemo(
     () =>
@@ -157,62 +202,98 @@ export function FilterBar({
           height={shape.height}
           viewBox={`0 0 ${shape.width} ${shape.height}`}
         >
-          <path d={shape.d} fill="var(--card-fill)" />
+          <path ref={pathRef} d={shape.d} fill="var(--card-fill)" />
         </svg>
         <button
           type="button"
           onClick={() => setIsOpen((open) => !open)}
           aria-expanded={isOpen}
           aria-controls={isOpen ? FILTER_PANEL_ID : undefined}
-          className="absolute top-2 left-2 flex h-10 w-[84px] cursor-pointer items-center rounded-[20px] px-3.5 text-body/[1.25]"
+          className="absolute top-2 left-2 flex h-10 w-[84px] cursor-pointer items-center rounded-[20px] px-2.5 text-body/[1.25]"
         >
-          <LabelCount label="Filters" count={items.length} countClassName="text-small/none text-fg" />
+          <LabelCount label={navCopy.filterBar.filters} count={items.length} countClassName="text-small/none text-fg" />
         </button>
 
         {showPanel ? (
+          // Clipped to the card as a safety net: nothing shows outside it.
           <div
-            ref={panelRef}
-            id={FILTER_PANEL_ID}
-            // Closing: still drawn while the card folds, but out of reach.
-            inert={!isOpen}
-            className="absolute top-14 left-2 flex flex-wrap items-center gap-1"
-            style={{
-              ...(fitContent
-                ? {
-                    width: 'max-content',
-                    maxWidth: Math.min(available, FIT_MAX_W) - PAD * 2,
-                  }
-                : { width: width - PAD * 2 }),
-              opacity: panelReveal,
-              pointerEvents: panelReveal < 0.5 ? 'none' : undefined,
-            }}
+            className="pointer-events-none absolute inset-0"
+            style={{ clipPath: `path('${shape.d}')` }}
           >
-            {items.map((item) => (
-              <Chip
-                surface="card"
-                key={item.key}
-                label={item.label}
-                ariaLabel={`Remove filter ${item.label}`}
-                on
-                onClick={item.onRemove}
-                trailing={
-                  <IconWrapper variant="small">
-                    <IconClose />
-                  </IconWrapper>
-                }
-              />
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                onClearAll();
-                setIsOpen(false);
-              }}
-              className="ml-auto flex h-8 cursor-pointer items-center px-3 text-body/[1.25] underline underline-offset-2"
-              aria-label="Clear all filters"
+            <div
+              ref={panelRef}
+              id={FILTER_PANEL_ID}
+              // Closing: still drawn while the card folds, but out of reach.
+              inert={!isOpen}
+              className="pointer-events-auto absolute top-14 left-2 flex flex-wrap items-center gap-1"
+              style={
+                fitContent
+                  ? {
+                      width: 'max-content',
+                      maxWidth: Math.min(available, FIT_MAX_W) - PAD * 2,
+                    }
+                  : { width: width - PAD * 2 }
+              }
             >
-              clear
-            </button>
+              {/* The panel's only child, so the reveal steps into it and
+                  fades each chip. No tint of its own: the card is the cloud, so
+                  there are two layers (card, chips), not three. "clear"
+                  sits last inside it, right after the chips. */}
+              <TagCloud
+                bare
+                className="gap-1"
+                label={isAdding ? navCopy.tagCloud.chooseLabel : navCopy.filterCloudLabel}
+              >
+                {items.map((item) => (
+                  <Chip
+                    surface="card"
+                    key={item.key}
+                    label={item.isTag ? <TagName title={item.label} /> : item.label}
+                    ariaLabel={navCopy.filterBar.removeFilter(item.label)}
+                    on
+                    onClick={item.onRemove}
+                    trailing={
+                      <IconWrapper variant="small">
+                        <IconClose />
+                      </IconWrapper>
+                    }
+                  />
+                ))}
+                {isAdding
+                  ? addableTags.map((tag) => (
+                      <Chip
+                        surface="card"
+                        key={`add-${tag.id}`}
+                        label={<TagName title={tag.title} />}
+                        on={false}
+                        onClick={() => onAddTag?.(tag.id)}
+                      />
+                    ))
+                  : null}
+                {isAdding ? (
+                  <TagDoneButton onClick={() => setIsAdding(false)} />
+                ) : onAddTag && addableTags.length > 0 ? (
+                  <TagAddButton
+                    label={navCopy.tagCloud.addTag}
+                    onClick={() => setIsAdding(true)}
+                  />
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClearAll();
+                    setIsOpen(false);
+                  }}
+                  // Inline after the last chip, not pushed right: alone on a
+                  // last line it sat in the card's rounded corner, where the
+                  // reveal never counts it as covered (empty row, no button).
+                  className="flex h-8 cursor-pointer items-center px-3 text-body/[1.25] underline underline-offset-2"
+                  aria-label={navCopy.filterBar.clearAllLabel}
+                >
+                  {navCopy.filterBar.clear}
+                </button>
+              </TagCloud>
+            </div>
           </div>
         ) : null}
       </div>

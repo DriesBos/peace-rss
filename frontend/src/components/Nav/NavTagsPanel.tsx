@@ -7,7 +7,8 @@ import { IconChevronRight } from '@/components/icons/IconChevronRight';
 import { isProtectedCategoryTitle } from '@/lib/protectedCategories';
 import type { Feed, Tag } from '@/app/_lib/types';
 import { toast } from 'sonner';
-import { NOTIFICATION_COPY } from '@/lib/notificationCopy';
+import { navCopy } from '@/content/nav';
+import { readerCopy } from '@/content/reader';
 import {
   LabelCount,
   NavField,
@@ -18,6 +19,7 @@ import {
   RowIconButton,
   RowMoreMenu,
 } from './navUi';
+import { TagName } from './TagCloud';
 import { NavReveal } from './NavReveal';
 
 export type ReadingView = 'unread' | 'all' | 'starred';
@@ -54,16 +56,16 @@ export type NavTagsPanelProps = {
 };
 
 const VIEWS: { id: ReadingView; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'unread', label: 'Unread' },
-  { id: 'starred', label: 'Starred' },
+  { id: 'all', label: navCopy.organize.views.all },
+  { id: 'unread', label: navCopy.organize.views.unread },
+  { id: 'starred', label: navCopy.organize.views.starred },
 ];
 
 type SortOrder = 'az' | 'newest';
 const SORT_KEY = 'organize-sort';
 const SORT_OPTIONS = [
-  { value: 'az', label: 'A–Z' },
-  { value: 'newest', label: 'Newest' },
+  { value: 'az', label: navCopy.organize.sortOptions.az },
+  { value: 'newest', label: navCopy.organize.sortOptions.newest },
 ] as const satisfies readonly { value: SortOrder; label: string }[];
 
 const readSort = (): SortOrder =>
@@ -157,7 +159,7 @@ export function NavTagsPanel({
               onOpenFeed(feed.id);
               onAfterNavigate();
             }}
-            title={`Show only ${feed.title}`}
+            title={navCopy.organize.showOnly(feed.title)}
             action={
               <>
                 {inactive ? (
@@ -232,13 +234,13 @@ export function NavTagsPanel({
       </div>
 
       <NavRow
-        label="All feeds"
+        label={navCopy.organize.allFeeds}
         count={feeds.length}
         muted={selectedTagIds.length > 0}
         onClick={onClearTags}
-        title="Show every feed"
+        title={navCopy.organize.showEveryFeed}
         action={
-          <RowIconButton onClick={onAddFeed} aria-label="Add feed">
+          <RowIconButton onClick={onAddFeed} aria-label={navCopy.organize.addFeed}>
             <IconPlus />
           </RowIconButton>
         }
@@ -250,7 +252,7 @@ export function NavTagsPanel({
         <form
           onSubmit={async (event) => {
             const ok = await newTag.add(event);
-            if (ok) toast.success(NOTIFICATION_COPY.app.tagAdded);
+            if (ok) toast.success(readerCopy.toasts.tagAdded);
           }}
           className="relative isolate flex flex-col gap-2 rounded-(--nav-radius-item) p-1 pt-2 animate-guide-pulse [--guide-pulse-base:transparent] motion-reduce:animate-none"
         >
@@ -259,7 +261,7 @@ export function NavTagsPanel({
             className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-(--nav-fg) opacity-5"
           />
           <div className="flex flex-col gap-0.5 px-2.5">
-            <span className="text-body/[1.25] text-(--nav-fg)">Group your feeds with tags</span>
+            <span className="text-body/[1.25] text-(--nav-fg)">{navCopy.organize.groupWithTags}</span>
             <span className="text-small text-(--nav-fg-muted)">
               Make a tag like News or Design, then add feeds to it from a feed&apos;s Edit. Tap
               tags here to filter your list.
@@ -267,22 +269,22 @@ export function NavTagsPanel({
           </div>
           <NavField
             id="nav-organize-first-tag"
-            label="New tag"
+            label={navCopy.organize.newTag}
             value={newTag.title}
             onChange={newTag.setTitle}
-            placeholder="Tag name"
+            placeholder={navCopy.organize.tagName}
             disabled={newTag.loading}
           />
           {newTag.error ? <Note tone="error">{newTag.error}</Note> : null}
           <div className="flex justify-end">
             <PrimaryButton type="submit" disabled={newTag.loading || !newTag.title.trim()}>
-              {newTag.loading ? 'Adding…' : 'Add tag'}
+              {newTag.loading ? navCopy.organize.adding : navCopy.organize.addTag}
             </PrimaryButton>
           </div>
         </form>
       ) : null}
 
-      <NavToggleRow label="Sort" options={SORT_OPTIONS} value={sort} onChange={changeSort} />
+      <NavToggleRow label={navCopy.organize.sort} options={SORT_OPTIONS} value={sort} onChange={changeSort} />
 
       {manualTags.map((tag) => {
         const tagFeeds = sortedFeeds.filter((feed) =>
@@ -292,7 +294,7 @@ export function NavTagsPanel({
         return (
           <div key={tag.id} className="flex flex-col">
             <NavRow
-              label={tag.title}
+              label={<TagName title={tag.title} />}
               count={tag.total_unread || undefined}
               selected={isOn}
               muted
@@ -317,13 +319,13 @@ export function NavTagsPanel({
       {untaggedFeeds.length > 0 ? (
         <div className="flex flex-col">
           <NavRow
-            label="Untagged"
+            label={navCopy.organize.untagged}
             count={untaggedFeeds.length}
             muted
             onClick={() => toggleExpanded('untagged')}
             action={
               <>
-                {expandButton('untagged', 'Untagged')}
+                {expandButton('untagged', navCopy.organize.untagged)}
                 <span className="w-9 shrink-0" />
               </>
             }
@@ -339,14 +341,14 @@ export function NavTagsPanel({
           {/* Section heading, not a row: a hairline above, small muted
               text sitting close to the rows it introduces. */}
           <p className="mx-2.5 mt-3 border-t border-(--nav-hairline) pt-4 pb-0.5 text-small/[1] text-(--nav-fg-muted)">
-            Automatic tags
+            {navCopy.organize.automaticTags}
           </p>
           {autoTags.map((tag) => {
             const isOn = selectedTagIds.includes(tag.id);
             return (
               <NavRow
                 key={tag.id}
-                label={tag.title}
+                label={<TagName title={tag.title} />}
                 count={tag.total_unread || undefined}
                 selected={isOn}
                 muted
@@ -378,13 +380,13 @@ function isInactive(feed: Feed): boolean {
 
 function lastPostText(feed: Feed): string {
   const last = feed.last_post_at ? Date.parse(feed.last_post_at) : NaN;
-  if (Number.isNaN(last)) return 'No new posts in over a month.';
+  if (Number.isNaN(last)) return navCopy.organize.inactive.noPostsInMonth;
   const date = new Date(last).toLocaleDateString(undefined, {
     day: 'numeric',
     month: 'short',
     year: new Date(last).getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
   });
-  return `No new posts since ${date}.`;
+  return navCopy.organize.inactive.noPostsSince(date);
 }
 
 /** Small red "!" on a feed that has gone quiet. Opens its note under the row. */
@@ -418,24 +420,24 @@ function InactiveFeedMark({
  */
 function InactiveFeedNote({ feed, onDelete }: { feed: Feed; onDelete: () => Promise<boolean> }) {
   const remove = async () => {
-    if (!confirm(`Delete ${feed.title}?`)) return;
-    if (await onDelete()) toast.success(NOTIFICATION_COPY.app.feedDeleted);
+    if (!confirm(navCopy.edit.confirmDeleteNamed(feed.title))) return;
+    if (await onDelete()) toast.success(readerCopy.toasts.feedDeleted);
   };
   const pill =
     'flex h-8 cursor-pointer items-center rounded-full border border-(--nav-hairline) px-3 text-body/[1.25] whitespace-nowrap';
   return (
     <div className="mb-1 ml-4 flex flex-col gap-2 rounded-(--nav-radius-item) bg-(--nav-selected) px-2.5 py-2.5">
       <p className="text-small text-(--nav-fg)">
-        {lastPostText(feed)} It may have stopped, or its address changed.
+        {lastPostText(feed)} {navCopy.organize.inactive.mayHaveStopped}
       </p>
       <div className="flex items-center gap-1.5">
         {feed.site_url ? (
           <a href={feed.site_url} target="_blank" rel="noreferrer" className={cn(pill, 'text-(--nav-fg)')}>
-            Open site
+            {navCopy.organize.inactive.openSite}
           </a>
         ) : null}
         <button type="button" onClick={() => void remove()} className={cn(pill, 'text-(--nav-error)')}>
-          Delete
+          {navCopy.organize.inactive.delete}
         </button>
       </div>
     </div>

@@ -49,32 +49,28 @@ export function postDatesFromFeedText(body: string): string[] {
   return dates;
 }
 
-/** "About 3 posts a week", "About 2 posts a month", "Rarely". */
-export function describeFrequency(postsPerWeek: number | null): string | null {
-  if (postsPerWeek === null || !Number.isFinite(postsPerWeek)) return null;
-  if (postsPerWeek >= 14) return `About ${Math.round(postsPerWeek / 7)} posts a day`;
-  if (postsPerWeek >= 1.5) return `About ${Math.round(postsPerWeek)} posts a week`;
-  if (postsPerWeek >= 0.75) return 'About 1 post a week';
+export type PostingRate = { count: number; per: 'day' | 'week' | 'month' | 'year' };
+
+/**
+ * The posting rate in the largest unit that gives at least 1, rounded:
+ * 21/week is 3 a day, 0.08/week is 4 a year. Copy lives in content/nav.ts.
+ */
+export function postingRate(postsPerWeek: number | null): PostingRate | null {
+  if (postsPerWeek === null || !Number.isFinite(postsPerWeek) || postsPerWeek <= 0) return null;
+  const perDay = postsPerWeek / 7;
+  if (perDay >= 1) return { count: Math.round(perDay), per: 'day' };
+  if (postsPerWeek >= 1) return { count: Math.round(postsPerWeek), per: 'week' };
   const perMonth = (postsPerWeek * 52) / 12;
-  if (perMonth >= 1.5) return `About ${Math.round(perMonth)} posts a month`;
-  if (perMonth >= 0.75) return 'About 1 post a month';
-  return 'A few posts a year';
+  if (perMonth >= 1) return { count: Math.round(perMonth), per: 'month' };
+  return { count: Math.max(1, Math.round(postsPerWeek * 52)), per: 'year' };
 }
 
-/** "Last post today", "Last post 3 days ago", "Last post 12 Mar 2025". */
-export function describeLastPost(iso: string | null, now = Date.now()): string | null {
+/** Calendar days since the newest post, in the reader's time zone, or null. */
+export function daysSincePost(iso: string | null, now = Date.now()): number | null {
   if (!iso) return null;
   const time = Date.parse(iso);
   if (!Number.isFinite(time)) return null;
-  // Calendar days in the reader's time zone, so last night is "yesterday".
+  // Calendar days, so last night is "yesterday".
   const startOfDay = (t: number) => new Date(t).setHours(0, 0, 0, 0);
-  const days = Math.round((startOfDay(now) - startOfDay(time)) / DAY_MS);
-  if (days <= 0) return 'Last post today';
-  if (days === 1) return 'Last post yesterday';
-  if (days < 30) return `Last post ${days} days ago`;
-  if (days < 365) {
-    const months = Math.round(days / 30);
-    return `Last post ${months} month${months === 1 ? '' : 's'} ago`;
-  }
-  return `Last post ${new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  return Math.max(0, Math.round((startOfDay(now) - startOfDay(time)) / DAY_MS));
 }

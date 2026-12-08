@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { navCopy } from '@/content/nav';
 import Link from 'next/link';
 import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
 import { IconArrowShortRight } from '@/components/icons/IconArrowShortRight';
-import { IconExit } from '@/components/icons/IconExit';
+import { IconArrowShortUpRight } from '@/components/icons/IconArrowShortUpRight';
 import { SupportForm } from '@/components/Support/SupportForm';
 import { FeedbackForm } from '@/components/Feedback/FeedbackForm';
 import { authClient } from '@/lib/authClient';
@@ -15,19 +16,19 @@ const rowClass =
   'flex h-10 w-full shrink-0 items-center justify-between gap-2 rounded-(--nav-radius-item) pr-3 pl-2.5 text-body/[1.25] text-(--nav-fg)';
 
 type Page = { href: string; label: string; withLastUpdate?: boolean };
-const UPDATES: Page = { href: '/updates', label: 'Updates', withLastUpdate: true };
-const TIPS: Page = { href: '/tips', label: 'Tips' };
-const ABOUT: Page = { href: '/about', label: 'About' };
+const UPDATES: Page = { href: '/updates', label: navCopy.info.updates, withLastUpdate: true };
+const TIPS: Page = { href: '/tips', label: navCopy.info.tips };
+const ABOUT: Page = { href: '/about', label: navCopy.info.about };
 
 // External links open in a new tab, so the reader stays where it was
 // (mail opens the mail app). Terms and Privacy too, for now.
 const CONTACT = [
-  { href: 'mailto:hello@driesbos.com?subject=Komorebi Reader', label: 'Contact' },
-  { href: 'https://www.instagram.com/dries_bos', label: 'Instagram' },
+  { href: 'mailto:hello@driesbos.com?subject=Komorebi Reader', label: navCopy.info.contact },
+  { href: 'https://www.instagram.com/dries_bos', label: navCopy.info.instagram },
 ];
 const LEGAL = [
-  { href: '/terms', label: 'Terms' },
-  { href: '/privacy', label: 'Privacy' },
+  { href: '/terms', label: navCopy.info.terms },
+  { href: '/privacy', label: navCopy.info.privacy },
 ];
 
 function ExternalRow({ href, label }: { href: string; label: string }) {
@@ -39,8 +40,8 @@ function ExternalRow({ href, label }: { href: string; label: string }) {
       className={rowClass}
     >
       <span>{label}</span>
-      <IconWrapper variant="small">
-        <IconExit />
+      <IconWrapper>
+        <IconArrowShortUpRight />
       </IconWrapper>
     </a>
   );
@@ -60,6 +61,11 @@ function PageRow({ page, lastUpdate }: { page: Page; lastUpdate?: string }) {
 /** Info tab in four groups: Updates, Tips / About, Feedback, Contact, Instagram / Donate / Terms, Privacy. Feedback and Donate push panels. */
 export function NavInfoPanel() {
   const [pushed, setPushed] = useState<'support' | 'feedback' | null>(null);
+  const [feedbackSent, setFeedbackSent] = useState(false);
+  const openFeedback = () => {
+    setFeedbackSent(false);
+    setPushed('feedback');
+  };
   const { data: session } = authClient.useSession();
   const lastUpdate = lastUpdateLabel();
 
@@ -67,7 +73,7 @@ export function NavInfoPanel() {
     // Extra bottom padding (8px with the panel's 4px) shows the panel ends here.
     return (
       <div className="flex flex-col gap-1 pb-1">
-        <PanelHeader title="Donate" onBack={() => setPushed(null)} />
+        <PanelHeader title={navCopy.info.donate} onBack={() => setPushed(null)} />
         <SupportForm variant="nav" />
       </div>
     );
@@ -75,9 +81,17 @@ export function NavInfoPanel() {
   if (pushed === 'feedback') {
     return (
       <div className="nav-type flex flex-col gap-1 pb-1">
-        <PanelHeader title="Feedback" onBack={() => setPushed(null)} />
-        {/* The account's email, still editable (replies may go elsewhere). */}
-        <FeedbackForm key={session?.user.email ?? ''} variant="nav" source="app" defaultEmail={session?.user.email ?? ''} />
+        <PanelHeader title={feedbackSent ? navCopy.info.feedbackSent : navCopy.info.feedback} onBack={() => setPushed(null)} />
+        {/* The account's email, still editable (replies may go elsewhere).
+            Once sent, it returns to the Info list after 5 seconds. */}
+        <FeedbackForm
+          key={session?.user.email ?? ''}
+          variant="nav"
+          source="app"
+          defaultEmail={session?.user.email ?? ''}
+          onSent={() => setFeedbackSent(true)}
+          onDone={() => setPushed(null)}
+        />
       </div>
     );
   }
@@ -89,12 +103,12 @@ export function NavInfoPanel() {
       <PageRow page={TIPS} />
       <GroupDivider />
       <PageRow page={ABOUT} />
-      <NavLinkRow label="Feedback" onClick={() => setPushed('feedback')} />
+      <NavLinkRow label={navCopy.info.feedback} onClick={openFeedback} />
       {CONTACT.map((link) => (
         <ExternalRow key={link.href} {...link} />
       ))}
       <GroupDivider />
-      <NavLinkRow label="Donate" onClick={() => setPushed('support')} />
+      <NavLinkRow label={navCopy.info.donate} onClick={() => setPushed('support')} />
       <GroupDivider />
       {LEGAL.map((link) => (
         <ExternalRow key={link.href} {...link} />

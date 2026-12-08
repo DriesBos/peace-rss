@@ -3,7 +3,7 @@
 import { toast } from 'sonner';
 import { textPage } from '@/lib/textPage';
 import { Button } from '@/components/Button/Button';
-import { NOTIFICATION_COPY } from '@/lib/notificationCopy';
+import { readerCopy } from '@/content/reader';
 import { EscapeToHome } from '@/components/EscapeToHome/EscapeToHome';
 import { BackButton } from '@/components/BackButton/BackButton';
 import { PageShell } from '@/components/PageShell/PageShell';
@@ -17,98 +17,98 @@ type ToastButton = {
 const TOAST_BUTTONS: ToastButton[] = [
   {
     id: 'default',
-    label: 'Default',
-    onClick: () => toast(NOTIFICATION_COPY.demo.defaultToast),
+    label: readerCopy.toastDemo.buttons.default,
+    onClick: () => toast(readerCopy.toastDemo.defaultToast),
   },
   {
     id: 'description',
-    label: 'With description',
+    label: readerCopy.toastDemo.buttons.description,
     onClick: () =>
-      toast(NOTIFICATION_COPY.demo.descriptionTitle, {
-        description: NOTIFICATION_COPY.demo.descriptionBody,
+      toast(readerCopy.toastDemo.descriptionTitle, {
+        description: readerCopy.toastDemo.descriptionBody,
       }),
   },
   {
     id: 'success',
-    label: 'Success',
-    onClick: () => toast.success(NOTIFICATION_COPY.demo.successToast),
+    label: readerCopy.toastDemo.buttons.success,
+    onClick: () => toast.success(readerCopy.toastDemo.successToast),
   },
   {
     id: 'error',
-    label: 'Error',
+    label: readerCopy.toastDemo.buttons.error,
     onClick: () =>
-      toast.error(NOTIFICATION_COPY.demo.errorTitle, {
-        description: NOTIFICATION_COPY.demo.errorBody,
+      toast.error(readerCopy.toastDemo.errorTitle, {
+        description: readerCopy.toastDemo.errorBody,
       }),
   },
   {
     id: 'action',
-    label: 'Action',
+    label: readerCopy.toastDemo.buttons.action,
     onClick: () =>
-      toast(NOTIFICATION_COPY.demo.actionTitle, {
+      toast(readerCopy.toastDemo.actionTitle, {
         action: (
           <button
             type="button"
             className="cursor-pointer border-none bg-transparent text-inherit"
-            onClick={() => toast(NOTIFICATION_COPY.demo.actionUndoResult)}
+            onClick={() => toast(readerCopy.toastDemo.actionUndoResult)}
           >
-            {NOTIFICATION_COPY.demo.actionUndoLabel}
+            {readerCopy.toastDemo.actionUndoLabel}
           </button>
         ),
       }),
   },
   {
     id: 'cancel',
-    label: 'Cancel',
+    label: readerCopy.toastDemo.buttons.cancel,
     onClick: () =>
-      toast(NOTIFICATION_COPY.demo.cancelTitle, {
+      toast(readerCopy.toastDemo.cancelTitle, {
         cancel: (
           <button
             type="button"
             className="cursor-pointer border-none bg-transparent text-inherit opacity-70"
-            onClick={() => toast(NOTIFICATION_COPY.demo.cancelResult)}
+            onClick={() => toast(readerCopy.toastDemo.cancelResult)}
           >
-            {NOTIFICATION_COPY.demo.cancelLabel}
+            {readerCopy.toastDemo.cancelLabel}
           </button>
         ),
       }),
   },
   {
     id: 'loading',
-    label: 'Loading',
+    label: readerCopy.toastDemo.buttons.loading,
     onClick: () => {
-      const toastId = toast.loading(NOTIFICATION_COPY.demo.loadingTitle);
+      const toastId = toast.loading(readerCopy.toastDemo.loadingTitle);
       setTimeout(() => {
-        toast.success(NOTIFICATION_COPY.demo.loadingSuccess, { id: toastId });
+        toast.success(readerCopy.toastDemo.loadingSuccess, { id: toastId });
       }, 1200);
     },
   },
   {
     id: 'promise',
-    label: 'Promise',
+    label: readerCopy.toastDemo.buttons.promise,
     onClick: () => {
       const syncPromise = new Promise<string>((resolve) => {
         setTimeout(
-          () => resolve(NOTIFICATION_COPY.demo.promiseSuccess),
+          () => resolve(readerCopy.toastDemo.promiseSuccess),
           1400
         );
       });
 
       toast.promise(syncPromise, {
-        loading: NOTIFICATION_COPY.demo.promiseLoading,
+        loading: readerCopy.toastDemo.promiseLoading,
         success: (message) => message,
-        error: NOTIFICATION_COPY.demo.promiseError,
+        error: readerCopy.toastDemo.promiseError,
       });
     },
   },
   {
     id: 'custom',
-    label: 'Custom',
+    label: readerCopy.toastDemo.buttons.custom,
     onClick: () =>
       toast(
         <div className="flex flex-col gap-[2px]">
-          <strong>{NOTIFICATION_COPY.demo.customTitle}</strong>
-          <span>{NOTIFICATION_COPY.demo.customBody}</span>
+          <strong>{readerCopy.toastDemo.customTitle}</strong>
+          <span>{readerCopy.toastDemo.customBody}</span>
         </div>
       ),
   },
@@ -123,9 +123,9 @@ export default function NotificationsPage() {
           <BackButton />
 
           <div className={textPage.textBlock}>
-            <h2 className={textPage.sectionTitle}>Notifications</h2>
+            <h2 className={textPage.sectionTitle}>{readerCopy.pages.notificationsTitle}</h2>
             <p className={textPage.lead}>
-              Trigger each toast style to preview how notifications feel in the app.
+              {readerCopy.pages.notificationsLead}
             </p>
             <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-6">
               {TOAST_BUTTONS.map((button) => (

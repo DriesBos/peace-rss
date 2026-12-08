@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { authPool } from '@/lib/authDb';
 import { isPublicHttpUrl } from '@/lib/feedVerify';
@@ -61,7 +62,7 @@ async function readBody(res: Response): Promise<string> {
     size += value.byteLength;
     if (size > MAX_BYTES) {
       await reader.cancel().catch(() => {});
-      throw new PageFetchError('Page is too large', 'too_large');
+      throw new PageFetchError(apiCopy.webFeeds.tooLarge, 'too_large');
     }
     chunks.push(value);
   }
@@ -92,14 +93,14 @@ async function fetchLive(
   try {
     url = new URL(rawUrl);
   } catch {
-    throw new PageFetchError('Not a web address', 'blocked');
+    throw new PageFetchError(apiCopy.webFeeds.notAWebAddress, 'blocked');
   }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
       if (!(await isPublicHttpUrl(url))) {
-        throw new PageFetchError('This address is not allowed', 'blocked');
+        throw new PageFetchError(apiCopy.webFeeds.notAllowed, 'blocked');
       }
       const headers: Record<string, string> = {
         'User-Agent': USER_AGENT,
@@ -125,7 +126,7 @@ async function fetchLive(
       }
       if (!res.ok) {
         await res.body?.cancel().catch(() => {});
-        throw new PageFetchError(`The site answered ${res.status}`, 'http', res.status);
+        throw new PageFetchError(apiCopy.webFeeds.siteAnswered(res.status), 'http', res.status);
       }
       return {
         status: res.status,
@@ -136,10 +137,10 @@ async function fetchLive(
         lastModified: res.headers.get('last-modified'),
       };
     }
-    throw new PageFetchError('Too many redirects', 'unreachable');
+    throw new PageFetchError(apiCopy.webFeeds.tooManyRedirects, 'unreachable');
   } catch (err) {
     if (err instanceof PageFetchError) throw err;
-    throw new PageFetchError("The site didn't respond", 'unreachable');
+    throw new PageFetchError(apiCopy.webFeeds.noResponse, 'unreachable');
   } finally {
     clearTimeout(timer);
   }

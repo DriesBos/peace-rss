@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
+import { landingCopy } from '@/content/landing';
 import { textPage } from '@/lib/textPage';
 import { EscapeToHome } from '@/components/EscapeToHome/EscapeToHome';
 import { BackButton } from '@/components/BackButton/BackButton';
 import { PageShell } from '@/components/PageShell/PageShell';
 import { SupportForm } from '@/components/Support/SupportForm';
 
-export const metadata: Metadata = { title: 'Donate' };
+export const metadata: Metadata = { title: landingCopy.tip.title };
 
 /**
  * Public support page: linked from the sign-in page and About. A wallet
@@ -27,11 +28,9 @@ export default async function SupportPage({
         <div className={textPage.content}>
           <BackButton />
           <div className={textPage.textBlock}>
-            <h2 className={textPage.sectionTitle}>Donate</h2>
+            <h2 className={textPage.sectionTitle}>{landingCopy.tip.title}</h2>
             <p className={textPage.lead}>
-              Komorebi has no ads, no tracking and no subscription. It is made by
-              one person and runs on a small server in Frankfurt. If it gives you
-              calmer reading, a one-time donation helps keep it that way.
+              {landingCopy.tip.pageLead}
             </p>
             <div className="w-full max-w-[400px]">
               <SupportForm variant="page" initialOutcome={outcome} />

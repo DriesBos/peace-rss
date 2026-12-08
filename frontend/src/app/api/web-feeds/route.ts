@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { requireMinifluxToken } from '@/lib/minifluxAuth';
@@ -43,17 +44,17 @@ export async function POST(request: NextRequest) {
   const rule = body?.rule;
   const title = typeof body?.title === 'string' ? body.title.trim().slice(0, 200) : '';
   if (!pageUrl || !isAnyRule(rule)) {
-    return NextResponse.json({ error: 'page_url and a valid rule are required' }, { status: 400 });
+    return NextResponse.json({ error: apiCopy.webFeeds.ruleRequired }, { status: 400 });
   }
 
   if ((await countWebFeeds(userId)) >= MAX_WEB_FEEDS_PER_USER) {
     return NextResponse.json(
-      { error: `You can follow up to ${MAX_WEB_FEEDS_PER_USER} sites without a feed. Delete one to add another.` },
+      { error: apiCopy.webFeeds.limit(MAX_WEB_FEEDS_PER_USER) },
       { status: 422 },
     );
   }
   if (await findDuplicateWebFeed(userId, pageUrl, rule)) {
-    return NextResponse.json({ error: "You're already following this." }, { status: 409 });
+    return NextResponse.json({ error: apiCopy.webFeeds.alreadyFollowing }, { status: 409 });
   }
 
   const webFeed = await insertWebFeed({ userId, pageUrl, title, rule });
@@ -62,7 +63,7 @@ export async function POST(request: NextRequest) {
     if (!hasItems) {
       await deleteWebFeedById(webFeed.id);
       return NextResponse.json(
-        { error: "Couldn't read anything to follow on this page. Try another page on the site." },
+        { error: apiCopy.webFeeds.nothingToFollow },
         { status: 422 },
       );
     }
@@ -122,7 +123,7 @@ export async function POST(request: NextRequest) {
     console.error('[web-feed] create failed', err);
     await deleteWebFeedById(webFeed.id).catch(() => {});
     return NextResponse.json(
-      { error: "Couldn't set up this web feed. Try again later." },
+      { error: apiCopy.webFeeds.setupFailed },
       { status: 500 },
     );
   }

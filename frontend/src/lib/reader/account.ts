@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { getSession } from '@/lib/auth';
 import { getMinifluxAccount } from '@/lib/minifluxAccount';
@@ -57,7 +58,7 @@ export async function ensureAccount(
  */
 export async function getReaderContext(): Promise<ReaderContext> {
   const session = await getSession();
-  if (!session) throw new PublicApiError('Unauthorized', 401);
+  if (!session) throw new PublicApiError(apiCopy.generic.unauthorized, 401);
 
   return getReaderContextForUser(session.user.id);
 }
@@ -72,7 +73,7 @@ export async function getReaderContextForUser(
   const token = (await getMinifluxAccount(userId))?.token;
   if (!token) {
     throw new PublicApiError(
-      'Not provisioned. Call /api/bootstrap first.',
+      apiCopy.generic.notProvisioned,
       401,
     );
   }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { navCopy } from '@/content/nav';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/cn';
 import { iconButtonClass } from '@/components/Nav/navUi';
@@ -89,13 +90,13 @@ export function NavMiniPlayer({
       }}
       inert={!visible}
       role="region"
-      aria-label="Audio player"
+      aria-label={navCopy.miniPlayer.label}
     >
       <button
         type="button"
         className={cn(iconButtonClass, 'bg-(--nav-selected)')}
         onClick={() => toggle(track)}
-        aria-label={player.playing ? 'Pause' : 'Play'}
+        aria-label={player.playing ? navCopy.miniPlayer.pause : navCopy.miniPlayer.play}
       >
         <IconWrapper>{player.playing ? <IconPause /> : <IconPlay />}</IconWrapper>
       </button>
@@ -104,7 +105,7 @@ export function NavMiniPlayer({
         type="button"
         className="flex h-10 min-w-0 flex-1 cursor-pointer flex-col justify-center gap-1.5 px-1.5 text-left"
         onClick={() => onOpenEntry(track.entryId)}
-        aria-label={`${title}, open the episode`}
+        aria-label={navCopy.miniPlayer.titleOpenEpisode(title)}
       >
         <MarqueeText text={title} active={player.playing && visible} className="text-small" />
         <span aria-hidden className="block h-[2px] w-full rounded-full bg-[color-mix(in_srgb,var(--nav-fg)_15%,transparent)]">
@@ -119,7 +120,7 @@ export function NavMiniPlayer({
         // Same action as the title: one stop for keyboard and screen readers.
         tabIndex={-1}
         aria-hidden
-        aria-label="Open the episode"
+        aria-label={navCopy.miniPlayer.openEpisode}
       >
         <IconWrapper>
           <IconArrowUpRight />
@@ -130,7 +131,7 @@ export function NavMiniPlayer({
         type="button"
         className={iconButtonClass}
         onClick={close}
-        aria-label="Close player"
+        aria-label={navCopy.miniPlayer.close}
       >
         <IconWrapper>
           <IconClose />

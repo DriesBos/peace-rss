@@ -1,10 +1,14 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { landingCopy } from '@/content/landing';
 import { cn } from '@/lib/cn';
 import { FEEDBACK_EMAIL, FEEDBACK_MAX, FEEDBACK_MIN, type FeedbackSource } from '@/lib/feedback';
 
 type Variant = 'landing' | 'nav';
+
+/** Seconds the thank-you shows before the form closes itself. */
+const CLOSE_SECONDS = 5;
 
 /*
  * Two looks for one form: the landing's light modal (48px fields, as in the
@@ -13,6 +17,7 @@ type Variant = 'landing' | 'nav';
 const STYLES = {
   landing: {
     form: 'flex flex-col gap-5',
+    sentGap: 'gap-2',
     group: 'flex flex-col gap-2',
     label: 'px-5 text-[13px]/[1.3] text-[#4b4f54]',
     field:
@@ -26,10 +31,12 @@ const STYLES = {
     button:
       'mt-1 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#1f2124] text-[15px] text-[#fff] disabled:cursor-not-allowed disabled:opacity-80',
     error: 'px-1 text-[14px]/[1.4] text-[#1f2124]',
-    done: 'text-[15px]/[1.45] text-[#4b4f54]',
+    done: 'text-[15px]/[1.45] text-[#1f2124]',
+    closing: 'text-[13px]/[1.3] text-[#4b4f54]',
   },
   nav: {
     form: 'flex flex-col gap-3 px-1 pb-1',
+    sentGap: 'gap-1',
     group: 'flex flex-col gap-1',
     label: 'pl-3.5 text-small text-(--nav-fg-muted)',
     field:
@@ -44,6 +51,7 @@ const STYLES = {
       'flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-[20px] bg-(--nav-fg) text-body/[1.25] font-medium text-(--nav-on-fg) disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
     error: 'px-3.5 text-small text-(--nav-error)',
     done: 'px-3.5 text-body/[1.3] text-(--nav-fg)',
+    closing: 'px-3.5 text-small text-(--nav-fg-muted)',
   },
 } as const;
 
@@ -66,6 +74,7 @@ export function FeedbackForm({
   source,
   defaultEmail = '',
   emailRef,
+  onSent,
   onDone,
 }: {
   variant: Variant;
@@ -73,7 +82,9 @@ export function FeedbackForm({
   defaultEmail?: string;
   /** The email field, for the modal to focus. */
   emailRef?: RefObject<HTMLInputElement | null>;
-  /** After sending: shows a Close button that calls this. */
+  /** Called once the message is sent (the caller can retitle: "Thanks!"). */
+  onSent?: () => void;
+  /** Called 5 seconds after sending: close the modal, or go back in the panel. */
   onDone?: () => void;
 }) {
   const s = STYLES[variant];
@@ -100,22 +111,37 @@ export function FeedbackForm({
     if (sent) doneRef.current?.focus();
   }, [sent]);
 
+  // After sending, count down and then close (or go back).
+  const [left, setLeft] = useState(CLOSE_SECONDS);
+  const doneCallback = useRef(onDone);
+  useEffect(() => {
+    doneCallback.current = onDone;
+  }, [onDone]);
+  useEffect(() => {
+    if (!sent) return;
+    const id = window.setInterval(() => setLeft((n) => n - 1), 1000);
+    return () => window.clearInterval(id);
+  }, [sent]);
+  useEffect(() => {
+    if (sent && left <= 0) doneCallback.current?.();
+  }, [sent, left]);
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (pending) return;
     const address = email.trim();
     const text = message.trim();
     const badEmail = !address
-      ? 'Enter your email address.'
+      ? landingCopy.feedback.errors.enterEmail
       : !FEEDBACK_EMAIL.test(address)
-        ? 'That doesn’t look like an email address.'
+        ? landingCopy.feedback.errors.badEmail
         : null;
     const badMessage = !text
-      ? 'Write your message.'
+      ? landingCopy.feedback.errors.writeMessage
       : text.length < FEEDBACK_MIN
-        ? 'Write a little more.'
+        ? landingCopy.feedback.errors.writeMore
         : text.length > FEEDBACK_MAX
-          ? `Keep it under ${FEEDBACK_MAX} characters.`
+          ? landingCopy.feedback.errors.tooLong(FEEDBACK_MAX)
           : null;
     setEmailError(badEmail);
     setMessageError(badMessage);
@@ -131,12 +157,13 @@ export function FeedbackForm({
       });
       if (!response.ok) {
         const data = (await response.json().catch(() => null)) as { error?: string } | null;
-        setError(data?.error ?? 'Your message didn’t send. Try again in a moment.');
+        setError(data?.error ?? landingCopy.feedback.errors.notSent);
         return;
       }
       setSent(true);
+      onSent?.();
     } catch {
-      setError('Your message didn’t send. Check your connection and try again.');
+      setError(landingCopy.feedback.errors.offline);
     } finally {
       setPending(false);
     }
@@ -144,14 +171,14 @@ export function FeedbackForm({
 
   if (sent) {
     return (
-      <div className={s.form}>
+      <div className={cn(s.form, s.sentGap)}>
         <p ref={doneRef} tabIndex={-1} role="status" className={cn(s.done, 'outline-none')}>
-          Thanks, message sent. You’ll hear back at {email.trim()}.
+          {landingCopy.feedback.sent}
         </p>
         {onDone ? (
-          <button type="button" onClick={onDone} className={s.button}>
-            Close
-          </button>
+          <p className={s.closing} aria-hidden="true">
+            {landingCopy.feedback.closesIn(Math.max(left, 0))}
+          </p>
         ) : null}
       </div>
     );
@@ -162,7 +189,7 @@ export function FeedbackForm({
     <form className={s.form} onSubmit={handleSubmit} noValidate>
       <div className={s.group}>
         <label htmlFor={`${id}-email`} className={s.label}>
-          Your email
+          {landingCopy.feedback.emailLabel}
         </label>
         <input
           ref={emailRef}
@@ -192,13 +219,13 @@ export function FeedbackForm({
       </div>
       <div className={s.group}>
         <label htmlFor={`${id}-message`} className={s.label}>
-          Message
+          {landingCopy.feedback.messageLabel}
         </label>
         <textarea
           ref={areaRef}
           id={`${id}-message`}
           rows={5}
-          placeholder="An idea, a bug, a feed that won’t load…"
+          placeholder={landingCopy.feedback.messagePlaceholder}
           value={message}
           maxLength={FEEDBACK_MAX + 500}
           onChange={(event) => {
@@ -207,12 +234,14 @@ export function FeedbackForm({
           }}
           disabled={pending}
           aria-invalid={messageError ? true : undefined}
-          aria-describedby={`${id}-message-hint`}
+          aria-describedby={messageError ? `${id}-message-error` : undefined}
           className={cn(s.field, s.area, messageError ? s.fieldBad : s.fieldOk)}
         />
-        <p id={`${id}-message-hint`} role={messageError ? 'alert' : undefined} className={messageError ? s.hintBad : s.hint}>
-          {messageError ?? 'We read every message and reply by email.'}
-        </p>
+        {messageError ? (
+          <p id={`${id}-message-error`} role="alert" className={s.hintBad}>
+            {messageError}
+          </p>
+        ) : null}
       </div>
       {/* Honeypot: hidden from people and screen readers; bots fill it in. */}
       <input
@@ -229,10 +258,10 @@ export function FeedbackForm({
         {pending ? (
           <>
             <Spinner />
-            Sending…
+            {landingCopy.feedback.sending}
           </>
         ) : (
-          'Send feedback'
+          landingCopy.feedback.send
         )}
       </button>
       {error ? (

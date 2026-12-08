@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { apiCopy } from '@/content/api';
 import { addNewsletterSignup } from '@/lib/newsletter';
 
 export const dynamic = 'force-dynamic';
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { email?: unknown } | null;
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
   if (email.length > 254 || !EMAIL.test(email)) {
-    return NextResponse.json({ error: 'Enter a valid email address.' }, { status: 400 });
+    return NextResponse.json({ error: apiCopy.generic.enterValidEmail }, { status: 400 });
   }
   try {
     await addNewsletterSignup(email);

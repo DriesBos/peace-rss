@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { PublicApiError } from '@/lib/apiErrors';
 import { stripTrackingParams } from '@/lib/cleanUrl';
@@ -111,7 +112,7 @@ export async function agentDiscoverFeed(
   input: string,
 ): Promise<DiscoverResult> {
   const url = stripTrackingParams(input);
-  if (!url) throw new PublicApiError('url is required', 400);
+  if (!url) throw new PublicApiError(apiCopy.mcp.urlRequired, 400);
 
   let found: DiscoveredFeed[] = [];
   const special =
@@ -121,7 +122,7 @@ export async function agentDiscoverFeed(
     found = [{ url: special, title: '', type: 'rss' }];
   } else {
     if (!parseHttpUrl(url)) {
-      throw new PublicApiError('url must start with http:// or https://', 400);
+      throw new PublicApiError(apiCopy.mcp.urlScheme, 400);
     }
     try {
       found = await discoverFeedsForUrl(ctx.token, url);
@@ -150,7 +151,7 @@ export async function agentDiscoverFeed(
 async function resolveTagNames(userId: string, names: string[]): Promise<number[]> {
   const wanted = [...new Set(names.map((name) => name.trim()).filter(Boolean))];
   if (wanted.length === 0) return [];
-  if (wanted.length > 20) throw new PublicApiError('Use at most 20 tags', 400);
+  if (wanted.length > 20) throw new PublicApiError(apiCopy.mcp.tooManyTags, 400);
 
   const bySlug = new Map((await listTags(userId)).map((tag) => [tag.slug, tag.id]));
   const ids: number[] = [];
@@ -170,7 +171,7 @@ async function resolveTagNames(userId: string, names: string[]): Promise<number[
 async function getAgentFeed(userId: string, feedId: number): Promise<AgentFeed> {
   const [feeds, names] = await Promise.all([listFeeds(userId), tagNameMap(userId)]);
   const feed = feeds.find((row) => row.id === feedId);
-  if (!feed) throw new PublicApiError('Feed not found', 404);
+  if (!feed) throw new PublicApiError(apiCopy.feeds.notFound, 404);
   return toAgentFeed(feed, names);
 }
 
@@ -203,8 +204,7 @@ export async function agentAddFeed(
     if (!exact) {
       return {
         status: 'choose_one',
-        message:
-          'This page has several feeds. Call add_feed again with one of the candidate URLs.',
+        message: apiCopy.mcp.severalFeeds,
         candidates: discovered.feeds.map(({ url, title, type }) => ({ url, title, type })),
       };
     }
@@ -245,7 +245,7 @@ export async function agentAddFeed(
       }
       return {
         status: 'not_found',
-        message: `No readable RSS or Atom feed at ${feedUrl}. Try discover_feed on the site's home page, or look for a /feed, /rss or /atom.xml URL.`,
+        message: apiCopy.mcp.noReadableFeed(feedUrl),
       };
     }
     throw err;
@@ -285,7 +285,7 @@ export async function agentSetFeedTags(
 export async function agentCreateTag(userId: string, name: string): Promise<AgentTag> {
   const { id } = await createTag(userId, name);
   const tag = (await agentListTags(userId)).find((item) => item.id === id);
-  if (!tag) throw new PublicApiError('Tag not found', 404);
+  if (!tag) throw new PublicApiError(apiCopy.tags.notFound, 404);
   return tag;
 }
 
@@ -297,7 +297,7 @@ export async function agentRenameTag(
 ): Promise<AgentTag> {
   await renameTag(userId, tagId, name);
   const tag = (await agentListTags(userId)).find((item) => item.id === tagId);
-  if (!tag) throw new PublicApiError('Tag not found', 404);
+  if (!tag) throw new PublicApiError(apiCopy.tags.notFound, 404);
   return tag;
 }
 
@@ -311,17 +311,17 @@ export async function agentUpdateFeed(
   const payload: Record<string, string> = {};
   if (changes.title !== undefined) {
     const title = changes.title.trim();
-    if (!title) throw new PublicApiError('title cannot be empty', 400);
+    if (!title) throw new PublicApiError(apiCopy.mcp.titleEmpty, 400);
     payload.title = title.slice(0, 200);
   }
   if (changes.feed_url !== undefined) {
     if (!parseHttpUrl(changes.feed_url.trim())) {
-      throw new PublicApiError('feed_url must start with http:// or https://', 400);
+      throw new PublicApiError(apiCopy.mcp.feedUrlScheme, 400);
     }
     payload.feed_url = changes.feed_url.trim();
   }
   if (Object.keys(payload).length === 0) {
-    throw new PublicApiError('Give a title or a feed_url to change', 400);
+    throw new PublicApiError(apiCopy.mcp.nothingToChange, 400);
   }
   try {
     await mfFetchUser(ctx.token, `/v1/feeds/${feedId}`, {
@@ -332,8 +332,8 @@ export async function agentUpdateFeed(
     if (err instanceof MinifluxApiError && err.publicStatus < 500) {
       throw new PublicApiError(
         err.body.toLowerCase().includes('already exists')
-          ? 'Another feed already uses this feed URL'
-          : 'Miniflux refused the change. Check the feed URL.',
+          ? apiCopy.mcp.feedUrlTaken
+          : apiCopy.mcp.minifluxRefused,
         400,
       );
     }
@@ -398,7 +398,7 @@ export async function agentSetStar(
   starred: boolean,
 ): Promise<{ id: number; title: string; starred: boolean }> {
   const entry = await getEntry(ctx.userId, entryId);
-  if (!entry) throw new PublicApiError('Post not found', 404);
+  if (!entry) throw new PublicApiError(apiCopy.mcp.postNotFound, 404);
   if (entry.starred !== starred) {
     try {
       await mfFetchUser<void>(ctx.token, `/v1/entries/${entryId}/bookmark`, {

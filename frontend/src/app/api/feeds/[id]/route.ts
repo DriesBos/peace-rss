@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { requireMinifluxToken } from '@/lib/minifluxAuth';
@@ -62,14 +63,14 @@ export async function PUT(
     const feedId = parseInt(id, 10);
 
     if (isNaN(feedId)) {
-      return NextResponse.json({ error: 'Invalid feed ID' }, { status: 400 });
+      return NextResponse.json({ error: apiCopy.feeds.invalidId }, { status: 400 });
     }
 
     // 4. Parse request body
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
       return NextResponse.json(
-        { error: 'Invalid request body' },
+        { error: apiCopy.generic.invalidBody },
         { status: 400 }
       );
     }
@@ -125,7 +126,7 @@ export async function PUT(
     } else if (category_id !== undefined && category_id !== null) {
       if (!Number.isInteger(category_id) || category_id <= 0) {
         return NextResponse.json(
-          { error: 'Invalid category ID' },
+          { error: apiCopy.feeds.invalidCategoryId },
           { status: 400 },
         );
       }
@@ -137,7 +138,7 @@ export async function PUT(
       const target = categories.find((cat) => cat.id === category_id);
       if (target && isProtectedCategoryTitle(target.title)) {
         return NextResponse.json(
-          { error: `${target.title.trim()} category is managed automatically.` },
+          { error: apiCopy.feeds.categoryManaged(target.title.trim()) },
           { status: 400 },
         );
       }
@@ -184,7 +185,7 @@ export async function DELETE(
     const feedId = parseInt(id, 10);
 
     if (isNaN(feedId)) {
-      return NextResponse.json({ error: 'Invalid feed ID' }, { status: 400 });
+      return NextResponse.json({ error: apiCopy.feeds.invalidId }, { status: 400 });
     }
 
     // A web feed (our /feeds/web/<token>) goes with its Miniflux feed.

@@ -1,6 +1,7 @@
 'use client';
 
 import { createPortal } from 'react-dom';
+import { readerCopy } from '@/content/reader';
 import { useRouter } from 'next/navigation';
 import { NavDock } from '@/components/Nav/NavDock';
 import { useHideOnScroll } from '@/hooks/useHideOnScroll';
@@ -19,7 +20,7 @@ export type BackButtonProps = {
  */
 export function BackButton({
   href = '/',
-  ariaLabel = 'Back to home',
+  ariaLabel = readerCopy.pages.backToHome,
 }: BackButtonProps) {
   const router = useRouter();
   const backHidden = useHideOnScroll(true);

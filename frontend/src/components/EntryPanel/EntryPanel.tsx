@@ -1,6 +1,7 @@
 "use client";
 
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
+import { readerCopy } from "@/content/reader";
 import type { CSSProperties, ImgHTMLAttributes, ReactNode } from "react";
 import { Loader } from "@/components/Loader/Loader";
 import { useImageLoadState } from "@/hooks/useImageLoadState";
@@ -59,7 +60,7 @@ function YouTubeInline({
         <iframe
           className="entry-youtube-iframe"
           src={embedUrl}
-          title={title || "YouTube video"}
+          title={title || readerCopy.article.youtubeVideo}
           loading="lazy"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           referrerPolicy="strict-origin-when-cross-origin"
@@ -75,7 +76,7 @@ function YouTubeInline({
           onClick={onOpenLink}
           onAuxClick={onOpenLink}
         >
-          Open on YouTube
+          {readerCopy.article.openOnYouTube}
         </a>
       ) : null}
     </div>
@@ -776,7 +777,7 @@ export function EntryPanel({
       phase={phase}
       onPhaseChange={onPhaseChange}
       onAfterClose={() => setDisplayEntry(null)}
-      ariaLabel="Article"
+      ariaLabel={readerCopy.article.label}
       focusRef={headingRef}
       anchorSelector={entry ? entryCardSelector(entry.id) : null}
     >
@@ -812,7 +813,7 @@ export function EntryPanel({
                   {hasSourceMeta ? (
                     <p>
                       <i>
-                        {currentEntry.author && `By: ${currentEntry.author}, `}
+                        {currentEntry.author && readerCopy.article.byAuthor(currentEntry.author)}
                         {sourceFeedTitle ?? ""}
                       </i>
                     </p>
@@ -833,7 +834,7 @@ export function EntryPanel({
                     // itself, several get their file names.
                     title:
                       files.length === 1
-                        ? currentEntry.title || "Episode"
+                        ? currentEntry.title || readerCopy.article.episode
                         : titleFromUrl(file.url) ||
                           `${currentEntry.title || "Audio"} (${index + 1})`,
                     entryId: currentEntry.id,
@@ -899,8 +900,8 @@ export function EntryPanel({
             <div>
               <div className="flex flex-col items-center justify-center gap-4 px-gutter text-body text-fg-muted">
                 {originalFetchFailed
-                  ? "Could not fetch original content."
-                  : "No content available."}
+                  ? readerCopy.article.fetchFailed
+                  : readerCopy.article.noContent}
               </div>
               <div>
                 <a
@@ -910,7 +911,7 @@ export function EntryPanel({
                   onClick={onOpenExternalLink}
                   onAuxClick={onOpenExternalLink}
                 >
-                  Open source
+                  {readerCopy.article.openSource}
                 </a>
               </div>
             </div>

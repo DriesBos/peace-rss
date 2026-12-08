@@ -1,11 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { landingCopy } from '@/content/landing';
 import { AgentPrompt, AgentScreen, useAgentSession } from './AgentScreen';
 import { ArticleScreen, type ArticleFormat } from './ArticleScreen';
 import { FeedScreen } from './FeedScreen';
 import { MOCK_SOURCES, type MockSourceId } from './mockFeed';
 import { Phone } from './Phone';
+import { SlidingPill, useSlidingPill } from '../Nav/SlidingPill';
 
 /* Nav-style glass, as in the reader's menu. */
 const glassPanel =
@@ -209,8 +211,8 @@ function SourcesFeature() {
     <FeatureRow
       mobileControls="overlay"
       titleRef={titleRef}
-      title="No algorithm. Just the dots you pick."
-      text="Follow blogs, websites, podcasts and YouTube, not just RSS. Switch sources on and off. The list only ever shows what you chose, newest first."
+      title={landingCopy.features.sources.title}
+      text={landingCopy.features.sources.text}
       controls={
         <ul className={`${glassPanel} flex w-[248px] flex-col`}>
           {MOCK_SOURCES.map((source) => {
@@ -269,6 +271,8 @@ function FormatsFeature() {
   const lastTouch = useRef(0);
   const listening = useRef(false);
   const formatRef = useRef(format);
+  // One dark pill that slides to the picked format, as in the app's menu.
+  const { groupRef: pillGroupRef, box: pillBox } = useSlidingPill<HTMLDivElement>(format);
 
   useEffect(() => {
     formatRef.current = format;
@@ -320,21 +324,28 @@ function FormatsFeature() {
       flip
       mobileControls="below"
       titleRef={titleRef}
-      title="Build the feed that inspires you."
-      text="Create attention for blogs, websites, newsletters, podcasts and videos that give you focus and energy."
+      title={landingCopy.features.formats.title}
+      text={landingCopy.features.formats.text}
       controls={
-        <div role="group" aria-label="Show the page for" className={`${glassPanel} inline-flex gap-1 rounded-full`}>
+        <div
+          ref={pillGroupRef}
+          role="group"
+          aria-label={landingCopy.features.formats.pickerLabel}
+          className={`${glassPanel} relative inline-flex gap-1 rounded-full`}
+        >
+          <SlidingPill box={pillBox} className="bg-[#1f2124]" />
           {FORMATS.map((option) => (
             <button
               key={option}
               type="button"
               aria-pressed={format === option}
+              data-pill-active={format === option || undefined}
               onClick={() => {
                 lastTouch.current = Date.now();
                 setFormat(option);
               }}
-              className={`${row} cursor-pointer px-4 motion-safe:transition-colors ${
-                format === option ? 'bg-[#1f2124] text-[#fff]' : ''
+              className={`${row} relative cursor-pointer px-4 motion-safe:transition-colors motion-safe:duration-(--duration-base) ${
+                format === option ? 'text-[#fff]' : ''
               }`}
             >
               {option}
@@ -358,8 +369,8 @@ function AgentFeature() {
     <FeatureRow
       mobileControls="overlay"
       compact
-      title="Curate by hand or let your agent do the work."
-      text="Add journalists you admire, or give your agent a list of favorites."
+      title={landingCopy.features.agent.title}
+      text={landingCopy.features.agent.text}
       controls={<AgentPrompt session={session} />}
       phone={
         <Phone>

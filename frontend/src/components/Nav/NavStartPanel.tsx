@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { navCopy } from '@/content/nav';
 import Link from 'next/link';
 import { NavLinkRow } from './navUi';
 import { NavMcpPanel } from './NavMcpPanel';
@@ -29,7 +30,7 @@ export function NavStartPanel({ isLoading }: NavStartPanelProps) {
   return (
     <>
       <NavLinkRow
-        label={opml.importing ? 'Importing…' : 'Import a backup (.opml)'}
+        label={opml.importing ? navCopy.start.importing : navCopy.start.importBackup}
         onClick={opml.chooseFile}
         disabled={isLoading || opml.busy}
       />
@@ -37,16 +38,16 @@ export function NavStartPanel({ isLoading }: NavStartPanelProps) {
         ref={opmlInputRef}
         type="file"
         hidden
-        aria-label="Choose a feed backup file (.opml)"
+        aria-label={navCopy.settings.chooseBackupFile}
         accept=".opml,.xml,text/xml,application/xml"
         onChange={(event) => void opml.importFile(event)}
       />
-      <NavLinkRow label="Connect your AI agent" onClick={() => setView('mcp')} />
+      <NavLinkRow label={navCopy.start.connectAgent} onClick={() => setView('mcp')} />
       <Link
         href="/tips"
         className="flex h-10 w-full shrink-0 items-center rounded-(--nav-radius-item) px-2.5 text-body/[1.25] text-(--nav-fg-muted)"
       >
-        How Komorebi works
+        {navCopy.start.howItWorks}
       </Link>
     </>
   );

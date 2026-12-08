@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { landingCopy } from '@/content/landing';
 import gsap from 'gsap';
 import { Flip } from 'gsap/Flip';
 import { IconArrowShortRight } from '@/components/icons/IconArrowShortRight';
@@ -138,7 +139,7 @@ function round(set: Round): Step[] {
   const travel = `travel-${set}`;
   const team = `writers-${set}`;
   return [
-    { kind: 'prompt', text: 'Add the feeds from my favorite websites' },
+    { kind: 'prompt', text: landingCopy.demo.agent.prompts.favorites },
     {
       kind: 'call',
       text: 'create_tag({name: "Favorites"})',
@@ -161,13 +162,13 @@ function round(set: Round): Step[] {
       apply: (state) => renameFeed(RENAME.feed.id, RENAME.feed.from)(renameTag(READING.id, RENAME.tag.from)(state)),
     },
 
-    { kind: 'prompt', text: 'Show my most used tags first' },
+    { kind: 'prompt', text: landingCopy.demo.agent.prompts.sortTags },
     { kind: 'call', text: 'list_tags()', target: 'tag:reading' },
     { kind: 'call', text: 'sort_tags({by: "feeds"})', apply: byCount, target: 'tag:reading' },
     // Last round's Travel is now well below the fold.
     { kind: 'quiet', text: '', apply: withoutTag(`travel-${other}`) },
 
-    { kind: 'prompt', text: 'Tag everything about Japan as Travel.' },
+    { kind: 'prompt', text: landingCopy.demo.agent.prompts.travel },
     {
       kind: 'call',
       text: 'create_tag({name: "Travel"})',
@@ -187,7 +188,7 @@ function round(set: Round): Step[] {
     ),
     { kind: 'quiet', text: '', apply: withoutTag(`writers-${other}`) },
 
-    { kind: 'prompt', text: 'Follow these three journalists and group them under Writers.' },
+    { kind: 'prompt', text: landingCopy.demo.agent.prompts.writers },
     {
       kind: 'call',
       text: 'create_tag({name: "Writers"})',
@@ -204,7 +205,7 @@ function round(set: Round): Step[] {
     ),
     { kind: 'quiet', text: '', apply: withoutTag(fav) },
 
-    { kind: 'prompt', text: 'Rename Reading to Next reads, and A friend’s blog to Sarah’s journey.' },
+    { kind: 'prompt', text: landingCopy.demo.agent.prompts.rename },
     {
       kind: 'call',
       text: `rename_tag({tag: "${RENAME.tag.from}", name: "${RENAME.tag.to}"})`,
@@ -454,7 +455,7 @@ export function AgentPrompt({ session }: { session: AgentSession }) {
               <span className="ml-px inline-block h-[1.05em] w-px translate-y-[0.15em] bg-[#1f2124]" />
             </>
           ) : (
-            <span className="text-[14px] text-[rgb(31_33_36/0.45)]">Ask your agent</span>
+            <span className="text-[14px] text-[rgb(31_33_36/0.45)]">{landingCopy.demo.agent.ask}</span>
           )}
         </p>
         <span
@@ -682,7 +683,7 @@ export function AgentScreen({ session }: { session: AgentSession }) {
     <div ref={rootRef} className="flex h-full flex-col">
       <div className="h-[60%] overflow-clip bg-[#f2f2f1] px-3 pt-9">
         <div ref={listRef} className="flex flex-col">
-          <h3 className="px-2.5 pb-2 text-[12px]/[1] tracking-[0.06em] text-[rgb(0_0_0/0.42)]">Tags</h3>
+          <h3 className="px-2.5 pb-2 text-[12px]/[1] tracking-[0.06em] text-[rgb(0_0_0/0.42)]">{landingCopy.demo.agent.tags}</h3>
           {view.shown.map((tag) => (
             <div key={tag.id} data-flip-id={tag.id}>
               <Reveal open={tag.open}>

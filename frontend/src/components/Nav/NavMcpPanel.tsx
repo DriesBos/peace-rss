@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { navCopy } from '@/content/nav';
 import { toast } from 'sonner';
 import { fetchJson } from '@/app/_lib/fetchJson';
 import { IconCopy } from '@/components/icons/IconCopy';
@@ -46,8 +47,8 @@ async function copy(text: string, what: string) {
     }
   }
   if (!ok) ok = copyWithTextarea(text);
-  if (ok) toast.success(`${what} copied`);
-  else toast.error('Could not copy. Select the text and copy it by hand.');
+  if (ok) toast.success(navCopy.mcp.copied(what));
+  else toast.error(navCopy.mcp.copyFailed);
 }
 
 /** A label, a value on one line, and a copy button. */
@@ -58,7 +59,7 @@ function CopyRow({ label, value, copyText }: { label: string; value: string; cop
         <span className="text-small text-(--nav-fg-muted)">{label}</span>
         <span className="truncate text-body/[1.25] text-(--nav-fg)">{value}</span>
       </div>
-      <RowIconButton aria-label={`Copy ${label.toLowerCase()}`} onClick={() => void copy(copyText, label)}>
+      <RowIconButton aria-label={navCopy.mcpPanel.copyLabel(label.toLowerCase())} onClick={() => void copy(copyText, label)}>
         <IconCopy />
       </RowIconButton>
     </div>
@@ -81,7 +82,7 @@ export function NavMcpPanel({ onBack }: { onBack: () => void }) {
     fetchJson<{ token: string }>('/api/mcp-token')
       .then((data) => setToken(data.token))
       .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : 'Could not load the token.'),
+        setError(err instanceof Error ? err.message : navCopy.mcp.loadTokenFailed),
       );
   }, []);
 
@@ -91,9 +92,9 @@ export function NavMcpPanel({ onBack }: { onBack: () => void }) {
     try {
       const data = await fetchJson<{ token: string }>('/api/mcp-token', { method: 'POST' });
       setToken(data.token);
-      toast.success('Token regenerated. Update it in your agents.');
+      toast.success(navCopy.mcp.regenerated);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not make a new token.');
+      toast.error(err instanceof Error ? err.message : navCopy.mcp.regenerateFailed);
     } finally {
       setRotating(false);
     }
@@ -101,31 +102,22 @@ export function NavMcpPanel({ onBack }: { onBack: () => void }) {
 
   // Pasted into any agent: it connects itself, then knows what it can do.
   const setupPrompt = token
-    ? [
-        'Connect to my Komorebi Reader (RSS reader) MCP server so you can manage my feeds.',
-        `Server URL: ${serverUrl} (remote MCP, Streamable HTTP)`,
-        `Auth header: Authorization: Bearer ${token}`,
-        `In Claude Code: claude mcp add -s user --transport http komorebi ${serverUrl} --header "Authorization: Bearer ${token}"`,
-        'You can add and edit feeds, create and rename tags, star posts and export an OPML backup. You cannot delete anything.',
-        'When connected, show me my feeds and tags, then ask what kind of feeds I want you to find.',
-      ].join('\n')
+    ? navCopy.mcpPanel.prompt(serverUrl, token)
     : '';
 
   // Extra bottom padding (8px with the panel's 4px) shows the panel ends here.
   return (
     <div className="flex flex-col gap-1 pb-1">
-      <PanelHeader title="MCP" onBack={onBack} />
-      <Note>
-        Give your AI agent access to add and edit feeds. Paste the setup prompt into your agent.
-      </Note>
-      <CopyRow label="Server URL" value={serverUrl} copyText={serverUrl} />
+      <PanelHeader title={navCopy.mcpPanel.title} onBack={onBack} />
+      <Note>{navCopy.mcpPanel.intro}</Note>
+      <CopyRow label={navCopy.mcpPanel.serverUrl} value={serverUrl} copyText={serverUrl} />
       {token ? (
         <>
-          <CopyRow label="Token" value={`${token.slice(0, 8)}…${token.slice(-4)}`} copyText={token} />
-          <CopyRow label="Setup prompt" value="Paste into your agent" copyText={setupPrompt} />
+          <CopyRow label={navCopy.mcpPanel.token} value={`${token.slice(0, 8)}…${token.slice(-4)}`} copyText={token} />
+          <CopyRow label={navCopy.mcpPanel.setupPrompt} value={navCopy.mcpPanel.setupPromptValue} copyText={setupPrompt} />
         </>
       ) : (
-        <Note>{error ?? 'Loading token…'}</Note>
+        <Note>{error ?? navCopy.mcp.loadingToken}</Note>
       )}
       <div className="flex justify-end">
         <button
@@ -134,7 +126,7 @@ export function NavMcpPanel({ onBack }: { onBack: () => void }) {
           disabled={!token || rotating}
           onClick={() => (confirming ? void rotate() : setConfirming(true))}
         >
-          {rotating ? 'Regenerating…' : confirming ? 'Confirm: regenerate' : 'Regenerate token'}
+          {rotating ? navCopy.mcpPanel.regenerating : confirming ? navCopy.mcpPanel.confirmRegenerate : navCopy.mcpPanel.regenerate}
         </button>
       </div>
     </div>

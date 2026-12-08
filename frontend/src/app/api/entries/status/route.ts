@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { NextResponse } from 'next/server';
 import { PublicApiError, apiErrorResponse } from '@/lib/apiErrors';
@@ -18,10 +19,10 @@ export async function POST(request: Request) {
     const status = body.status;
 
     if (entryIds.length === 0) {
-      throw new PublicApiError('Missing or invalid entry_ids', 400);
+      throw new PublicApiError(apiCopy.entries.invalidIds, 400);
     }
     if (status !== 'read' && status !== 'unread') {
-      throw new PublicApiError('Invalid status', 400);
+      throw new PublicApiError(apiCopy.entries.invalidStatus, 400);
     }
 
     // Miniflux first, so the two copies cannot disagree after a failure.

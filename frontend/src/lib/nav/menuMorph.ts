@@ -33,8 +33,13 @@ export const MORPH_ROW = MORPH_ITEM + MORPH_PAD * 2; // 56
 export const MORPH_WIDTH = 320; // 7 modules + padding
 /** Tab row: 6 modules of items plus padding on both sides. */
 export const MORPH_TAB_WIDTH = 260 + MORPH_PAD * 2; // 276
-/** Theme segment on the bottom left: 2 modules plus padding. */
-export const MORPH_THEME_WIDTH = 100;
+/**
+ * Theme segment on the bottom left (top right when the menu sits top-left):
+ * one module plus padding, the size of the close button. The bottom band
+ * lines up with the tab row, so the segment hangs straight down from it with
+ * its icon under the row's first item (Organize).
+ */
+export const MORPH_THEME_WIDTH = MORPH_ROW; // 56
 /** Search row band height without a panel. */
 export const MORPH_TOP_BASE = MORPH_PAD + MORPH_ITEM + MORPH_PAD; // 56
 
@@ -133,7 +138,7 @@ export const openParams = (panelHeight: number): MorphParams => ({
   topH: MORPH_TOP_BASE + (panelHeight > 0 ? panelHeight + MORPH_PAD : 0),
   tabW: MORPH_TAB_WIDTH,
   tabH: MORPH_ITEM,
-  botW: MORPH_WIDTH,
+  botW: MORPH_TAB_WIDTH,
   botH: MORPH_PAD + MORPH_ROW,
   themeW: MORPH_THEME_WIDTH,
   closeW: MORPH_ROW,

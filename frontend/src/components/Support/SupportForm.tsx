@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { navCopy } from '@/content/nav';
 import { toast } from 'sonner';
 import { fetchJson } from '@/app/_lib/fetchJson';
 import { cn } from '@/lib/cn';
@@ -121,14 +122,14 @@ export function SupportForm({
             const amount = centsRef.current;
             if (!amount) {
               event.paymentFailed?.({ reason: 'fail' });
-              setError(`Choose an amount from €${SUPPORT_MIN} to €${SUPPORT_MAX}.`);
+              setError(navCopy.supportForm.chooseAmount(SUPPORT_MIN, SUPPORT_MAX));
               return;
             }
             setError(null);
             const { error: submitError } = await elements.submit();
             if (submitError) {
               event.paymentFailed?.({ reason: 'fail' });
-              setError(submitError.message ?? 'Payment failed. Try again.');
+              setError(submitError.message ?? navCopy.support.paymentFailed);
               return;
             }
             try {
@@ -145,16 +146,16 @@ export function SupportForm({
                 redirect: 'if_required',
               });
               if (payError) {
-                setError(payError.message ?? 'Payment failed. Try again.');
+                setError(payError.message ?? navCopy.support.paymentFailed);
                 return;
               }
               setOutcome('paid');
               toast.success(
-                variant === 'landing' ? 'Thank you for your donation.' : 'Thank you for supporting Komorebi.',
+                variant === 'landing' ? navCopy.support.thanksToastLanding : navCopy.support.thanksToast,
               );
             } catch (err) {
               event.paymentFailed?.({ reason: 'fail' });
-              setError(err instanceof Error ? err.message : 'Payment failed. Try again.');
+              setError(err instanceof Error ? err.message : navCopy.support.paymentFailed);
             }
           })();
         });
@@ -174,13 +175,13 @@ export function SupportForm({
   if (outcome) {
     return (
       <div className={root} role="status">
-        <p className="px-2.5 text-body/[1.25]">Thank you.</p>
+        <p className="px-2.5 text-body/[1.25]">{navCopy.support.thanks}</p>
         <p className="px-2.5 text-small text-(--nav-fg-muted)">
           {outcome === 'pending'
-            ? 'Your payment is still processing. Nothing more to do here.'
+            ? navCopy.support.processing
             : variant === 'landing'
-              ? 'Your donation keeps Komorebi free, quiet and without ads.'
-              : 'Your support keeps Komorebi free, quiet and without ads.'}
+              ? navCopy.support.keepsFreeLanding
+              : navCopy.support.keepsFree}
         </p>
       </div>
     );
@@ -192,15 +193,14 @@ export function SupportForm({
     <div className={root}>
       {variant === 'nav' ? (
         <p className="px-2.5 text-small text-(--nav-fg-muted)">
-          Komorebi is free, without ads, made by one person. If it gives you calmer
-          reading, you can chip in once. No account, no subscription.
+          {navCopy.supportForm.intro}
         </p>
       ) : null}
 
       <div
         ref={groupRef}
         role="group"
-        aria-label="Amount"
+        aria-label={navCopy.supportForm.amount}
         className="relative grid grid-cols-5 gap-1 rounded-full bg-(--nav-tab) p-1"
       >
         <SlidingPill box={box} />
@@ -221,7 +221,7 @@ export function SupportForm({
                 active ? 'text-(--nav-fg)' : 'text-(--nav-fg-muted) hover:text-(--nav-fg)',
               )}
             >
-              {option === 'other' ? 'Other' : `€${option}`}
+              {option === 'other' ? navCopy.supportForm.other : `€${option}`}
             </button>
           );
         })}
@@ -235,7 +235,7 @@ export function SupportForm({
             value={other}
             onChange={(event) => setOther(event.target.value)}
             placeholder="15"
-            aria-label={`Amount in euro, €${SUPPORT_MIN} to €${SUPPORT_MAX}`}
+            aria-label={navCopy.supportForm.amountInEuro(SUPPORT_MIN, SUPPORT_MAX)}
             className="min-w-0 flex-1 bg-transparent text-(--nav-fg) placeholder:text-(--nav-fg-muted)"
           />
         </label>
@@ -243,7 +243,7 @@ export function SupportForm({
 
       {publishableKey === null ? (
         <p className="px-2.5 text-small text-(--nav-fg-muted)">
-          {variant === 'landing' ? 'Donations aren’t set up yet.' : 'Support isn’t set up yet.'}
+          {variant === 'landing' ? navCopy.support.notSetUpLanding : navCopy.support.notSetUp}
         </p>
       ) : (
         <>
@@ -258,11 +258,11 @@ export function SupportForm({
           />
           {wallets === 'none' ? (
             <p className="px-2.5 text-small text-(--nav-fg-muted)">
-              Apple Pay or Google Pay isn’t available on this device.
+              {navCopy.support.noWallet}
             </p>
           ) : (
             <p className="px-2.5 text-small text-(--nav-fg-muted)">
-              {amountLabel ? `${amountLabel}, one time` : 'Enter an amount'}
+              {amountLabel ? navCopy.support.oneTime(amountLabel) : navCopy.support.enterAmount}
             </p>
           )}
         </>

@@ -4,12 +4,13 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation';
 import { authClient } from '@/lib/authClient';
 import { EMAIL, suggestEmail } from './emailTypos';
+import { landingCopy } from '@/content/landing';
 import { LandingModal } from './LandingModal';
 
 export type AuthMode = 'signin' | 'signup';
 type Step = 'form' | 'sent' | 'verifying';
 
-const EXPIRED = 'That link has expired or was already used. Request a new one.';
+const EXPIRED = landingCopy.signIn.errors.expired;
 
 // Sign-in tokens are 32 letters (Better Auth's default generator).
 const BARE_TOKEN = /^[A-Za-z0-9]{32}$/;
@@ -37,16 +38,8 @@ function linkToken(text: string): string | null {
 }
 
 const COPY: Record<AuthMode, { title: string; swap: string; swapAction: string }> = {
-  signup: {
-    title: 'Start reading',
-    swap: 'Already have an account?',
-    swapAction: 'Sign in',
-  },
-  signin: {
-    title: 'Welcome back',
-    swap: 'New here?',
-    swapAction: 'Sign up',
-  },
+  signup: landingCopy.signIn.signup,
+  signin: landingCopy.signIn.signin,
 };
 
 const LAST_EMAIL_KEY = 'komorebi:last-email';
@@ -206,7 +199,7 @@ export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignI
     try {
       const { error: authError } = await authClient.signIn.magicLink({ email: address, callbackURL: '/' });
       if (authError) {
-        setError(authError.message ?? 'Something went wrong. Try again.');
+        setError(authError.message ?? landingCopy.signIn.errors.generic);
         return false;
       }
       try {
@@ -219,7 +212,7 @@ export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignI
       setResendAt(sentAt + RESEND_SECONDS * 1000);
       return true;
     } catch {
-      setError('Something went wrong. Try again.');
+      setError(landingCopy.signIn.errors.generic);
       return false;
     } finally {
       setPending(false);
@@ -237,11 +230,11 @@ export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignI
     const address = email.trim();
     setChecked(true);
     if (!address) {
-      setFieldError('Enter your email address.');
+      setFieldError(landingCopy.signIn.errors.enterEmail);
       return;
     }
     if (!EMAIL.test(address)) {
-      setFieldError('That doesn’t look like an email address.');
+      setFieldError(landingCopy.signIn.errors.badEmail);
       return;
     }
     setFieldError(null);
@@ -275,25 +268,26 @@ export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignI
 
   const copy = COPY[mode];
   const suggestion = checked && !fieldError ? suggestEmail(email) : null;
-  const title = step === 'verifying' ? 'Signing you in' : step === 'sent' ? 'Check your inbox' : copy.title;
+  const title = step === 'verifying' ? landingCopy.signIn.verifyingTitle : step === 'sent' ? landingCopy.signIn.sentTitle : copy.title;
 
   return (
     <LandingModal open={open} onClose={handleClose} title={title} initialFocus={inputRef}>
       {step === 'verifying' ? (
         <p className="text-[15px]/[1.4] text-[#4b4f54]" role="status">
-          One moment…
+          {landingCopy.signIn.oneMoment}
         </p>
       ) : step === 'sent' ? (
         <>
           <div className="flex flex-col gap-5">
             <p ref={sentRef} tabIndex={-1} role="status" className="text-[15px]/[1.45] text-[#4b4f54] outline-none">
-              {resent ? 'We sent a new link to ' : 'We sent a sign-in link to '}
-              <span className="text-[#1f2124]">{sentTo}</span>. It expires in 15 minutes.
+              {resent ? landingCopy.signIn.resentTo : landingCopy.signIn.sentTo}
+              <span className="text-[#1f2124]">{sentTo}</span>
+              {landingCopy.signIn.expiresIn}
             </p>
             {/* For the home-screen app: the link opens in Safari, so paste it here. */}
             <div className="flex flex-col gap-2">
               <label htmlFor="auth-paste" className="sr-only">
-                Sign-in link
+                {landingCopy.signIn.pasteLabel}
               </label>
               <div className="field-ring rounded-full">
                 <input
@@ -305,7 +299,7 @@ export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignI
                   autoCapitalize="off"
                   autoCorrect="off"
                   spellCheck={false}
-                  placeholder="Paste your sign-in link"
+                  placeholder={landingCopy.signIn.pastePlaceholder}
                   aria-describedby="auth-paste-hint"
                   value={pasted}
                   onChange={(event) => handlePaste(event.target.value)}
@@ -316,7 +310,7 @@ export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignI
                 />
               </div>
               <p id="auth-paste-hint" className="px-5 text-[13px]/[1.3] text-[#4b4f54]">
-                {pasted && !linkToken(pasted) ? 'That isn’t a sign-in link.' : 'Or open the link in the email.'}
+                {pasted && !linkToken(pasted) ? landingCopy.signIn.notALink : landingCopy.signIn.pasteHint}
               </p>
             </div>
             <button
@@ -328,12 +322,12 @@ export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignI
               {pending ? (
                 <>
                   <Spinner />
-                  Sending…
+                  {landingCopy.signIn.sending}
                 </>
               ) : waiting ? (
-                `Resend link in ${secondsLeft}s`
+                landingCopy.signIn.resendIn(secondsLeft)
               ) : (
-                'Resend link'
+                landingCopy.signIn.resend
               )}
             </button>
             {error && (
@@ -348,7 +342,7 @@ export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignI
               onClick={switchEmail}
               className="cursor-pointer text-[13px] text-[#1f2124] underline underline-offset-4"
             >
-              Use a different email
+              {landingCopy.signIn.differentEmail}
             </button>
           </p>
         </>
@@ -359,7 +353,7 @@ export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignI
               errors, which open their space smoothly. */}
           <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
             <label htmlFor="auth-email" className="sr-only">
-              Email
+              {landingCopy.signIn.emailLabel}
             </label>
             {/* Under the field, in one line: its error, a typo fix, or the hint. */}
             <div className="flex flex-col gap-2">
@@ -398,7 +392,7 @@ export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignI
                 {fieldError ??
                   (suggestion ? (
                     <>
-                      Did you mean{' '}
+                      {landingCopy.signIn.didYouMean}{' '}
                       <button
                         type="button"
                         onClick={() => {
@@ -412,7 +406,7 @@ export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignI
                       ?
                     </>
                   ) : (
-                    'Email, or paste your sign-in link'
+                    landingCopy.signIn.emailHint
                   ))}
               </p>
             </div>
@@ -433,7 +427,7 @@ export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignI
                   <path d="M1 4l2.5 2.5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </span>
-              Subscribe to newsletter
+              {landingCopy.signIn.newsletter}
             </label>
             <button
               type="submit"
@@ -443,10 +437,10 @@ export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignI
               {pending ? (
                 <>
                   <Spinner />
-                  Sending…
+                  {landingCopy.signIn.sending}
                 </>
               ) : (
-                'Send link'
+                landingCopy.signIn.sendLink
               )}
             </button>
 

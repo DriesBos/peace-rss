@@ -1,6 +1,7 @@
 'use client';
 
 import { MOCK_POSTS, mockDate, sourceName, type MockSourceId } from './mockFeed';
+import { landingCopy } from '@/content/landing';
 import { MetaLine } from './Phone';
 
 /**
@@ -18,9 +19,9 @@ export function FeedScreen({ enabled }: { enabled: Record<MockSourceId, boolean>
           empty ? 'opacity-100 motion-safe:delay-300' : 'opacity-0'
         }`}
       >
-        Nothing here yet.
+        {landingCopy.demo.feedEmpty}
         <br />
-        Switch a source on.
+        {landingCopy.demo.feedEmptyHint}
       </p>
       <ul className="flex flex-col">
         {MOCK_POSTS.map((post) => {

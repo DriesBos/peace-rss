@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { NextResponse } from 'next/server';
 import { PublicApiError, apiErrorResponse } from '@/lib/apiErrors';
@@ -47,7 +48,7 @@ export async function GET(request: Request) {
     if (!search && !starred) {
       const raw = url.searchParams.get('status') || 'unread';
       if (raw === 'unread' || raw === 'read') status = raw;
-      else if (raw !== 'all') throw new PublicApiError('Invalid status', 400);
+      else if (raw !== 'all') throw new PublicApiError(apiCopy.entries.invalidStatus, 400);
     }
 
     const requestedTagIds = parseIdCsv(url.searchParams.get('tags'));

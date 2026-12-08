@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { PublicApiError } from '@/lib/apiErrors';
 import {
@@ -29,7 +30,7 @@ export type McpTool = {
 function stringArg(args: Record<string, unknown>, key: string): string {
   const value = args[key];
   if (typeof value !== 'string' || !value.trim()) {
-    throw new PublicApiError(`${key} is required`, 400);
+    throw new PublicApiError(apiCopy.mcp.required(key), 400);
   }
   return value.trim();
 }
@@ -38,7 +39,7 @@ function tagsArg(args: Record<string, unknown>, key = 'tags'): string[] {
   const value = args[key];
   if (value === undefined || value === null) return [];
   if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) {
-    throw new PublicApiError(`${key} must be a list of tag names`, 400);
+    throw new PublicApiError(apiCopy.mcp.tagList(key), 400);
   }
   return value as string[];
 }
@@ -46,7 +47,7 @@ function tagsArg(args: Record<string, unknown>, key = 'tags'): string[] {
 function idArg(args: Record<string, unknown>, key: string): number {
   const value = args[key];
   if (!Number.isInteger(value) || (value as number) <= 0) {
-    throw new PublicApiError(`${key} must be an id`, 400);
+    throw new PublicApiError(apiCopy.mcp.mustBeId(key), 400);
   }
   return value as number;
 }
@@ -54,7 +55,7 @@ function idArg(args: Record<string, unknown>, key: string): number {
 function optionalString(args: Record<string, unknown>, key: string): string | undefined {
   const value = args[key];
   if (value === undefined || value === null) return undefined;
-  if (typeof value !== 'string') throw new PublicApiError(`${key} must be text`, 400);
+  if (typeof value !== 'string') throw new PublicApiError(apiCopy.mcp.mustBeText(key), 400);
   return value;
 }
 
@@ -147,10 +148,10 @@ const TOOLS: McpTool[] = [
     run: async (ctx, args) => {
       const feedId = args.feed_id;
       if (!Number.isInteger(feedId) || (feedId as number) <= 0) {
-        throw new PublicApiError('feed_id must be a feed id', 400);
+        throw new PublicApiError(apiCopy.mcp.feedIdInvalid, 400);
       }
       if (!Array.isArray(args.tags)) {
-        throw new PublicApiError('tags is required', 400);
+        throw new PublicApiError(apiCopy.mcp.tagsRequired, 400);
       }
       const mode = args.mode === 'add' ? 'add' : 'replace';
       return { feed: await agentSetFeedTags(ctx, feedId as number, tagsArg(args), mode) };
@@ -249,7 +250,7 @@ const TOOLS: McpTool[] = [
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: async (ctx, args) => {
-      if (typeof args.starred !== 'boolean') throw new PublicApiError('starred must be true or false', 400);
+      if (typeof args.starred !== 'boolean') throw new PublicApiError(apiCopy.mcp.starredBoolean, 400);
       return { post: await agentSetStar(ctx, idArg(args, 'post_id'), args.starred) };
     },
   },

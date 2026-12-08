@@ -1,3 +1,5 @@
+import { navCopy } from '@/content/nav';
+
 export const TYPE_SIZE_STORAGE_KEY = 'peace-rss-type-size';
 
 export const TYPE_SIZE_VALUES = ['default', 'larger'] as const;
@@ -6,10 +8,8 @@ export type TypeSize = (typeof TYPE_SIZE_VALUES)[number];
 
 export const DEFAULT_TYPE_SIZE: TypeSize = 'default';
 
-export const TYPE_SIZE_LABELS: Record<TypeSize, string> = {
-  default: 'Default',
-  larger: 'Larger',
-};
+/** Copy lives in src/content/nav.ts. */
+export const TYPE_SIZE_LABELS: Record<TypeSize, string> = navCopy.settings.options.typeSize;
 
 export function isTypeSize(value: string | null | undefined): value is TypeSize {
   return (

@@ -1,67 +1,95 @@
 {
-  "_comment": "DRAFT for Dries's review, written from what the code does on 8 December 2026. Not legal advice: have it checked before relying on it. The text of /terms and /privacy, shared by the landing and the app styles. Inline: **bold**, [label](/path), {email} for the contact address.",
+  "_comment": "DRAFT for Dries's review (8 December 2026), not legal advice: have it checked before relying on it. Rewritten after reading the policies of Feedbin, NewsBlur and NetNewsWire, and GDPR Art. 13 guidance (ICO). Adds what those leave out: legal basis per purpose, international transfers, retention per item, minimum age. Text of /terms and /privacy, shared by the landing and the app styles. Inline: **bold**, [label](/path), {email} for the contact address.",
   "updated": "8 December 2026",
   "contactEmail": "hello@driesbos.com",
   "privacy": {
     "title": "Privacy",
-    "description": "What Komorebi Reader stores about you, who else handles it, and your rights.",
+    "description": "What Komorebi Reader stores about you, why, who else handles it, and your rights.",
     "intro": [
-      "Komorebi Reader is made and run by Dries Bos, an individual based in Portugal. He is responsible for your data under the EU General Data Protection Regulation (GDPR). Questions or requests: {email}."
+      "Komorebi Reader is a free, non-profit feed reader, made and run by Dries Bos, an individual based in Portugal. He is the controller of your data under the EU General Data Protection Regulation (GDPR). Questions or requests: {email}.",
+      "The short version: we store only what it takes to run your reader. No ads, no analytics, no tracking, and we never sell your data."
     ],
     "sections": [
       {
-        "title": "What we store",
+        "title": "What we store, and why",
         "list": [
-          "**Your email address**, to sign you in with an emailed link. No passwords.",
-          "**Sign-in sessions**: one per device you sign in on, with the device’s IP address and browser name, kept for up to 90 days so you stay signed in.",
-          "**Your reader**: the feeds and websites you follow, your tags, what you have read and starred, and the articles fetched for you. This lives in a Miniflux account that is created for you.",
-          "**An MCP token**, if you connect an AI agent. It is stored hashed and encrypted, and making a new one cuts off the old one.",
-          "**Newsletter sign-up**: only if you tick the box, your email address and the date you confirmed it by signing in.",
-          "**Feedback**: if you send a message with the feedback form, it is emailed to us with your email address (so we can reply), whether you were signed in, and your browser name. It isn’t stored in our database; it stays in our inbox until we delete it."
+          "**Your email address**, to sign you in with an emailed link (there are no passwords) and to write to you about your account. Basis: running the service you signed up for.",
+          "**Sign-in sessions**: one per device, with that device’s IP address and browser name, kept for up to 90 days so you stay signed in and so we can spot misuse. Basis: running the service, and our interest in keeping accounts safe.",
+          "**Your reader**: the feeds you follow, your tags, what you have read and starred, and the articles fetched for you. Basis: running the service.",
+          "**Security counters**: IP addresses are counted for a few minutes to limit how many sign-in links and requests can be sent. Basis: our interest in keeping the service safe.",
+          "**An MCP token**, only if you connect an AI agent. It is stored hashed and encrypted, and making a new one cuts off the old one. Basis: running the service.",
+          "**Newsletter sign-up**: only if you tick the box, your email address, the date you signed up and the date you confirmed it by signing in. Basis: your consent, which you can withdraw at any time.",
+          "**Feedback**: a message you send with the feedback form is emailed to us with your email address (so we can reply), whether you were signed in, and your browser name. It isn’t stored in our database; it stays in our inbox until we delete it. Basis: our interest in answering you and improving the app."
         ],
         "after": [
-          "We don’t sell your data, show ads, or build a profile of you."
+          "That’s all. No analytics, no tracking pixels in our emails, no profiling, and no automated decisions about you."
         ]
       },
       {
         "title": "Who else handles it",
+        "paragraphs": [
+          "We use a few services to run Komorebi. Each only gets what it needs, and works for us under a data processing agreement:"
+        ],
         "list": [
           "**Amazon Web Services** (Lightsail, Frankfurt, Germany) hosts the server, its database and its backups.",
-          "**Resend** sends the sign-in emails, so it receives your email address.",
-          "**Stripe** handles tips, paid with Apple Pay or Google Pay. Your card details go to Stripe and your wallet, never to our server. Stripe receives the email address you give the wallet."
+          "**Resend** sends the sign-in and feedback emails, so it handles your email address and the message.",
+          "**Stripe**, only if you donate with Apple Pay or Google Pay. Your card details go to Stripe and your wallet, never to our server. Stripe keeps its own records as its privacy policy describes."
         ],
         "after": [
-          "The feeds you follow are fetched by our server, not your device. Images and videos inside articles load from the publisher’s own site, which then sees your IP address, as with any website. YouTube videos use YouTube’s privacy-enhanced mode."
+          "Resend sends our emails from its EU region (Ireland). Resend and Stripe are US companies, so some data can still reach the United States; that is covered by the EU–US Data Privacy Framework or the European Commission’s standard contractual clauses.",
+          "We share nothing else, unless the law requires it."
+        ]
+      },
+      {
+        "title": "Feeds and the sites you read",
+        "paragraphs": [
+          "Our server fetches the feeds you follow, so publishers see our server, not you. Images, audio and videos inside articles load from the publisher’s own site, which then sees your IP address, as with any website. YouTube videos use YouTube’s privacy-enhanced mode. When you open a link to the original site, its own privacy policy applies."
         ]
       },
       {
         "title": "Cookies and storage on your device",
         "paragraphs": [
-          "Komorebi sets one kind of cookie: the sign-in session, which keeps you signed in. There are no analytics, tracking or advertising cookies. Your display settings (theme, type size, font, layout, playback speed) and the last email you signed in with are kept in your browser’s local storage, on your device only."
+          "Komorebi sets one cookie: the sign-in session, which keeps you signed in. It is strictly necessary, so there is no cookie banner. There are no analytics, tracking or advertising cookies. Your display settings (theme, type size, font, layout, playback speed) and the last email you signed in with stay in your browser’s local storage, on your device only."
         ]
       },
       {
         "title": "How long we keep it",
-        "paragraphs": [
-          "We keep your data while you have an account. Ask us to delete your account and we remove your email, sessions, reader and tokens. Daily backups keep copies for up to 14 days before they are replaced. Tip records stay with Stripe as long as tax and accounting law requires."
+        "list": [
+          "**Account and reader**: while you have an account. Ask us to delete it and we remove your email, sessions, reader, tokens and newsletter sign-up.",
+          "**Sessions**: up to 90 days after you last used that device, or until you sign out.",
+          "**Backups**: daily copies of the database, each kept for 14 days and then replaced, so deleted data is fully gone within about two weeks.",
+          "**Feedback emails**: until the conversation is done and we clear our inbox.",
+          "**Donations**: Stripe and our accounts keep payment records as long as Portuguese tax law requires."
         ]
       },
       {
         "title": "Your rights",
         "paragraphs": [
-          "You can ask for a copy of your data, have it corrected or deleted, object to or limit how it is used, and take it with you (your feeds export as OPML in the app). Email {email} and we’ll answer within a month. You can also complain to a data protection authority, such as Portugal’s CNPD."
+          "You can ask for a copy of your data, have it corrected or deleted, object to or limit how it is used, withdraw consent, and take your data with you (your feeds export as OPML in the app). Email {email} and we’ll answer within a month, usually much sooner. If you think we got something wrong, you can complain to a data protection authority, such as Portugal’s CNPD (cnpd.pt) or the one where you live."
+        ]
+      },
+      {
+        "title": "Security",
+        "paragraphs": [
+          "Everything travels over HTTPS. The database is on a private server that only Dries can reach, sign-in links expire after 15 minutes, and tokens are stored hashed and encrypted. No system is perfect: if a breach ever affects your data, we’ll tell you and the authorities as the law requires."
         ]
       },
       {
         "title": "Newsletter",
         "paragraphs": [
-          "The newsletter is opt-in: we only add you if you tick the box when signing in or up. Every newsletter email has a link to unsubscribe, or you can email us."
+          "The newsletter is opt-in: we only add you if you tick the box. Every newsletter email will have a link to unsubscribe, or you can email us. When we start sending, we’ll name the service we use here first."
+        ]
+      },
+      {
+        "title": "Children",
+        "paragraphs": [
+          "Komorebi is not meant for children under 16, and we don’t knowingly keep their data. If you think a child has an account, tell us and we’ll delete it."
         ]
       },
       {
         "title": "Changes",
         "paragraphs": [
-          "If this policy changes, we update this page and its date. For a change that matters, we’ll tell you by email or in the app first."
+          "If this policy changes, we update this page and its date. For a change that matters, we’ll tell you by email or in the app before it applies."
         ]
       }
     ]
@@ -70,19 +98,25 @@
     "title": "Terms",
     "description": "The terms for using Komorebi Reader.",
     "intro": [
-      "Komorebi Reader is made and run by Dries Bos, an individual based in Portugal. By signing up or using it you agree to these terms. Questions: {email}."
+      "Komorebi Reader is a free, non-profit feed reader, made and run by Dries Bos, an individual based in Portugal. By signing up or using it you agree to these terms. They are short on purpose. Questions: {email}."
     ],
     "sections": [
       {
         "title": "The service",
         "paragraphs": [
-          "Komorebi is a free reader for the blogs, websites, newsletters, podcasts and channels you choose to follow. It is offered as it is and as available: it is made by one person, so it can change, have bugs, or be down at times. Features may be added, changed or removed."
+          "Komorebi is a free reader for the blogs, websites, newsletters, podcasts and channels you choose to follow. There are no ads and no paid plans. It is made by one person and offered as it is and as available: it can change, have bugs, or be down at times, and features may be added, changed or removed."
+        ]
+      },
+      {
+        "title": "Who can use it",
+        "paragraphs": [
+          "You need to be at least 16, and use Komorebi for your own reading. One account per person, please."
         ]
       },
       {
         "title": "Your account",
         "paragraphs": [
-          "You sign in with a link sent to your email address. Keep access to that email to yourself: whoever can open the link can open your account. The same goes for an MCP token you create for an AI agent."
+          "You sign in with a link sent to your email address, so keep that inbox to yourself: whoever can open the link can open your account. The same goes for an MCP token you create for an AI agent. You are responsible for what happens with your account and tokens, including what an agent you connect does with them."
         ]
       },
       {
@@ -91,45 +125,46 @@
           "Please don’t use Komorebi to:"
         ],
         "list": [
-          "follow or spread content that is illegal where you or we are;",
+          "follow, store or spread content that is illegal where you or we are;",
           "overload the service or the sites it reads, for example with huge numbers of feeds or automated calls to the MCP API beyond normal personal use;",
-          "get into other people’s accounts, or around the service’s limits and security."
+          "get into other people’s accounts, or around the service’s limits and security;",
+          "resell, republish or scrape what Komorebi fetches."
         ]
       },
       {
         "title": "Feeds and their content",
         "paragraphs": [
-          "The articles, podcasts and videos you read belong to their publishers. Komorebi fetches them for your personal reading and links to the source; it doesn’t claim them. You decide what to follow."
+          "The articles, podcasts and videos you read belong to their publishers. Komorebi fetches public feeds and pages for your personal reading, and always links to the source; it doesn’t claim or endorse them. You decide what to follow. If you publish something and want it handled differently, email {email}."
         ]
       },
       {
-        "title": "Tips",
+        "title": "Donations",
         "paragraphs": [
-          "Tips are voluntary, one-time payments, made through Stripe with Apple Pay or Google Pay. They are not donations to a charity and don’t buy any extra features or service. They are not refundable, except where the law requires it; if something went wrong with a payment, email {email}."
+          "Donations are voluntary, one-time payments to Dries, made through Stripe with Apple Pay or Google Pay. Komorebi is not a registered charity, so they aren’t tax-deductible, and they don’t buy any extra features or service. They are not refundable, except where the law requires it; if something went wrong with a payment, email {email}."
         ]
       },
       {
         "title": "Liability",
         "paragraphs": [
-          "As far as the law allows, Komorebi is not liable for indirect losses, lost data, or content from the feeds you follow. Nothing here limits rights you have as a consumer under EU or Portuguese law."
+          "Komorebi is free, so, as far as the law allows, it is not liable for indirect losses, lost data, or content from the feeds you follow. Keep an OPML export if your feed list matters to you. Nothing here limits rights you have as a consumer under EU or Portuguese law, or liability for intent or gross negligence."
         ]
       },
       {
         "title": "Ending your account",
         "paragraphs": [
-          "You can stop at any time; email {email} to have your account and data deleted (see the [privacy policy](/privacy)). We may suspend or close an account that breaks these terms, and will tell you why unless the law stops us. If Komorebi shuts down, we’ll give notice so you can export your feeds first."
+          "You can stop at any time; email {email} to have your account and data deleted (see the [privacy policy](/privacy)). We may suspend or close an account that breaks these terms, and will tell you why unless the law stops us. If Komorebi shuts down, we’ll give at least 30 days’ notice so you can export your feeds first."
         ]
       },
       {
         "title": "Changes",
         "paragraphs": [
-          "If these terms change, we update this page and its date. For a change that matters, we’ll tell you by email or in the app first."
+          "If these terms change, we update this page and its date. For a change that matters, we’ll tell you by email or in the app before it applies. If you don’t agree, you can close your account."
         ]
       },
       {
         "title": "Law",
         "paragraphs": [
-          "These terms are governed by Portuguese law. If you live in the EU, you keep the protection of your own country’s consumer law and can go to its courts."
+          "These terms are governed by Portuguese law. If you live in the EU, you keep the protection of your own country’s consumer law and can go to its courts. Let’s try to sort out any problem by email first."
         ]
       }
     ]

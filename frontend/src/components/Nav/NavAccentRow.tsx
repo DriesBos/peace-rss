@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { navCopy } from '@/content/nav';
 import { cn } from '@/lib/cn';
 import { SlidingPill, useSlidingPill } from './SlidingPill';
 import {
@@ -33,11 +34,11 @@ export function NavAccentRow() {
   return (
     <div
       role="radiogroup"
-      aria-label="Accent colour"
+      aria-label={navCopy.settings.accentLabel}
       className="flex h-10 shrink-0 items-center gap-4 rounded-(--nav-radius-item) pr-1"
     >
       <span className="shrink-0 pl-2.5 text-body/[1.25] text-(--nav-fg)">
-        Accent
+        {navCopy.settings.accent}
       </span>
       <div
         ref={pillGroupRef}

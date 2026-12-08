@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { navCopy } from '@/content/nav';
+import { readerCopy } from '@/content/reader';
 import { toast } from 'sonner';
 import { fetchJson } from '@/app/_lib/fetchJson';
 import type { DiscoveredFeed, Feed, Tag } from '@/app/_lib/types';
@@ -196,7 +198,7 @@ export function useFeedManagement({
       if (type === 'tag') {
         const tag = item as Tag;
         if (tag.kind === 'auto' || isProtectedCategoryTitle(tag.title)) {
-          toast.error('This tag is managed automatically.');
+          toast.error(readerCopy.errors.tagManaged);
           return;
         }
       }
@@ -228,7 +230,7 @@ export function useFeedManagement({
     if (trimmedUrl !== newFeedUrl) setNewFeedUrl(trimmedUrl);
     const trimmedSelectedFeedUrl = selectedDiscoveredFeedUrl.trim();
     if (!trimmedUrl && !trimmedSelectedFeedUrl) {
-      setAddFeedError('Enter a feed URL.');
+      setAddFeedError(navCopy.addFeed.errors.enterUrl);
       return false;
     }
 
@@ -261,10 +263,10 @@ export function useFeedManagement({
             try {
               return new URL(trimmedUrl).hostname.replace(/^www\./, '');
             } catch {
-              return 'this site';
+              return navCopy.addFeed.thisSite;
             }
           })();
-          setAddFeedError(`Couldn't find any feeds on ${site}. The site may not publish one.`);
+          setAddFeedError(navCopy.addFeed.errors.noFeedsOn(site));
           setDiscoveredFeeds([]);
           setSelectedDiscoveredFeedUrl('');
           return false;
@@ -302,7 +304,7 @@ export function useFeedManagement({
       await invalidateReaderData();
       return true;
     } catch (e) {
-      setAddFeedError(e instanceof Error ? e.message : 'Failed to add feed');
+      setAddFeedError(e instanceof Error ? e.message : navCopy.addFeed.errors.addFeed);
       const data = (e as { data?: { can_make_web_feed?: unknown } }).data;
       setCanMakeWebFeed(data?.can_make_web_feed === true && Boolean(trimmedUrl));
       return false;
@@ -334,7 +336,7 @@ export function useFeedManagement({
         setWebSelected(detection.options.length > 0 ? ['0:0'] : []);
       }
     } catch (e) {
-      setWebError(e instanceof Error ? e.message : "Couldn't read this page.");
+      setWebError(e instanceof Error ? e.message : navCopy.addFeed.errors.readPage);
     } finally {
       setWebLoading(false);
     }
@@ -369,7 +371,7 @@ export function useFeedManagement({
         });
       }
     } catch (e) {
-      setWebError(e instanceof Error ? e.message : "Couldn't make this web feed.");
+      setWebError(e instanceof Error ? e.message : navCopy.addFeed.errors.makeWebFeed);
     } finally {
       setWebLoading(false);
     }
@@ -424,7 +426,7 @@ export function useFeedManagement({
       await invalidateReaderData();
       return true;
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't undo. Remove the feed in Organize.");
+      toast.error(e instanceof Error ? e.message : navCopy.addFeed.errors.undo);
       return false;
     } finally {
       setAddedFeedSaving(false);
@@ -450,7 +452,9 @@ export function useFeedManagement({
       return true;
     } catch (e) {
       toast.error(
-        e instanceof Error ? `Feed added, but tags weren't saved: ${e.message}` : "Feed added, but tags weren't saved.",
+        e instanceof Error
+          ? navCopy.addFeed.errors.tagsNotSavedBecause(e.message)
+          : navCopy.addFeed.errors.tagsNotSaved,
       );
       return true;
     } finally {
@@ -458,10 +462,11 @@ export function useFeedManagement({
     }
   }
 
-  async function addTag(e: React.FormEvent): Promise<boolean> {
-    e.preventDefault();
+  async function addTag(e?: { preventDefault(): void }): Promise<boolean> {
+    e?.preventDefault();
 
-    const trimmedTitle = newTagTitle.trim();
+    // "#" is how tags are shown, not part of the name.
+    const trimmedTitle = newTagTitle.trim().replace(/^#+\s*/, '');
     if (!trimmedTitle) return false;
 
     setAddTagLoading(true);
@@ -478,7 +483,7 @@ export function useFeedManagement({
       await invalidateReaderData();
       return true;
     } catch (e) {
-      setAddTagError(e instanceof Error ? e.message : 'Failed to add tag');
+      setAddTagError(e instanceof Error ? e.message : readerCopy.errors.addTag);
       return false;
     } finally {
       setAddTagLoading(false);
@@ -498,7 +503,7 @@ export function useFeedManagement({
       await invalidateReaderData();
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to delete tag');
+      setError(e instanceof Error ? e.message : readerCopy.errors.deleteTag);
       return false;
     } finally {
       setIsLoading(false);
@@ -517,7 +522,7 @@ export function useFeedManagement({
       await invalidateReaderData();
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to delete feed');
+      setError(e instanceof Error ? e.message : readerCopy.errors.deleteFeed);
       return false;
     } finally {
       setIsLoading(false);
@@ -545,7 +550,7 @@ export function useFeedManagement({
       await invalidateReaderData();
       return true;
     } catch (e) {
-      setEditError(e instanceof Error ? e.message : 'Failed to update tag');
+      setEditError(e instanceof Error ? e.message : readerCopy.errors.updateTag);
       return false;
     } finally {
       setEditLoading(false);
@@ -581,7 +586,7 @@ export function useFeedManagement({
       await invalidateReaderData();
       return true;
     } catch (e) {
-      setEditError(e instanceof Error ? e.message : 'Failed to update feed');
+      setEditError(e instanceof Error ? e.message : readerCopy.errors.updateFeed);
       return false;
     } finally {
       setEditLoading(false);

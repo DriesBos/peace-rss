@@ -24,7 +24,8 @@ Guidance for AI coding agents (Claude, Codex, etc.) working in this repo. Keep i
 - After styling changes, run the visual check (`pnpm visual` in `frontend/`, see `docs/DEVELOPMENT.md`).
 - API routes in `frontend/src/app/api/` proxy Miniflux. Auth is self-hosted Better Auth (`frontend/src/lib/auth.ts`); routes get the user's Miniflux token through `requireMinifluxToken()`.
 - Run `pnpm lint` in `frontend/` before finishing.
-- When you add, remove or change a keyboard shortcut or gesture (`useKeydown` handlers in `app/ReaderApp.tsx`, `GlobalKeybindings`, the nav, `useReaderGestures`), or a user-facing feature listed there, update the Tips page (`frontend/src/app/tips/page.tsx`) in the same change.
+- When you add, remove or change a keyboard shortcut or gesture (`useKeydown` handlers in `app/ReaderApp.tsx`, `GlobalKeybindings`, the nav, `useReaderGestures`), or a user-facing feature listed there, update the Tips copy (`frontend/src/content/tips.ts`) in the same change.
+- All UI copy lives in typed files in `frontend/src/content/`: `reader.ts` (list, article, audio, toasts, errors), `nav.ts` (menu, every panel, settings labels and options), `landing.ts` (landing page, sign-in, feedback, donate, phone mockups, site metadata), `tips.ts`, `emails.ts`, `api.ts` (messages API routes send back); long pages use the JSON files there (`about.json`, `legal.json`). Don't write user-facing text inline: add it there, so it shows on `/dev/copy` (dev only, lists every string). Text with a value in it is a function, e.g. `navCopy.addFeed.choose.many(site, count)`. Log lines and code identifiers stay in code.
 
 ## Design
 

@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { requireMinifluxToken } from '@/lib/minifluxAuth';
@@ -28,12 +29,12 @@ export async function POST(request: NextRequest) {
   const authResult = await requireMinifluxToken();
   if (!authResult.ok) return authResult.response;
   if (rateLimited(authResult.userId)) {
-    return NextResponse.json({ error: 'Too many tries. Wait a few minutes.' }, { status: 429 });
+    return NextResponse.json({ error: apiCopy.generic.tooManyTries }, { status: 429 });
   }
 
   const body = (await request.json().catch(() => null)) as { url?: unknown } | null;
   const url = typeof body?.url === 'string' ? stripTrackingParams(body.url) : '';
-  if (!url) return NextResponse.json({ error: 'url is required' }, { status: 400 });
+  if (!url) return NextResponse.json({ error: apiCopy.webFeeds.urlRequired }, { status: 400 });
 
   try {
     return NextResponse.json(await detectWebFeed(url));
@@ -42,6 +43,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: err.message }, { status: err.status });
     }
     console.error('[web-feed] detect failed', err);
-    return NextResponse.json({ error: "Couldn't read this page. Try again later." }, { status: 500 });
+    return NextResponse.json({ error: apiCopy.webFeeds.readFailed }, { status: 500 });
   }
 }

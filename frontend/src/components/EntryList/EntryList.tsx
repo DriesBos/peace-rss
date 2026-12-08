@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { readerCopy } from '@/content/reader';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { EntryItem } from '@/components/EntryItem/EntryItem';
 import { Button } from '@/components/Button/Button';
@@ -139,22 +140,19 @@ export function EntryList({
   ]);
 
   const emptyMessage = searchMode
-    ? 'No results found.'
+    ? readerCopy.list.noResults
     : isAllEntriesView
-    ? 'No entries.'
+    ? readerCopy.list.noEntries
     : isStarredView
-    ? 'No starred entries.'
-    : 'All caught up.';
+    ? readerCopy.list.noStarred
+    : readerCopy.list.allCaughtUp;
 
   return (
     <section aria-label="Posts" className="flex flex-col px-gutter">
       {isEmptyAccount && !searchMode ? (
         <div className="flex max-w-[34rem] flex-col gap-2 py-2">
-          <h2 className="text-title font-normal text-fg">Nothing to read yet.</h2>
-          <p className="text-body text-fg-muted">
-            Komorebi collects new posts from the sites, blogs, podcasts and
-            YouTube channels you follow. Open the menu to add your first source.
-          </p>
+          <h2 className="text-title font-normal text-fg">{readerCopy.list.emptyAccountTitle}</h2>
+          <p className="text-body text-fg-muted">{readerCopy.list.emptyAccountBody}</p>
         </div>
       ) : entries.length === 0 && isLoading ? (
         <div
@@ -163,7 +161,7 @@ export function EntryList({
             gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
           }}
           role="status"
-          aria-label="Loading entries"
+          aria-label={readerCopy.entry.loadingEntries}
         >
           {Array.from({ length: SKELETON_CARD_COUNT }, (_, index) => (
             <div
@@ -248,7 +246,7 @@ export function EntryList({
             onClick={onLoadMore}
             disabled={isLoading}
           >
-            Load more
+            {readerCopy.entry.loadMore}
           </Button>
         )}
       </div>

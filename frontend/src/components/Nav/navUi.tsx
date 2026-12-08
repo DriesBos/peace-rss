@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { navCopy } from '@/content/nav';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
@@ -188,7 +189,7 @@ export function RowMoreMenu({ label, onEdit }: { label: string; onEdit: () => vo
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`More for ${label}`}
+        aria-label={navCopy.menu.moreFor(label)}
       >
         <IconMoreVertical />
       </RowIconButton>
@@ -214,7 +215,7 @@ export function RowMoreMenu({ label, onEdit }: { label: string; onEdit: () => vo
           <IconWrapper as="span">
             <IconEdit />
           </IconWrapper>
-          Edit
+          {navCopy.menu.edit}
         </button>
       </div>
     </div>
@@ -369,8 +370,10 @@ export function PanelHeader({
     <button
       type="button"
       onClick={onBack}
+      // NavMenu's Escape steps back through this button.
+      data-nav-back=""
       className="flex h-10 w-full shrink-0 cursor-pointer items-center gap-2 px-2.5 text-left text-body/[1.25] text-(--nav-fg)"
-      aria-label="Back"
+      aria-label={navCopy.menu.back}
     >
       <IconWrapper>
         <IconArrowShortLeft />

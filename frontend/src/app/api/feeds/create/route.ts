@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { requireMinifluxToken } from '@/lib/minifluxAuth';
@@ -93,7 +94,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
       return NextResponse.json(
-        { error: 'Invalid request body' },
+        { error: apiCopy.generic.invalidBody },
         { status: 400 }
       );
     }
@@ -112,7 +113,7 @@ export async function POST(request: NextRequest) {
 
     if (!trimmedUrl && !trimmedSelectedFeedUrl) {
       return NextResponse.json(
-        { error: 'feed_url or selected_feed_url is required' },
+        { error: apiCopy.addFeed.urlRequired },
         { status: 400 }
       );
     }
@@ -188,8 +189,7 @@ export async function POST(request: NextRequest) {
                 requires_selection: true,
                 subscriptions: discoveredFromInput,
                 source: 'input_url',
-                notice:
-                  'Multiple feeds were discovered for this URL. Choose one to continue.',
+                notice: apiCopy.addFeed.manyFound,
               });
             }
 
@@ -204,8 +204,7 @@ export async function POST(request: NextRequest) {
                 requires_selection: true,
                 subscriptions: discoveredFromInput,
                 source: 'input_url',
-                notice:
-                  'No feed matched this exact URL path. Review the suggested feed and submit again to confirm.',
+                notice: apiCopy.addFeed.noPathMatch,
               });
             }
 
@@ -239,8 +238,7 @@ export async function POST(request: NextRequest) {
                 requires_selection: true,
                 subscriptions: discoveredFromBase,
                 source: 'base_url',
-                notice:
-                  'No feed matched this exact URL path. Review the suggested site-level feed and submit again to confirm.',
+                notice: apiCopy.addFeed.noPathMatchSite,
               });
             } else {
               feedUrlToCreate = baseUrl;
@@ -272,7 +270,7 @@ export async function POST(request: NextRequest) {
       selectionDebug?.strategy === 'base_url_direct_fallback'
     ) {
       if ((await checkFeedUrl(feedUrlToCreate)) === 'not_feed') {
-        throw new PublicApiError('no feed: the address is a web page', 422);
+        throw new PublicApiError(apiCopy.addFeed.webPage, 422);
       }
     }
 
@@ -366,15 +364,15 @@ export async function POST(request: NextRequest) {
     // Miniflux's wording and casing vary by version ("Unable to detect feed
     // format", "feed format not detected"), so match loosely.
     const reason = privateMessage.toLowerCase();
-    const site = siteName || 'this site';
-    let errorMessage = `Couldn't add a feed from ${site}. Try again, or paste the feed's own address.`;
+    const site = siteName || apiCopy.addFeed.thisSite;
+    let errorMessage = apiCopy.addFeed.failed(site);
     // No feed Komorebi can read: the Add feed panel offers to make a web feed
     // instead. Also when Miniflux couldn't fetch the site: our own page reader
     // (lib/webFeed) may still get through, and says so itself if it can't.
     let canMakeWebFeed = typedAddress;
 
     if (reason.includes('already exists')) {
-      errorMessage = "You're already subscribed to this feed.";
+      errorMessage = apiCopy.addFeed.alreadySubscribed;
       canMakeWebFeed = false;
     } else if (
       reason.includes('feed format') ||
@@ -382,7 +380,7 @@ export async function POST(request: NextRequest) {
       reason.includes('unable to parse') ||
       reason.includes('no feed')
     ) {
-      errorMessage = `Couldn't find any feeds on ${site}. The site may not publish one.`;
+      errorMessage = apiCopy.addFeed.noFeeds(site);
     } else if (
       reason.includes('unreachable') ||
       reason.includes('timeout') ||
@@ -392,7 +390,7 @@ export async function POST(request: NextRequest) {
       reason.includes('unable to fetch') ||
       reason.includes('no such host')
     ) {
-      errorMessage = `${capitalize(site)} didn't respond or blocked the request. Try again later, or paste the feed's own address.`;
+      errorMessage = apiCopy.addFeed.unreachable(capitalize(site));
     }
 
     return NextResponse.json(

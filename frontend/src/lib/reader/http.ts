@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { PublicApiError } from '@/lib/apiErrors';
 
@@ -9,10 +10,10 @@ export async function readJsonBody(
   try {
     body = await request.json();
   } catch {
-    throw new PublicApiError('Invalid JSON body', 400);
+    throw new PublicApiError(apiCopy.generic.invalidJson, 400);
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    throw new PublicApiError('Invalid request body', 400);
+    throw new PublicApiError(apiCopy.generic.invalidBody, 400);
   }
   return body as Record<string, unknown>;
 }
@@ -20,7 +21,7 @@ export async function readJsonBody(
 export function parseId(value: string, label = 'id'): number {
   const id = Number(value);
   if (!Number.isInteger(id) || id <= 0) {
-    throw new PublicApiError(`Invalid ${label}`, 400);
+    throw new PublicApiError(apiCopy.generic.invalid(label), 400);
   }
   return id;
 }
@@ -31,7 +32,7 @@ export function parseIdList(value: unknown, label = 'ids'): number[] {
     !Array.isArray(value) ||
     !value.every((item) => Number.isInteger(item) && item > 0)
   ) {
-    throw new PublicApiError(`Invalid ${label}`, 400);
+    throw new PublicApiError(apiCopy.generic.invalid(label), 400);
   }
   return [...new Set(value as number[])];
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { landingCopy } from '@/content/landing';
 import Link from 'next/link';
 import { textPage } from '@/lib/textPage';
 import { EscapeToHome } from '@/components/EscapeToHome/EscapeToHome';
@@ -47,7 +48,7 @@ function AppContentShell({ title, meta, children }: { title?: string; meta?: str
 
 export async function LegalPage({ kind }: { kind: LegalKind }) {
   const session = await getSession();
-  const meta = `Last updated ${LEGAL_UPDATED}`;
+  const meta = landingCopy.lastUpdated(LEGAL_UPDATED);
   if (!session) {
     return (
       <LandingContentShell title={LEGAL[kind].title} meta={meta}>
@@ -78,7 +79,7 @@ export async function AboutPage() {
         classes={APP_CLASSES}
         support={
           <Link href="/support" className="inline-flex h-11 items-center rounded-full bg-fg px-5 text-app">
-            Donate
+            {landingCopy.tip.link}
           </Link>
         }
       />

@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { createHash, randomBytes } from 'node:crypto';
 import { authPool } from '@/lib/authDb';
@@ -131,7 +132,7 @@ function pluralLabel(label: string): string {
 
 export async function detectWebFeed(rawUrl: string): Promise<WebFeedDetection> {
   if (await isDisallowedByRobots(rawUrl)) {
-    throw new WebFeedError("This site asks feed readers not to read this page, so Komorebi can't follow it.");
+    throw new WebFeedError(apiCopy.webFeeds.robots);
   }
   let page;
   try {
@@ -139,13 +140,13 @@ export async function detectWebFeed(rawUrl: string): Promise<WebFeedDetection> {
   } catch (err) {
     throw new WebFeedError(
       err instanceof PageFetchError && err.reason === 'blocked'
-        ? "This address can't be followed."
-        : "This site didn't respond or blocked the request. Try again later.",
+        ? apiCopy.webFeeds.blocked
+        : apiCopy.webFeeds.unreachable,
       422,
     );
   }
   if (!htmlish(page.contentType, page.body)) {
-    throw new WebFeedError("This address isn't a web page Komorebi can read.", 422);
+    throw new WebFeedError(apiCopy.webFeeds.notAWebPage, 422);
   }
 
   const found = detect(page.body, page.finalUrl);
@@ -172,7 +173,7 @@ export async function detectWebFeed(rawUrl: string): Promise<WebFeedDetection> {
   }
 
   if (found.canWatch && !found.looksScripted) {
-    options.push({ kind: 'watch', rule: { mode: 'watch' }, label: 'Changes to this page', count: 0, preview: [] });
+    options.push({ kind: 'watch', rule: { mode: 'watch' }, label: apiCopy.webFeeds.changesLabel, count: 0, preview: [] });
   }
 
   return {
@@ -424,18 +425,18 @@ export async function refreshWebFeed(row: WebFeedRow, force = false): Promise<vo
     const page = await fetchPage(row.page_url, force ? DETECT_MAX_AGE_MS : REFRESH_MS);
     if (row.rule.mode === 'watch') {
       ok = await refreshWatch(row, page.body);
-      if (!ok) message = 'The page has no text to watch.';
+      if (!ok) message = apiCopy.webFeeds.noTextToWatch;
     } else {
       const items = await listOrScriptItems(row, page.body, page.finalUrl);
       if (items.length > 0) {
         await insertItems(row.id, toNewItems(items));
         ok = true;
       } else {
-        message = 'The list Komorebi follows is no longer on the page.';
+        message = apiCopy.webFeeds.listGone;
       }
     }
   } catch (err) {
-    message = err instanceof Error ? err.message : 'The page could not be read.';
+    message = err instanceof Error ? err.message : apiCopy.webFeeds.unreadable;
   }
   if (ok) {
     await authPool.query(

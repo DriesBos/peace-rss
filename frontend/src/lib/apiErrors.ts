@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { NextResponse } from 'next/server';
 
@@ -25,7 +26,7 @@ export function apiErrorStatus(err: unknown, fallback = 500): number {
 export function apiErrorResponse(
   err: unknown,
   context: string,
-  fallbackMessage = 'Internal server error',
+  fallbackMessage: string = apiCopy.generic.internal,
   fallbackStatus = 500
 ) {
   console.error(context, err);

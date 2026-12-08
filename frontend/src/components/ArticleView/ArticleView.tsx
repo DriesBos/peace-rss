@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { readerCopy } from '@/content/reader';
 import { gsap } from 'gsap';
 import { cn } from '@/lib/cn';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
@@ -48,7 +49,7 @@ export function ArticleView({
   phase,
   onPhaseChange,
   onAfterClose,
-  ariaLabel = 'Article',
+  ariaLabel = readerCopy.article.label,
   focusRef,
   anchorSelector = null,
   children,

@@ -30,7 +30,7 @@ import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { fetchReaderPreferences } from '@/lib/readerApi';
 import { cn } from '@/lib/cn';
 import { DEFAULT_ENTRIES_PAGE_SIZE } from '@/lib/entriesQuery';
-import { NOTIFICATION_COPY } from '@/lib/notificationCopy';
+import { readerCopy } from '@/content/reader';
 import {
   isProtectedCategoryTitle,
 } from '@/lib/protectedCategories';
@@ -42,8 +42,11 @@ import {
   type FeedScrollMark,
 } from '@/lib/scrollAnchor';
 import {
+  DEFAULT_LIST_LAYOUT,
   getStoredListLayout,
+  markStackedNudgeShown,
   persistListLayout,
+  shouldNudgeStacked,
   type ListLayout,
 } from '@/lib/listLayout';
 
@@ -252,6 +255,21 @@ export function ReaderApp({
   // welcome text and the menu guides to the first source.
   const isEmptyAccount = feedsLoaded && feeds.length === 0;
 
+  // One-time tip: once a single source floods the Chronological list,
+  // suggest Stacked. Needs 5+ sources so a first feed doesn't trigger it.
+  useEffect(() => {
+    if (!feedsLoaded || listLayout === null) return;
+    if (!shouldNudgeStacked(listLayout, feeds)) return;
+    markStackedNudgeShown();
+    toast(readerCopy.toasts.stackedNudge, {
+      duration: 10000,
+      action: {
+        label: readerCopy.toasts.stackedNudgeAction,
+        onClick: () => handleListLayoutChange('stacked'),
+      },
+    });
+  }, [feeds, feedsLoaded, listLayout, handleListLayoutChange]);
+
   const entriesRef = useRef<Entry[]>([]);
   useEffect(() => {
     entriesRef.current = entries;
@@ -447,9 +465,9 @@ export function ReaderApp({
   const refreshAllDataWithToast = useCallback(async () => {
     const didSucceed = await refreshAllData();
     if (didSucceed) {
-      toast(NOTIFICATION_COPY.app.feedRefreshed);
+      toast(readerCopy.toasts.feedRefreshed);
     } else {
-      toast.error(NOTIFICATION_COPY.app.feedRefreshFailed);
+      toast.error(readerCopy.toasts.feedRefreshFailed);
     }
     return didSucceed;
   }, [refreshAllData]);
@@ -460,7 +478,7 @@ export function ReaderApp({
     try {
       await loadMore();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load more');
+      setError(e instanceof Error ? e.message : readerCopy.errors.loadMore);
     } finally {
       setIsLoading(false);
     }
@@ -575,7 +593,7 @@ export function ReaderApp({
         await invalidateReaderData();
         return true;
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Failed to update status');
+        setError(e instanceof Error ? e.message : readerCopy.errors.updateStatus);
         return false;
       } finally {
         isUpdatingStatusRef.current = false;
@@ -597,7 +615,7 @@ export function ReaderApp({
       await invalidateReaderData();
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to mark page as read');
+      setError(e instanceof Error ? e.message : readerCopy.errors.markPageRead);
       return false;
     } finally {
       isUpdatingStatusRef.current = false;
@@ -619,7 +637,7 @@ export function ReaderApp({
       });
       await invalidateReaderData();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to toggle star');
+      setError(e instanceof Error ? e.message : readerCopy.errors.toggleStar);
     } finally {
       setIsTogglingStar(false);
     }
@@ -652,7 +670,7 @@ export function ReaderApp({
         }
       }
     } catch (e) {
-      setProvisionError(e instanceof Error ? e.message : 'Provisioning failed');
+      setProvisionError(e instanceof Error ? e.message : readerCopy.errors.provisioning);
       setIsProvisioned(false);
     }
   }, [queryClient]);
@@ -718,7 +736,7 @@ export function ReaderApp({
         );
         await queryClient.invalidateQueries({ queryKey: readerQueryKeys.tags });
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : 'Failed to update tags');
+        toast.error(e instanceof Error ? e.message : readerCopy.errors.updateTags);
       }
     },
     [queryClient, setEntries],
@@ -1235,8 +1253,8 @@ export function ReaderApp({
           if (!ok) return;
           toast(
             nextStatus === 'read'
-              ? NOTIFICATION_COPY.app.articleMarked
-              : NOTIFICATION_COPY.app.articleUnmarked,
+              ? readerCopy.toasts.articleMarked
+              : readerCopy.toasts.articleUnmarked,
           );
         })();
         return;
@@ -1261,7 +1279,7 @@ export function ReaderApp({
         void (async () => {
           const ok = await markCurrentPageAsRead();
           if (!ok) return;
-          toast(NOTIFICATION_COPY.app.articleMarked);
+          toast(readerCopy.toasts.articleMarked);
         })();
         return;
       }
@@ -1372,7 +1390,7 @@ export function ReaderApp({
         onClick={() => document.getElementById(NAV_TOGGLE_ID)?.focus()}
         className="sr-only fixed top-2 left-2 z-(--z-nav) rounded-full bg-fg px-4 py-2 text-small text-app focus:not-sr-only"
       >
-        Skip to menu
+        {readerCopy.app.skipToMenu}
       </button>
       <>
         {/* Show provisioning error with retry button */}
@@ -1389,14 +1407,14 @@ export function ReaderApp({
                 onClick={() => void bootstrap()}
                 style={{ marginTop: '1rem' }}
               >
-                Retry
+                {readerCopy.app.retry}
               </button>
             </div>
           </div>
         ) : !isProvisioned ? (
           <div className="relative flex min-h-screen w-full flex-col gap-section pt-page-top will-change-transform [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div style={{ padding: '2rem', textAlign: 'center' }}>
-              Setting up your account...
+              {readerCopy.app.settingUp}
             </div>
           </div>
         ) : (
@@ -1440,12 +1458,12 @@ export function ReaderApp({
             </div>
             {isRefreshingFeeds && (
               <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+32px)] flex animate-pull-pulse justify-center text-small tracking-[0.18em] text-fg-muted uppercase" aria-live="polite">
-                Refreshing feeds...
+                {readerCopy.app.refreshing}
               </div>
             )}
             {isOffline ? (
               <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+8px)] z-(--z-feed) flex justify-center text-small text-fg-muted">
-                Offline
+                {readerCopy.app.offline}
               </div>
             ) : null}
 
@@ -1459,7 +1477,7 @@ export function ReaderApp({
                   ? [
                       {
                         key: `feed-${feedFilterId}`,
-                        label: feedsById.get(feedFilterId)?.title ?? 'Source',
+                        label: feedsById.get(feedFilterId)?.title ?? readerCopy.app.filterSource,
                         onRemove: closeStack,
                       },
                     ]
@@ -1468,17 +1486,20 @@ export function ReaderApp({
                   ? [
                       {
                         key: 'starred',
-                        label: 'Starred',
+                        label: readerCopy.app.filterStarred,
                         onRemove: () => setIsStarredView(false),
                       },
                     ]
                   : []),
                 ...selectedTagIds.map((tagId) => ({
                   key: `tag-${tagId}`,
-                  label: tags.find((tag) => tag.id === tagId)?.title ?? 'Tag',
+                  label: tags.find((tag) => tag.id === tagId)?.title ?? readerCopy.app.filterTag,
                   onRemove: () => handleToggleTag(tagId),
+                  isTag: true,
                 })),
               ]}
+              addableTags={headerTags.filter((tag) => !selectedTagIds.includes(tag.id))}
+              onAddTag={handleToggleTag}
               onClearAll={() => {
                 setIsStarredView(false);
                 setSelectedTagIds([]);
@@ -1512,9 +1533,9 @@ export function ReaderApp({
                 backHidden
                   ? null
                   : selectedEntry
-                  ? { label: 'Back to list', onBack: closeEntry }
+                  ? { label: readerCopy.app.backToList, onBack: closeEntry }
                   : feedFilterId !== null
-                    ? { label: 'Back to all stacks', onBack: closeStack }
+                    ? { label: readerCopy.app.backToStacks, onBack: closeStack }
                     : null
               }
               searchQuery={searchQuery}
@@ -1565,7 +1586,7 @@ export function ReaderApp({
                   : null
               }
               settingsPanel={{
-                listLayout: listLayout ?? 'stacked',
+                listLayout: listLayout ?? DEFAULT_LIST_LAYOUT,
                 onListLayoutChange: handleListLayoutChange,
                 isLoading,
               }}
@@ -1612,6 +1633,13 @@ export function ReaderApp({
                 onChangeTitle: setEditTitle,
                 onChangeFeedUrl: setEditFeedUrl,
                 onChangeTagIds: setEditTagIds,
+                newTag: {
+                  title: newTagTitle,
+                  setTitle: setNewTagTitle,
+                  loading: addTagLoading,
+                  error: addTagError,
+                  add: addTag,
+                },
               }}
               onCloseEdit={closeEditModal}
             />

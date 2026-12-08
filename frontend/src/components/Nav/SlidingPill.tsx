@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/cn';
 
 type PillBox = { x: number; y: number; width: number; height: number };
 
@@ -45,12 +46,15 @@ export function useSlidingPill<T extends HTMLElement>(activeKey: string) {
  * The moving background. Rendered only once measured, so it appears in place
  * and only slides on later changes. Reduced motion: it jumps.
  */
-export function SlidingPill({ box }: { box: PillBox | null }) {
+export function SlidingPill({ box, className }: { box: PillBox | null; /** Overrides the fill (default: the nav's selected tint). */ className?: string }) {
   if (!box) return null;
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute top-0 left-0 rounded-full bg-(--nav-selected) transition-[transform,width,height] duration-(--duration-base) ease-out motion-reduce:transition-none"
+      className={cn(
+        'pointer-events-none absolute top-0 left-0 rounded-full bg-(--nav-selected) transition-[transform,width,height] duration-(--duration-base) ease-out motion-reduce:transition-none',
+        className,
+      )}
       style={{
         transform: `translate(${box.x}px, ${box.y}px)`,
         width: box.width,

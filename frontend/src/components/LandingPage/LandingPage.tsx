@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { landingCopy } from '@/content/landing';
 import { KomorebiLight } from './KomorebiLight';
 import { LandingFeatures } from './LandingFeatures';
 import { SignInModal, type AuthMode } from './SignInModal';
@@ -8,6 +9,8 @@ import { TipModal } from './TipModal';
 import { FeedbackModal } from './FeedbackModal';
 import { LandingFooter } from './LandingFooter';
 import { useLandingThemeColor } from './useLandingThemeColor';
+import { LandingAuthDock } from './LandingAuthDock';
+import { useHideOnScroll } from '@/hooks/useHideOnScroll';
 
 
 const pill = 'inline-flex h-10 cursor-pointer items-center rounded-full px-5 text-[14px] whitespace-nowrap';
@@ -72,10 +75,10 @@ function EndSection({
     <section ref={ref} className="flex min-h-svh flex-col px-4 tablet:px-8">
       <div className="flex flex-1 flex-col items-center justify-center gap-8 text-center">
         <h2 className="font-headline text-[40px]/[1.05] font-normal tracking-[-0.01em] text-[#232323] tablet:text-[52px]/[1.05]">
-          Enjoy reading in light.
+          {landingCopy.closing.title}
         </h2>
         <button type="button" className={darkButton} onClick={onBegin}>
-          Begin reading
+          {landingCopy.closing.cta}
         </button>
       </div>
       <LandingFooter onTip={onTip} onFeedback={onFeedback} />
@@ -128,6 +131,8 @@ export function LandingPage() {
   }, []);
 
   useLandingThemeColor();
+  // Sign in melts into Sign up while scrolling down, like the reader's back arrow.
+  const signInHidden = useHideOnScroll(!modal.open && !tipOpen && !feedbackOpen);
 
   const setMode = useCallback((mode: AuthMode) => setModal((current) => ({ ...current, mode })), []);
 
@@ -136,25 +141,23 @@ export function LandingPage() {
       <KomorebiLight />
 
       {/* Stays in the top-right corner while the page scrolls; under the modal (z-50). */}
-      <header className="fixed top-[max(16px,env(safe-area-inset-top))] right-[max(16px,env(safe-area-inset-right))] z-40 flex gap-2 tablet:top-[max(24px,env(safe-area-inset-top))] tablet:right-[max(32px,env(safe-area-inset-right))]">
-        <button type="button" className={glassButton} onClick={() => openModal('signin')}>
-          Sign in
-        </button>
-        <button type="button" className={darkButton} onClick={() => openModal('signup')}>
-          Sign up
-        </button>
+      <header className="fixed top-[max(16px,env(safe-area-inset-top))] right-[max(16px,env(safe-area-inset-right))] z-40 flex tablet:top-[max(24px,env(safe-area-inset-top))] tablet:right-[max(32px,env(safe-area-inset-right))]">
+        <LandingAuthDock
+          onSignIn={() => openModal('signin')}
+          onSignUp={() => openModal('signup')}
+          signInHidden={signInHidden}
+        />
       </header>
 
       <section className="mx-auto flex min-h-[90svh] pt-16 w-full max-w-[720px] flex-col items-center justify-center gap-8 px-4 pb-16 text-center">
         <h1 className="font-logo text-[clamp(80px,15vw,200px)]/[0.9] font-normal tracking-[-0.02em] text-[#232323]">
-          Komorebi
+          {landingCopy.hero.title}
         </h1>
         <p className="max-w-[520px] text-[18px]/[1.45] text-[#4b4f54] tablet:text-[20px]/[1.45]">
-          A calm reader for the blogs, newsletters, podcasts and channels you chose. No algorithm, just light
-          through the leaves.
+          {landingCopy.hero.lead}
         </p>
         <button type="button" className={glassButton} onClick={() => openModal('signup')}>
-          Begin reading
+          {landingCopy.hero.cta}
         </button>
       </section>
 

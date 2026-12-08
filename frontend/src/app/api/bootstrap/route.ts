@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { NextResponse } from 'next/server';
 import { getSession, type Session } from '@/lib/auth';
@@ -120,7 +121,7 @@ async function prepareReader(userId: string, token: string): Promise<void> {
 export async function POST() {
   const session = await getSession().catch(() => null);
   if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: apiCopy.generic.unauthorized }, { status: 401 });
   }
   return withUserLock(session.user.id, () => provision(session));
 }
@@ -222,14 +223,14 @@ async function provision(session: Session): Promise<NextResponse> {
               retryErr
             );
             return NextResponse.json(
-              { error: 'Failed to create Miniflux user' },
+              { error: apiCopy.account.createUserFailed },
               { status: 500 }
             );
           }
         } else {
           console.error('Failed to create Miniflux user:', err);
           return NextResponse.json(
-            { error: 'Failed to create Miniflux user' },
+            { error: apiCopy.account.createUserFailed },
             { status: 500 }
           );
         }
@@ -263,7 +264,7 @@ async function provision(session: Session): Promise<NextResponse> {
         }
       }
       return NextResponse.json(
-        { error: 'Failed to create API key' },
+        { error: apiCopy.account.createKeyFailed },
         { status: 500 }
       );
     }
@@ -279,7 +280,7 @@ async function provision(session: Session): Promise<NextResponse> {
     } catch (err) {
       console.error('Failed to save Miniflux account link:', err);
       return NextResponse.json(
-        { error: 'Failed to save user token' },
+        { error: apiCopy.account.saveTokenFailed },
         { status: 500 }
       );
     }

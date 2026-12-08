@@ -12,6 +12,25 @@ export type UpdateEntry = {
 export const UPDATES: UpdateEntry[] = [
   {
     date: '08.12.2026',
+    title: 'Tags in their own cloud',
+    items: [
+      'Tags now sit together in one tinted cloud, with Add tag inside it: in the article footer, the filter bar, and Add feed / Edit feed',
+      'Every tag shows a # in front, so tags are easy to spot',
+      'Add another tag to your filters right from the filter bar',
+      'Edit feed can now make a new tag on the spot',
+    ],
+  },
+  {
+    date: '08.12.2026',
+    title: 'Chronological list by default',
+    items: [
+      'New lists now show every post, newest first, so the sources you add appear right away',
+      'Stacked (one card per source) is still one tap away under Menu > Settings > Feed',
+      'Once one source fills your list, a one-time tip offers to try Stacked',
+    ],
+  },
+  {
+    date: '08.12.2026',
     title: 'Follow sites without a feed',
     items: [
       'Sites that don’t publish RSS can now be followed too: Add feed offers "Make a web feed" when it finds no feed',
@@ -21,7 +40,7 @@ export const UPDATES: UpdateEntry[] = [
   },
   {
     date: '08.12.2026',
-    title: 'Spot quiet feeds',
+    title: 'Detect quiet feeds',
     items: [
       'A small red "!" in Organize marks feeds with no new posts for over a month',
       'Tap it to open the site or delete the feed',
@@ -29,15 +48,7 @@ export const UPDATES: UpdateEntry[] = [
   },
   {
     date: '07.12.2026',
-    title: 'Support Komorebi',
-    items: [
-      'Komorebi stays free. If you like it, you can now make a one-time donation under Menu > Info > Donate',
-      'Pick €3, €5, €10 or €25, or type your own amount, then pay with one tap using Apple Pay or Google Pay',
-    ],
-  },
-  {
-    date: '07.12.2026',
-    title: 'Pick your accent colour',
+    title: 'Accent colour option added',
     items: [
       'Choose the accent colour under Menu > Settings > Accent: Blue, Purple, Pink, Orange, Yellow or Green, the macOS accent colours',
       'Light and dark themes each get a matching shade; Night stays red',
@@ -46,7 +57,7 @@ export const UPDATES: UpdateEntry[] = [
   },
   {
     date: '07.12.2026',
-    title: 'A friendlier start',
+    title: 'Improved blank state',
     items: [
       'New accounts open on "Nothing to read yet." with a short explanation instead of an empty list',
       'The menu pulses softly and opens on Get started: add your first source, import a backup or connect your AI agent',

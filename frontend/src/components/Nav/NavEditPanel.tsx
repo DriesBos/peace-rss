@@ -1,7 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import { toast } from 'sonner';
-import { NOTIFICATION_COPY } from '@/lib/notificationCopy';
+import { navCopy } from '@/content/nav';
+import { readerCopy } from '@/content/reader';
 import type { Tag } from '@/app/_lib/types';
 import {
   Chip,
@@ -11,6 +13,7 @@ import {
   PrimaryButton,
   QuietButton,
 } from './navUi';
+import { NewTagForm, TagAddButton, TagCloud, TagCloudSection, TagName, type NewTagFlow } from './TagCloud';
 
 export type NavEditPanelProps = {
   onBack: () => void;
@@ -30,6 +33,8 @@ export type NavEditPanelProps = {
   onChangeTitle: (value: string) => void;
   onChangeFeedUrl: (value: string) => void;
   onChangeTagIds: (value: number[]) => void;
+  /** Naming a new tag from the feed's tag cloud. */
+  newTag: NewTagFlow;
 };
 
 /** Pushed panel in the Organize tab: edit a tag (name) or a feed (title, URL, tags). */
@@ -50,19 +55,21 @@ export function NavEditPanel({
   onChangeTitle,
   onChangeFeedUrl,
   onChangeTagIds,
+  newTag,
 }: NavEditPanelProps) {
+  const [isNamingTag, setIsNamingTag] = useState(false);
   if (!editType || editItemId === null) return null;
   const isTag = editType === 'tag';
 
   const remove = async () => {
     const question = isTag
-      ? 'Delete this tag? Feeds and posts keep existing, they only lose the tag.'
-      : 'Are you sure you want to delete this feed?';
+      ? navCopy.edit.confirmDeleteTag
+      : navCopy.edit.confirmDeleteFeed;
     if (!confirm(question)) return;
     const ok = isTag ? await onDeleteTag(editItemId) : await onDeleteFeed(editItemId);
     if (ok) {
       toast.success(
-        isTag ? NOTIFICATION_COPY.app.tagDeleted : NOTIFICATION_COPY.app.feedDeleted,
+        isTag ? readerCopy.toasts.tagDeleted : readerCopy.toasts.feedDeleted,
       );
       onBack();
     }
@@ -72,7 +79,7 @@ export function NavEditPanel({
     const ok = isTag ? await onUpdateTag(event) : await onUpdateFeed(event);
     if (ok) {
       toast.success(
-        isTag ? NOTIFICATION_COPY.app.tagUpdated : NOTIFICATION_COPY.app.feedUpdated,
+        isTag ? readerCopy.toasts.tagUpdated : readerCopy.toasts.feedUpdated,
       );
       onBack();
     }
@@ -80,10 +87,10 @@ export function NavEditPanel({
 
   return (
     <form onSubmit={save} className="flex flex-col gap-2 pb-1">
-      <PanelHeader title={editTitle || (isTag ? 'Tag' : 'Feed')} onBack={onBack} />
+      <PanelHeader title={editTitle || (isTag ? navCopy.edit.tag : navCopy.edit.feed)} onBack={onBack} />
       <NavField
         id="nav-edit-title"
-        label={isTag ? 'Name' : 'Title'}
+        label={isTag ? navCopy.editForm.name : navCopy.editForm.title}
         value={editTitle}
         onChange={onChangeTitle}
         disabled={editLoading}
@@ -92,42 +99,62 @@ export function NavEditPanel({
         <>
           <NavField
             id="nav-edit-url"
-            label="Feed URL"
+            label={navCopy.editForm.feedUrl}
             value={editFeedUrl}
             onChange={onChangeFeedUrl}
             disabled={editLoading}
             type="url"
           />
-          <span className="pt-1 pl-3.5 text-small text-(--nav-fg-muted)">Tags</span>
-          <div className="flex flex-wrap gap-1.5 px-1 text-(--nav-fg)">
-            {tags.map((tag) => {
-              const isOn = editTagIds.includes(tag.id);
-              return (
-                <Chip
-                  key={tag.id}
-                  label={tag.title}
-                  on={isOn}
+          <TagCloudSection
+            heading={navCopy.tagCloud.heading}
+            onClear={
+              editTagIds.length > 0 && !isNamingTag ? () => onChangeTagIds([]) : undefined
+            }
+            clearDisabled={editLoading}
+          >
+            {isNamingTag ? (
+              <NewTagForm
+                id="nav-edit-new-tag"
+                flow={newTag}
+                onClose={() => setIsNamingTag(false)}
+              />
+            ) : (
+              <TagCloud bare className="text-(--nav-fg)">
+                {tags.map((tag) => {
+                  const isOn = editTagIds.includes(tag.id);
+                  return (
+                    <Chip
+                      key={tag.id}
+                      label={<TagName title={tag.title} />}
+                      on={isOn}
+                      disabled={editLoading}
+                      onClick={() =>
+                        onChangeTagIds(
+                          isOn
+                            ? editTagIds.filter((id) => id !== tag.id)
+                            : [...editTagIds, tag.id],
+                        )
+                      }
+                    />
+                  );
+                })}
+                <TagAddButton
+                  label={navCopy.tagCloud.newTag}
+                  onClick={() => setIsNamingTag(true)}
                   disabled={editLoading}
-                  onClick={() =>
-                    onChangeTagIds(
-                      isOn
-                        ? editTagIds.filter((id) => id !== tag.id)
-                        : [...editTagIds, tag.id],
-                    )
-                  }
                 />
-              );
-            })}
-          </div>
+              </TagCloud>
+            )}
+          </TagCloudSection>
         </>
       ) : null}
       {editError ? <Note tone="error">{editError}</Note> : null}
       <div className="flex items-center justify-between gap-2 pt-1">
         <QuietButton onClick={() => void remove()} disabled={editLoading}>
-          {isTag ? 'Delete tag' : 'Delete feed'}
+          {isTag ? navCopy.editForm.deleteTag : navCopy.editForm.deleteFeed}
         </QuietButton>
         <PrimaryButton type="submit" disabled={editLoading || !editTitle.trim()}>
-          {editLoading ? 'Saving…' : 'Save'}
+          {editLoading ? navCopy.editForm.saving : navCopy.editForm.save}
         </PrimaryButton>
       </div>
     </form>

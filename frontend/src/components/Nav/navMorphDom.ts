@@ -85,7 +85,8 @@ export function setAttr(node: Element | null, name: string, value: string) {
 // Item boxes in the open menu: x from the left of the 320px frame, y up from
 // its bottom (the content column is bottom-aligned with the glass).
 export type Box = { x0: number; x1: number; y0: number; y1: number };
-export const THEME_BOX: Box = { x0: 8, x1: 48, y0: 8, y1: 48 };
+/** Theme: under the tab row's first module (Organize), in the close button's row. */
+export const THEME_BOX: Box = { x0: 52, x1: 92, y0: 8, y1: 48 };
 export const TAGS_BOX: Box = { x0: 52, x1: 180, y0: 64, y1: 104 };
 export const INFO_BOX: Box = { x0: 184, x1: 268, y0: 64, y1: 104 };
 export const COG_BOX: Box = { x0: 272, x1: 312, y0: 64, y1: 104 };

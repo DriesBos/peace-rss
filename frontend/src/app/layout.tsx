@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { landingCopy } from '@/content/landing';
 import localFont from 'next/font/local';
 import { Instrument_Serif } from 'next/font/google';
 import '@/styles/app.css';
@@ -85,8 +86,8 @@ const instrumentSerif = Instrument_Serif({
 export const metadata: Metadata = {
   // Absolute links for share images and canonical URLs.
   metadataBase: new URL(process.env.BETTER_AUTH_URL || 'https://komorebi-reader.com'),
-  title: 'Komorebi Reader',
-  description: 'Enjoy your reading',
+  title: landingCopy.meta.title,
+  description: landingCopy.meta.description,
   manifest: '/manifest.json',
   formatDetection: {
     telephone: false,

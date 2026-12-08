@@ -1,3 +1,5 @@
+import { apiCopy } from '@/content/api';
+
 /**
  * Web feeds: turn a web page without RSS into feed items.
  *
@@ -446,7 +448,7 @@ export function detect(html: string, pageUrl: string): Detection {
     const score = scoreGroup(distinct, items, pageUrl);
     scored.push({
       rule,
-      label: labelFor(distinct, pageTitle || 'Links on this page'),
+      label: labelFor(distinct, pageTitle || apiCopy.webFeeds.linksLabel),
       count: items.length,
       preview: items.slice(0, 3),
       score,

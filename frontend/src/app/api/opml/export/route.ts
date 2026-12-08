@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { NextResponse } from 'next/server';
 import { requireMinifluxToken } from '@/lib/minifluxAuth';
@@ -28,6 +29,6 @@ export async function GET() {
       },
     });
   } catch (err) {
-    return apiErrorResponse(err, 'Failed to export OPML', 'Failed to export OPML');
+    return apiErrorResponse(err, 'Failed to export OPML', apiCopy.opml.exportFailed);
   }
 }

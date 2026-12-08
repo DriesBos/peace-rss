@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { NextResponse } from 'next/server';
 import { bearerToken, verifyMcpToken } from '@/lib/mcpToken';
@@ -50,7 +51,7 @@ function originAllowed(request: Request): boolean {
 export async function POST(request: Request) {
   if (!originAllowed(request)) {
     return NextResponse.json(
-      { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Origin not allowed' } },
+      { jsonrpc: '2.0', id: null, error: { code: -32600, message: apiCopy.mcp.originNotAllowed } },
       { status: 403 },
     );
   }
@@ -58,18 +59,18 @@ export async function POST(request: Request) {
   const token = bearerToken(request);
   if (!token) {
     return unauthorized(
-      'Missing token. Copy yours in Komorebi Reader: Menu > Settings > MCP.',
+      apiCopy.mcp.missingToken,
     );
   }
   const userId = await verifyMcpToken(token);
-  if (!userId) return unauthorized('Invalid token. It may have been replaced: copy the current one from Menu > Settings > MCP.');
+  if (!userId) return unauthorized(apiCopy.mcp.invalidToken);
 
   let message: unknown;
   try {
     message = await request.json();
   } catch {
     return NextResponse.json(
-      { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } },
+      { jsonrpc: '2.0', id: null, error: { code: -32700, message: apiCopy.mcp.parseError } },
       { status: 400 },
     );
   }

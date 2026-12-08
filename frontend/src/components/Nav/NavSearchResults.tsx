@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { navCopy } from '@/content/nav';
 import type { Entry } from '@/app/_lib/types';
 import { Note } from './navUi';
 
@@ -28,8 +29,8 @@ export function SearchResults({
     setShown(null);
   }
   const current = settled ? { results, total } : shown;
-  if (!current) return <Note>Searching…</Note>;
-  if (current.results.length === 0) return <Note>No posts found.</Note>;
+  if (!current) return <Note>{navCopy.search.searching}</Note>;
+  if (current.results.length === 0) return <Note>{navCopy.search.noResults}</Note>;
   return (
     <>
       <p className="px-2.5 pt-2 pb-1 text-small text-(--nav-fg-muted)">

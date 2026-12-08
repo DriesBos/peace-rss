@@ -1,18 +1,15 @@
 'use client';
 
 import { SupportForm } from '@/components/Support/SupportForm';
+import { landingCopy } from '@/content/landing';
 import { LandingModal } from './LandingModal';
 
 /**
- * The landing's tip wording, in one place. The footer link says "Donate" (the
- * owner's choice); the modal and payment speak of tips, since Stripe only
- * allows donation wording for registered charities.
+ * The landing's tip wording, now in src/content/landing.ts (`landingCopy.tip`).
+ * The footer link says "Donate" (the owner's choice); the payment copy speaks
+ * of tips, since Stripe only allows donation wording for registered charities.
  */
-export const TIP_COPY = {
-  link: 'Donate',
-  title: 'Donate',
-  lead: 'Komorebi is free, without ads, made by one person. If it brings you calm, you can make a one-time donation.',
-};
+export const TIP_COPY = landingCopy.tip;
 
 /**
  * The footer's Tip link opens this instead of /support (which stays for

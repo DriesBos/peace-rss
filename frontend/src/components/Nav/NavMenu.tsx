@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { navCopy } from '@/content/nav';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { createPortal } from 'react-dom';
@@ -23,7 +24,7 @@ import {
   THEME_OPTIONS,
   type ThemeOption,
 } from '@/lib/theme';
-import { NOTIFICATION_COPY } from '@/lib/notificationCopy';
+import { readerCopy } from '@/content/reader';
 import {
   closedParams,
   DOCK_WIDTH,
@@ -83,7 +84,9 @@ import {
   closeDelay,
   dockSettled,
   reveal,
+  COVER_MARGIN,
 } from './navMorphDom';
+import { revealCovered, revealItems, type CoverBox } from './coverReveal';
 import { SearchResults } from './NavSearchResults';
 
 const NAV_PANEL_ID = 'nav-panel';
@@ -222,6 +225,31 @@ export function NavMenu({
     (event) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
+      // Escape steps back one layer at a time: search, then a pushed panel,
+      // then a focused field, and only then the menu itself.
+      const nav = navRef.current;
+      const active = document.activeElement;
+      const focusInNav =
+        nav !== null && active instanceof HTMLElement && nav.contains(active);
+      if (isSearching) {
+        onClearSearch();
+        if (focusInNav) active.blur();
+        return;
+      }
+      const backButton = nav?.querySelector<HTMLButtonElement>(
+        '[data-nav-back]',
+      );
+      if (backButton) {
+        backButton.click();
+        return;
+      }
+      if (
+        focusInNav &&
+        active.matches('input:not([type="search"]), textarea, select')
+      ) {
+        active.blur();
+        return;
+      }
       onClose();
     },
     {
@@ -266,7 +294,7 @@ export function NavMenu({
       window.clearTimeout(themeToastRef.current);
     }
     themeToastRef.current = window.setTimeout(() => {
-      toast(NOTIFICATION_COPY.app.themeChanged(THEME_LABELS[next]));
+      toast(readerCopy.toasts.themeChanged(THEME_LABELS[next]));
       themeToastRef.current = null;
     }, THEME_TOAST_DEBOUNCE_MS);
   }, [currentTheme, setTheme]);
@@ -315,10 +343,22 @@ export function NavMenu({
   // Replaced below once draw() exists: while a panel animates its own
   // height (followPanelResize), the glass follows it frame by frame.
   const panelResized = useRef((height: number) => setPanelHeight(height));
+  // Panel rows and their boxes (relative to the panel content), measured
+  // once per layout of the panel for the row reveal in draw().
+  const panelRows = useRef<{
+    node: HTMLElement;
+    rows: HTMLElement[];
+    boxes: CoverBox[];
+    /** Bottom of the scroll area: rows below it are out of view anyway. */
+    limit: number;
+  } | null>(null);
   useLayoutEffect(() => {
     const node = panelContentRef.current;
     if (!node) return;
-    const update = () => panelResized.current(node.offsetHeight);
+    const update = () => {
+      panelRows.current = null;
+      panelResized.current(node.offsetHeight);
+    };
     // Measure before paint whenever the panel's content changes, so the
     // glass never starts from a stale height.
     update();
@@ -347,6 +387,13 @@ export function NavMenu({
       gsap.to(node, { opacity: 0, duration: CONTENT_FADE_OUT, ease: 'power1.out' });
       return;
     }
+    // A panel opening on its own: its rows fade in one by one as the glass
+    // uncovers them (draw()). Replacing another panel: the whole list fades
+    // in once the old one has faded out.
+    if (fresh && leavingPanel === null) {
+      gsap.set(node, { clearProps: 'opacity' });
+      return;
+    }
     if (fresh) gsap.set(node, { opacity: 0 });
     gsap.to(node, {
       opacity: 1,
@@ -355,6 +402,9 @@ export function NavMenu({
       ease: 'power1.out',
       clearProps: 'opacity',
     });
+    // leavingPanel is read for the fresh case only; it changes in the same
+    // render as shownPanel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shownPanel, contentVisible, reducedMotion, portalTarget, rendered]);
   useLayoutEffect(() => {
     const node = leavingContentRef.current;
@@ -544,6 +594,48 @@ export function NavMenu({
         open ? 0 : closeDelay(box),
       );
     }
+    // Panel rows, the same way: each fades in once the opening card shows
+    // all of it (the card shows its top `visible - 8` px, gap above
+    // included), and closing, the bottom rows fade first. Shown rows stay
+    // shown while the menu is open, so resizing panels don't flicker.
+    const panelContent = panelContentRef.current;
+    if (panelContent) {
+      let measured = panelRows.current;
+      if (!measured || measured.node !== panelContent) {
+        const base = panelContent.getBoundingClientRect();
+        const scroller = panelScrollRef.current;
+        const limit = scroller
+          ? scroller.getBoundingClientRect().bottom - base.top
+          : Number.POSITIVE_INFINITY;
+        const rows = revealItems(scroller ?? panelContent);
+        measured = {
+          node: panelContent,
+          rows,
+          limit,
+          boxes: rows.map((row) => {
+            const box = row.getBoundingClientRect();
+            return {
+              left: box.left - base.left,
+              right: box.right - base.left,
+              top: box.top - base.top,
+              bottom: Math.min(box.bottom - base.top, limit),
+            };
+          }),
+        };
+        panelRows.current = measured;
+      }
+      const shownHeight = visible - 8;
+      const limit = measured.limit;
+      revealCovered(measured.rows, {
+        open,
+        animate,
+        latch: true,
+        boxes: measured.boxes,
+        origin: { x: 0, y: 0 },
+        covered: (box) => box.top >= limit || box.bottom + COVER_MARGIN <= shownHeight + 0.5,
+      });
+    }
+
     reveal(closeRef.current, unfolded || !open, animate);
     // The back arrow waits until its lobe has settled into the dock.
     reveal(backRef.current, back && !open && dockSettled(p), animate, 0, BACK_FADE_IN);
@@ -803,25 +895,17 @@ export function NavMenu({
     }
   };
 
+  // The active tab and the panel meet at square 90° corners: the bridge
+  // fills the gap between them, with no fillets.
   const bridge = (name: Tab) =>
-    activeTab === name && top ? (
-      // Top-left: the panel hangs below, so the bridge runs down to it. The
-      // outer tabs line up with the panel's edges and need no fillet there.
-      <span aria-hidden className="pointer-events-none absolute inset-x-0 -bottom-2 h-2 bg-(--nav-panel)">
-        {name !== 'tags' ? (
-          <span className="absolute top-0 -left-2 size-2 bg-[radial-gradient(circle_at_0_0,transparent_8px,var(--nav-panel)_8.5px)]" />
-        ) : null}
-        {name !== 'settings' ? (
-          <span className="absolute top-0 -right-2 size-2 bg-[radial-gradient(circle_at_100%_0,transparent_8px,var(--nav-panel)_8.5px)]" />
-        ) : null}
-      </span>
-    ) : activeTab === name ? (
-      <span aria-hidden className="pointer-events-none absolute inset-x-0 -top-2 h-2 bg-(--nav-panel)">
-        <span className="absolute -top-0 -left-2 size-2 bg-[radial-gradient(circle_at_0_100%,transparent_8px,var(--nav-panel)_8.5px)]" />
-        {name !== 'settings' ? (
-          <span className="absolute -top-0 -right-2 size-2 bg-[radial-gradient(circle_at_100%_100%,transparent_8px,var(--nav-panel)_8.5px)]" />
-        ) : null}
-      </span>
+    activeTab === name ? (
+      <span
+        aria-hidden
+        className={cn(
+          'pointer-events-none absolute inset-x-0 h-2 bg-(--nav-panel)',
+          top ? '-bottom-2' : '-top-2',
+        )}
+      />
     ) : null;
 
   // The menu's rows; their order depends on the corner (see `top`).
@@ -844,7 +928,7 @@ export function NavMenu({
                 'animate-guide-pulse [--guide-pulse-base:var(--nav-tab)] motion-reduce:animate-none motion-reduce:outline-2 motion-reduce:-outline-offset-2 motion-reduce:outline-(--nav-accent)',
             )}
           >
-            <span>Add your first source</span>
+            <span>{navCopy.menu.addFirstSource}</span>
             <span className="flex size-9 items-center justify-center">
               <IconWrapper>
                 <IconPlus />
@@ -857,8 +941,8 @@ export function NavMenu({
             type="search"
             value={searchQuery}
             onChange={(event) => onSearchQueryChange(event.target.value)}
-            placeholder="Search…"
-            aria-label="Search posts"
+            placeholder={navCopy.menu.searchPlaceholder}
+            aria-label={navCopy.menu.searchLabel}
             className="h-full min-w-0 flex-1 bg-transparent text-body/[1.25] text-(--nav-fg) placeholder:text-(--nav-fg) [&::-webkit-search-cancel-button]:hidden"
             // The ring is drawn on the pill around it (field-ring).
           />
@@ -866,7 +950,7 @@ export function NavMenu({
             <button
               type="button"
               onClick={onClearSearch}
-              aria-label="Clear search"
+              aria-label={navCopy.menu.clearSearch}
               className={cn(iconButtonClass, 'size-9')}
             >
               <IconWrapper>
@@ -903,19 +987,19 @@ export function NavMenu({
             data-radius={
               top
                 ? shownPanel === 'settings'
-                  ? '20px 4px 20px 20px'
+                  ? '20px 0 20px 20px'
                   : shownPanel === 'tags'
-                    ? '4px 20px 20px 20px'
+                    ? '0 20px 20px 20px'
                     : '20px'
                 : shownPanel === 'settings'
-                  ? '20px 20px 4px 20px'
+                  ? '20px 20px 0 20px'
                   : '20px'
             }
             className={cn(
               'absolute inset-x-0 top-2 bottom-0 overflow-hidden rounded-[20px] bg-(--nav-panel)',
-              !top && shownPanel === 'settings' && 'rounded-br-[4px]',
-              top && shownPanel === 'settings' && 'rounded-tr-[4px]',
-              top && shownPanel === 'tags' && 'rounded-tl-[4px]',
+              !top && shownPanel === 'settings' && 'rounded-br-none',
+              top && shownPanel === 'settings' && 'rounded-tr-none',
+              top && shownPanel === 'tags' && 'rounded-tl-none',
             )}
           >
             <div ref={panelShiftRef} className="absolute inset-x-0 top-0">
@@ -1003,9 +1087,9 @@ export function NavMenu({
         >
           {bridge('tags')}
           {startPanel ? (
-            <span>Get started</span>
+            <span>{navCopy.menu.getStarted}</span>
           ) : (
-            <LabelCount label="Organize" count={tagsPanel.tagCount} />
+            <LabelCount label={navCopy.menu.organize} count={tagsPanel.tagCount} />
           )}
         </button>
         <button
@@ -1017,7 +1101,7 @@ export function NavMenu({
           aria-controls={activeTab === 'info' ? NAV_PANEL_ID : undefined}
         >
           {bridge('info')}
-          <span>Info</span>
+          <span>{navCopy.menu.info}</span>
         </button>
         <button
           ref={cogTabRef}
@@ -1026,11 +1110,21 @@ export function NavMenu({
           onClick={() => toggleTab('settings')}
           aria-expanded={activeTab === 'settings'}
           aria-controls={activeTab === 'settings' ? NAV_PANEL_ID : undefined}
-          aria-label="Settings"
+          aria-label={navCopy.menu.settings}
         >
           {bridge('settings')}
           <IconWrapper>
-            <IconCog />
+            {/* Cog turns 180° while Settings is open and back on close, on the
+                morph's duration with an expo.out-like curve. */}
+            <span
+              className={cn(
+                'inline-flex size-full items-center justify-center transition-transform ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none',
+                activeTab === 'settings' && 'rotate-180',
+              )}
+              style={{ transitionDuration: `${NAV_MORPH_DURATION}s` }}
+            >
+              <IconCog />
+            </span>
           </IconWrapper>
         </button>
       </div>
@@ -1044,14 +1138,14 @@ export function NavMenu({
       {isOpen ? (
         <button
           type="button"
-          aria-label="Close menu"
+          aria-label={navCopy.menu.closeMenu}
           tabIndex={-1}
           className="fixed inset-0 z-[calc(var(--z-nav)-1)] cursor-default bg-transparent"
           onClick={onClose}
         />
       ) : null}
       <nav
-        aria-label="Main"
+        aria-label={navCopy.menu.navLabel}
         ref={navRef}
         className={cn(DOCK_POSITION_CLASS, 'pointer-events-none w-[320px]')}
       >
@@ -1115,12 +1209,13 @@ export function NavMenu({
             )}
             <div
               ref={themeRef}
-              className={cn('absolute size-10', top ? 'top-2 right-2' : 'bottom-2 left-2')}
+              // Under the tab row's first module (Organize), in the close button's row.
+              className={cn('absolute size-10', top ? 'top-2 right-[52px]' : 'bottom-2 left-[52px]')}
             >
               <button
                 type="button"
                 onClick={cycleTheme}
-                aria-label={`Theme: ${THEME_LABELS[currentTheme]}. Switch theme`}
+                aria-label={navCopy.menu.switchTheme(THEME_LABELS[currentTheme])}
                 className={iconButtonClass}
               >
                 <IconWrapper>
@@ -1160,7 +1255,7 @@ export function NavMenu({
           id={NAV_TOGGLE_ID}
           type="button"
           onClick={isOpen ? onClose : onOpen}
-          aria-label={isOpen ? 'Close menu' : 'Open menu'}
+          aria-label={isOpen ? navCopy.menu.closeMenu : navCopy.menu.openMenu}
           aria-expanded={isOpen}
           className={cn(
             iconButtonClass,

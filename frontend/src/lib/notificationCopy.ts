@@ -1,39 +1,11 @@
+import { readerCopy } from '@/content/reader';
+
+/**
+ * @deprecated Toast copy moved to src/content/reader.ts (`readerCopy.toasts`
+ * and `readerCopy.toastDemo`). Kept so older imports still work; safe to
+ * delete once nothing imports it.
+ */
 export const NOTIFICATION_COPY = {
-  app: {
-    themeChanged: (label: string) => `${label} theme set.`,
-    starRemoved: 'Story removed from starred.',
-    starRemoveError: 'Could not update starred entry.',
-    feedRefreshing: 'Refreshing feeds...',
-    feedRefreshed: 'Feeds refreshed.',
-    feedRefreshFailed: 'Could not refresh feeds.',
-    articleMarked: 'Article marked',
-    articleUnmarked: 'Article unmarked',
-    tagUpdated: 'Tag updated.',
-    feedUpdated: 'Feed updated.',
-    tagDeleted: 'Tag deleted.',
-    feedDeleted: 'Feed deleted.',
-    tagAdded: 'Tag added.',
-    feedAdded: 'Feed added.',
-  },
-  demo: {
-    defaultToast: 'Saved to reading list.',
-    descriptionTitle: 'Feed refreshed.',
-    descriptionBody: 'Fetched 12 new items.',
-    successToast: 'Tag renamed.',
-    errorTitle: 'Could not save.',
-    errorBody: 'Please try again.',
-    actionTitle: 'Feed removed.',
-    actionUndoLabel: 'Undo',
-    actionUndoResult: 'Undo complete.',
-    cancelTitle: 'Discard changes?',
-    cancelLabel: 'Keep editing',
-    cancelResult: 'Kept editing.',
-    loadingTitle: 'Refreshing feeds...',
-    loadingSuccess: 'Refresh complete.',
-    promiseLoading: 'Syncing library...',
-    promiseSuccess: 'Sync complete.',
-    promiseError: 'Sync failed.',
-    customTitle: 'Saved',
-    customBody: 'Added to your "Read later" list.',
-  },
+  app: readerCopy.toasts,
+  demo: readerCopy.toastDemo,
 } as const;

@@ -1,3 +1,5 @@
+import { navCopy } from '@/content/nav';
+
 export const ACCENT_COLOR_STORAGE_KEY = 'peace-rss-accent';
 
 /**
@@ -19,14 +21,8 @@ export type AccentColor = (typeof ACCENT_COLOR_VALUES)[number];
 
 export const DEFAULT_ACCENT_COLOR: AccentColor = 'green';
 
-export const ACCENT_COLOR_LABELS: Record<AccentColor, string> = {
-  blue: 'Blue',
-  purple: 'Purple',
-  pink: 'Pink',
-  orange: 'Orange',
-  yellow: 'Yellow',
-  green: 'Green',
-};
+/** Copy lives in src/content/nav.ts. */
+export const ACCENT_COLOR_LABELS: Record<AccentColor, string> = navCopy.settings.options.accent;
 
 function isAccentColor(value: string | null | undefined): value is AccentColor {
   return (

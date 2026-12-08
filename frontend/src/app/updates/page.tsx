@@ -1,4 +1,5 @@
 import { textPage } from '@/lib/textPage';
+import { readerCopy } from '@/content/reader';
 import { updatesByDate } from '@/lib/updates';
 import { EscapeToHome } from '@/components/EscapeToHome/EscapeToHome';
 import { BackButton } from '@/components/BackButton/BackButton';
@@ -13,7 +14,7 @@ export default function UpdatesPage() {
           <BackButton />
 
           <div className={textPage.textBlock}>
-            <h2 className={textPage.sectionTitle}>Update Log</h2>
+            <h2 className={textPage.sectionTitle}>{readerCopy.pages.updatesTitle}</h2>
             <div className="flex flex-col gap-8">
               {updatesByDate().map((day) => (
                 <section className="flex flex-col gap-4" key={day.date}>

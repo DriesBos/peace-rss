@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
+import { landingCopy } from '@/content/landing';
 
 type LandingModalProps = {
   open: boolean;
@@ -67,7 +68,7 @@ export function LandingModal({ open, onClose, title, children, initialFocus }: L
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Scrim: a light veil; clicking it closes the modal. */}
       <div
         aria-hidden="true"
@@ -81,7 +82,7 @@ export function LandingModal({ open, onClose, title, children, initialFocus }: L
         aria-labelledby={TITLE_ID}
         tabIndex={-1}
         className={[
-          'relative flex w-[min(420px,calc(100vw-16px))] flex-col gap-6 rounded-[32px] p-6 text-[#1f2124] outline-none tablet:p-8',
+          'relative flex w-[min(420px,calc(100vw-32px))] flex-col gap-6 rounded-[32px] p-6 text-[#1f2124] outline-none tablet:p-8',
           'border border-[rgb(255_255_255/0.6)] bg-[rgb(255_255_255/0.7)] backdrop-blur-[30px]',
           'motion-safe:transition-[opacity,translate] motion-safe:duration-300 motion-safe:ease-out',
           'motion-safe:starting:translate-y-2 motion-safe:starting:opacity-0',
@@ -95,7 +96,7 @@ export function LandingModal({ open, onClose, title, children, initialFocus }: L
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={landingCopy.modal.close}
             className="-my-2 -mr-4 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#4b4f54] transition-colors hover:text-[#1f2124]"
           >
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">

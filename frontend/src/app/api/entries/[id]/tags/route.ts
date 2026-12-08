@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { PublicApiError, apiErrorResponse } from '@/lib/apiErrors';
@@ -17,7 +18,7 @@ export async function PUT(request: NextRequest, context: Ctx) {
     const entryId = parseId((await context.params).id, 'entry id');
     const body = await readJsonBody(request);
     if (!Number.isInteger(body.tag_id) || typeof body.on !== 'boolean') {
-      throw new PublicApiError('Expected { tag_id, on }', 400);
+      throw new PublicApiError(apiCopy.entries.expectedTagToggle, 400);
     }
     await setEntryTag(userId, entryId, body.tag_id as number, body.on);
     const entry = await getEntry(userId, entryId);

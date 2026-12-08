@@ -1,4 +1,5 @@
 import 'server-only';
+import { apiCopy } from '@/content/api';
 
 import { PublicApiError } from '@/lib/apiErrors';
 import { cleanTitle } from '@/lib/cleanTitle';
@@ -370,9 +371,10 @@ export async function createTag(
   userId: string,
   title: string,
 ): Promise<{ id: number; title: string }> {
-  const trimmed = title.trim();
+  // "#" is how tags are shown, not part of the name.
+  const trimmed = title.trim().replace(/^#+\s*/, '');
   const slug = slugifyTag(trimmed);
-  if (!trimmed || !slug) throw new PublicApiError('Tag name is required', 400);
+  if (!trimmed || !slug) throw new PublicApiError(apiCopy.tags.nameRequired, 400);
 
   const rows = await dbQuery<{ id: string }>(
     `INSERT INTO reader.tags (user_id, title, slug, kind, position)
@@ -383,7 +385,7 @@ export async function createTag(
      RETURNING id`,
     [userId, trimmed, slug],
   );
-  if (!rows[0]) throw new PublicApiError('A tag with this name exists', 409);
+  if (!rows[0]) throw new PublicApiError(apiCopy.tags.exists, 409);
   return { id: Number(rows[0].id), title: trimmed };
 }
 
@@ -392,9 +394,9 @@ async function requireManualTag(userId: string, tagId: number): Promise<void> {
     'SELECT kind FROM reader.tags WHERE user_id = $1 AND id = $2',
     [userId, tagId],
   );
-  if (!tag) throw new PublicApiError('Tag not found', 404);
+  if (!tag) throw new PublicApiError(apiCopy.tags.notFound, 404);
   if (tag.kind !== 'manual') {
-    throw new PublicApiError('Automatic tags cannot be changed', 400);
+    throw new PublicApiError(apiCopy.tags.automatic, 400);
   }
 }
 
@@ -404,15 +406,16 @@ export async function renameTag(
   title: string,
 ): Promise<void> {
   await requireManualTag(userId, tagId);
-  const trimmed = title.trim();
+  // "#" is how tags are shown, not part of the name.
+  const trimmed = title.trim().replace(/^#+\s*/, '');
   const slug = slugifyTag(trimmed);
-  if (!trimmed || !slug) throw new PublicApiError('Tag name is required', 400);
+  if (!trimmed || !slug) throw new PublicApiError(apiCopy.tags.nameRequired, 400);
 
   const [clash] = await dbQuery(
     'SELECT 1 FROM reader.tags WHERE user_id = $1 AND slug = $2 AND id <> $3',
     [userId, slug, tagId],
   );
-  if (clash) throw new PublicApiError('A tag with this name exists', 409);
+  if (clash) throw new PublicApiError(apiCopy.tags.exists, 409);
 
   await dbQuery(
     'UPDATE reader.tags SET title = $3, slug = $4 WHERE user_id = $1 AND id = $2',
@@ -507,7 +510,7 @@ export async function setFeedTags(
       'SELECT 1 FROM reader.feeds WHERE user_id = $1 AND id = $2',
       [userId, feedId],
     );
-    if (feed.rowCount === 0) throw new PublicApiError('Feed not found', 404);
+    if (feed.rowCount === 0) throw new PublicApiError(apiCopy.feeds.notFound, 404);
 
     await client.query(
       `DELETE FROM reader.feed_tags
@@ -571,7 +574,7 @@ export async function setEntryTag(
      WHERE e.user_id = $1 AND e.id = $2`,
     [userId, entryId, tagId],
   );
-  if (!row) throw new PublicApiError('Entry or tag not found', 404);
+  if (!row) throw new PublicApiError(apiCopy.entries.entryOrTagNotFound, 404);
 
   if (on) {
     if (row.from_feed) {

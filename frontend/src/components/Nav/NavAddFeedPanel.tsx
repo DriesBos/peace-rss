@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
 import { IconCheck } from '@/components/icons/IconCheck';
-import { NOTIFICATION_COPY } from '@/lib/notificationCopy';
+import { navCopy } from '@/content/nav';
 import type { DiscoveredFeed, Tag } from '@/app/_lib/types';
 import type { AddedFeed, WebFeedFlow, WebFeedOption } from '@/app/_reader/useFeedManagement';
-import { describeFrequency, describeLastPost } from '@/lib/feedStats';
+import { daysSincePost, postingRate } from '@/lib/feedStats';
 import {
   Chip,
   NavField,
@@ -16,6 +15,7 @@ import {
   PrimaryButton,
   QuietButton,
 } from './navUi';
+import { NewTagForm, TagAddButton, TagCloud, TagCloudSection, TagName } from './TagCloud';
 
 export type NavAddFeedPanelProps = {
   onBack: () => void;
@@ -25,7 +25,7 @@ export type NavAddFeedPanelProps = {
   setNewTagTitle: (value: string) => void;
   addTagLoading: boolean;
   addTagError: string | null;
-  addTag: (e: React.FormEvent) => Promise<boolean>;
+  addTag: (e?: { preventDefault(): void }) => Promise<boolean>;
   newFeedUrl: string;
   setNewFeedUrl: (value: string) => void;
   newFeedTagIds: number[];
@@ -118,15 +118,6 @@ export function NavAddFeedPanel({
     await addFeed(event);
   };
 
-  const submitTag = async (event: React.FormEvent) => {
-    event.stopPropagation();
-    const ok = await addTag(event);
-    if (ok) {
-      toast.success(NOTIFICATION_COPY.app.tagAdded);
-      setIsNamingTag(false);
-    }
-  };
-
   const done = async () => {
     await finishAddedFeed();
     onBack();
@@ -134,89 +125,93 @@ export function NavAddFeedPanel({
 
   // Step 3: subscribed. Tags are optional; Done saves any that are on.
   if (addedFeed) {
-    const name = addedFeed.title || hostOf(addedFeed.url) || 'this feed';
+    const name = addedFeed.title || hostOf(addedFeed.url) || navCopy.addFeed.added.thisFeed;
     return (
       <div ref={stepRef} tabIndex={-1} className="flex flex-col gap-2 pb-1 outline-none">
-        <PanelHeader title="Feed added" onBack={done} />
+        <PanelHeader title={navCopy.addFeed.added.title} onBack={done} />
         <div className="flex flex-col gap-0.5 px-3.5 pb-1" aria-live="polite">
           <span className="text-body/[1.25] text-(--nav-fg)">
-            Subscribed to {name}
+            {navCopy.addFeed.added.subscribedTo(name)}
           </span>
-          <span className="text-small text-(--nav-fg-muted)">
-            {feedActivity(addedFeed) ?? 'New posts will show up in your list.'}
-          </span>
+          {(() => {
+            const stats = feedActivity(addedFeed);
+            return (stats.length ? stats : [navCopy.addFeed.added.newPostsShow]).map((line) => (
+              <span key={line} className="text-small text-(--nav-fg-muted)">
+                {line}
+              </span>
+            ));
+          })()}
         </div>
 
-        <span className="pt-1 pl-3.5 text-small text-(--nav-fg-muted)">
-          Add tags (optional)
-        </span>
-        {hasNoTags ? (
-          <span className="-mt-1 pl-3.5 text-small text-(--nav-fg-muted)">
-            Group feeds under a tag, like News or Design, to filter your list later.
-          </span>
-        ) : null}
-        <div className="flex flex-wrap gap-1.5 px-1 text-(--nav-fg)">
-          {tags.map((tag) => {
-            const isOn = newFeedTagIds.includes(tag.id);
-            return (
-              <Chip
-                key={tag.id}
-                label={tag.title}
-                on={isOn}
-                disabled={addedFeedSaving}
-                onClick={() =>
-                  setNewFeedTagIds(
-                    isOn
-                      ? newFeedTagIds.filter((id) => id !== tag.id)
-                      : [...newFeedTagIds, tag.id],
-                  )
-                }
-              />
-            );
-          })}
-          {!isNamingTag ? (
-            <Chip
-              label="+ New tag"
-              onClick={() => setIsNamingTag(true)}
-              disabled={addedFeedSaving}
-              // First tag: same guide pulse as "Add your first source".
-              className={cn(
-                hasNoTags &&
-                  'animate-guide-pulse [--guide-pulse-base:transparent] motion-reduce:animate-none',
-              )}
-            />
-          ) : null}
-        </div>
-
-        {isNamingTag ? (
-          <form onSubmit={submitTag} className="flex flex-col gap-2 pt-2">
-            <NavField
+        {/*
+          Tags as their own tinted section, like the filter bar: pick any
+          number, add a new one, or clear. While a new tag is being named,
+          Undo/Done hide so the only actions on screen are the tag's.
+        */}
+        <TagCloudSection
+          heading={navCopy.addFeed.added.addTags}
+          onClear={
+            newFeedTagIds.length > 0 && !isNamingTag ? () => setNewFeedTagIds([]) : undefined
+          }
+          clearDisabled={addedFeedSaving}
+          hint={hasNoTags ? navCopy.addFeed.added.noTagsHint : undefined}
+        >
+          {isNamingTag ? (
+            <NewTagForm
               id="nav-new-tag"
-              label="New tag"
-              value={newTagTitle}
-              onChange={setNewTagTitle}
-              placeholder="Tag name"
-              disabled={addTagLoading}
-              autoFocus
+              flow={{
+                title: newTagTitle,
+                setTitle: setNewTagTitle,
+                loading: addTagLoading,
+                error: addTagError,
+                add: addTag,
+              }}
+              onClose={() => setIsNamingTag(false)}
             />
-            {addTagError ? <Note tone="error">{addTagError}</Note> : null}
-            <div className="flex items-center justify-end gap-2">
-              <QuietButton onClick={() => setIsNamingTag(false)}>Cancel</QuietButton>
-              <PrimaryButton type="submit" disabled={addTagLoading || !newTagTitle.trim()}>
-                {addTagLoading ? 'Adding…' : 'Add tag'}
-              </PrimaryButton>
-            </div>
-          </form>
-        ) : null}
+          ) : (
+            <TagCloud bare className="text-(--nav-fg)">
+              {tags.map((tag) => {
+                const isOn = newFeedTagIds.includes(tag.id);
+                return (
+                  <Chip
+                    key={tag.id}
+                    label={<TagName title={tag.title} />}
+                    on={isOn}
+                    disabled={addedFeedSaving}
+                    onClick={() =>
+                      setNewFeedTagIds(
+                        isOn
+                          ? newFeedTagIds.filter((id) => id !== tag.id)
+                          : [...newFeedTagIds, tag.id],
+                      )
+                    }
+                  />
+                );
+              })}
+              <TagAddButton
+                label={navCopy.tagCloud.newTag}
+                onClick={() => setIsNamingTag(true)}
+                disabled={addedFeedSaving}
+                // First tag: same guide pulse as "Add your first source".
+                className={cn(
+                  hasNoTags &&
+                    'animate-guide-pulse [--guide-pulse-base:transparent] motion-reduce:animate-none',
+                )}
+              />
+            </TagCloud>
+          )}
+        </TagCloudSection>
 
-        <div className="flex items-center justify-end gap-2 pt-1">
-          <QuietButton onClick={() => void undoAddedFeed()} disabled={addedFeedSaving}>
-            Undo
-          </QuietButton>
-          <PrimaryButton type="button" onClick={done} disabled={addedFeedSaving}>
-            {addedFeedSaving ? 'Saving…' : 'Done'}
-          </PrimaryButton>
-        </div>
+        {!isNamingTag ? (
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <QuietButton onClick={() => void undoAddedFeed()} disabled={addedFeedSaving}>
+              {navCopy.addFeed.added.undo}
+            </QuietButton>
+            <PrimaryButton type="button" onClick={done} disabled={addedFeedSaving}>
+              {addedFeedSaving ? navCopy.addFeed.added.saving : navCopy.addFeed.added.done}
+            </PrimaryButton>
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -230,27 +225,26 @@ export function NavAddFeedPanel({
   if (addFeedError && !busy && webFeed.canMake) {
     return (
       <div ref={stepRef} tabIndex={-1} className="flex flex-col gap-2 pb-1 outline-none">
-        <PanelHeader title="No feed here" onBack={dismissAddFeedError} />
+        <PanelHeader title={navCopy.addFeed.noFeed.title} onBack={dismissAddFeedError} />
         <div className="flex flex-col gap-1 px-3.5 pb-1" aria-live="polite">
           <span className="text-body/[1.25] text-(--nav-fg)">
-            {hostOf(newFeedUrl) || 'This site'} has no feed Komorebi can read.
+            {navCopy.addFeed.noFeed.heading(hostOf(newFeedUrl) || navCopy.addFeed.ThisSite)}
           </span>
           <span className="text-small text-(--nav-fg-muted)">
-            Komorebi can make one from the page itself: a new post for each new item in a
-            list, or each time the page changes.
+            {navCopy.addFeed.noFeed.body}
           </span>
         </div>
         {webFeed.error ? <Note tone="error">{webFeed.error}</Note> : null}
         <div className="flex items-center justify-end gap-2 pt-1">
           <QuietButton onClick={dismissAddFeedError} disabled={webFeed.loading}>
-            Try another address
+            {navCopy.addFeed.noFeed.tryAnother}
           </QuietButton>
           <PrimaryButton
             type="button"
             onClick={() => void webFeed.start()}
             disabled={webFeed.loading}
           >
-            {webFeed.loading ? 'Reading page…' : 'Make a web feed'}
+            {webFeed.loading ? navCopy.addFeed.noFeed.readingPage : navCopy.addFeed.noFeed.make}
           </PrimaryButton>
         </div>
       </div>
@@ -261,7 +255,7 @@ export function NavAddFeedPanel({
   if (addFeedError && !busy) {
     return (
       <div ref={stepRef} tabIndex={-1} className="flex flex-col gap-2 pb-1 outline-none">
-        <PanelHeader title="Not added" onBack={dismissAddFeedError} />
+        <PanelHeader title={navCopy.addFeed.notAdded.title} onBack={dismissAddFeedError} />
         <div className="flex flex-col gap-1 px-3.5 pb-1" role="alert">
           <span className="text-body/[1.25] text-(--nav-error)">{addFeedError}</span>
           {newFeedUrl ? (
@@ -271,7 +265,7 @@ export function NavAddFeedPanel({
         <AddressHints />
         <div className="flex items-center justify-end gap-2 pt-1">
           <PrimaryButton type="button" onClick={dismissAddFeedError}>
-            {isChoosing ? 'Pick another feed' : 'Try another address'}
+            {isChoosing ? navCopy.addFeed.notAdded.pickAnother : navCopy.addFeed.notAdded.tryAnother}
           </PrimaryButton>
         </div>
       </div>
@@ -284,18 +278,18 @@ export function NavAddFeedPanel({
     const host = hostOf(newFeedUrl);
     return (
       <div ref={stepRef} tabIndex={-1} className="flex flex-col gap-2 pb-1 outline-none">
-        <PanelHeader title="Choose a feed" onBack={cancelFeedChoice} />
+        <PanelHeader title={navCopy.addFeed.choose.title} onBack={cancelFeedChoice} />
         <form onSubmit={submitFeed} className="flex flex-col gap-2">
           <div className="flex flex-col gap-0.5 px-3.5 pb-1" aria-live="polite">
             <span id="nav-add-feed-choices" className="text-body/[1.25] text-(--nav-fg)">
               {isSingleSuggestion
-                ? 'Is this the right feed?'
-                : `${host || 'This site'} has ${discoveredFeeds.length} feeds`}
+                ? navCopy.addFeed.choose.single
+                : navCopy.addFeed.choose.many(host || navCopy.addFeed.ThisSite, discoveredFeeds.length)}
             </span>
             <span className="text-small text-(--nav-fg-muted)">
               {isSingleSuggestion
-                ? 'Nothing matched that exact address. This is the closest feed on the site.'
-                : 'Pick the one you want to follow.'}
+                ? navCopy.addFeed.choose.singleBody
+                : navCopy.addFeed.choose.manyBody}
             </span>
           </div>
           <div
@@ -341,10 +335,10 @@ export function NavAddFeedPanel({
           <div className="flex items-center justify-end gap-2 pt-1">
             <PrimaryButton type="submit" disabled={busy || !selectedDiscoveredFeedUrl}>
               {addFeedLoading ? (
-                'Loading…'
+                navCopy.addFeed.choose.loading
               ) : (
                 <span className="max-w-56 truncate">
-                  {selectedFeed?.title ? `Subscribe to ${selectedFeed.title}` : 'Subscribe'}
+                  {selectedFeed?.title ? navCopy.addFeed.choose.subscribeTo(selectedFeed.title) : navCopy.addFeed.choose.subscribe}
                 </span>
               )}
             </PrimaryButton>
@@ -357,14 +351,14 @@ export function NavAddFeedPanel({
   // Step 1: just the address.
   return (
     <div className="flex flex-col gap-2 pb-1">
-      <PanelHeader title="Add feed" onBack={onBack} />
+      <PanelHeader title={navCopy.addFeed.title} onBack={onBack} />
       <form onSubmit={submitFeed} className="flex flex-col gap-2">
         <NavField
           id="nav-add-feed-url"
-          label="Website, feed or YouTube channel"
+          label={navCopy.addFeed.fieldLabel}
           value={newFeedUrl}
           onChange={setNewFeedUrl}
-          placeholder="example.com"
+          placeholder={navCopy.addFeed.placeholder}
           disabled={busy}
           inputMode="url"
           autoFocus
@@ -372,7 +366,7 @@ export function NavAddFeedPanel({
         <AddressHints />
         <div className="flex items-center justify-end gap-2 pt-1">
           <PrimaryButton type="submit" disabled={busy || !newFeedUrl.trim()}>
-            {addFeedLoading ? 'Searching…' : 'Continue'}
+            {addFeedLoading ? navCopy.addFeed.searching : navCopy.addFeed.continue}
           </PrimaryButton>
         </div>
       </form>
@@ -380,26 +374,40 @@ export function NavAddFeedPanel({
   );
 }
 
-/** "About 3 posts a week · Last post 2 days ago", or null when unknown. */
+/**
+ * The feed's stats as separate data points: "~3 posts a week" and
+ * "Last post 2 days ago". Empty when unknown.
+ */
 function feedActivity(feed: {
   last_post_at?: string | null;
   posts_per_week?: number | null;
-}): string | null {
-  const parts = [
-    describeFrequency(feed.posts_per_week ?? null),
-    describeLastPost(feed.last_post_at ?? null),
-  ].filter(Boolean);
-  return parts.length ? parts.join(' · ') : null;
+}): string[] {
+  const copy = navCopy.addFeed.added;
+  const rate = postingRate(feed.posts_per_week ?? null);
+  const lastPostAt = feed.last_post_at ?? null;
+  const days = daysSincePost(lastPostAt);
+  return [
+    rate ? copy.postingRate(rate.count, rate.per) : null,
+    days !== null && lastPostAt
+      ? copy.lastPost(
+          days,
+          new Date(lastPostAt).toLocaleDateString('en-GB', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          }),
+        )
+      : null,
+  ].filter((part): part is string => part !== null);
 }
 
 /** What can go in the field: shown on the address and failure steps. */
 function AddressHints() {
   return (
     <ul className="flex flex-col gap-0.5 px-3.5 text-small text-(--nav-fg-muted)">
-      <li>A site or blog: theguardian.com</li>
-      <li>A feed link, often ending in /feed or .xml</li>
-      <li>A YouTube channel or @handle</li>
-      <li>A Medium profile or Substack newsletter</li>
+      {navCopy.addFeed.hints.map((hint) => (
+        <li key={hint}>{hint}</li>
+      ))}
     </ul>
   );
 }
@@ -431,7 +439,7 @@ function FeedChoice({
   disabled: boolean;
   onSelect: () => void;
 }) {
-  const activity = feedActivity(feed);
+  const activity = feedActivity(feed).join(' · ');
   let address = feed.url;
   try {
     const url = new URL(feed.url);
@@ -465,7 +473,7 @@ function FeedChoice({
             selected ? 'text-(--nav-fg)' : 'text-(--nav-fg-muted)',
           )}
         >
-          {feed.title || 'Untitled feed'}
+          {feed.title || navCopy.addFeed.choose.untitled}
         </span>
         <span className="shrink-0 text-small text-(--nav-fg-muted)">
           {feed.type.toUpperCase()}
@@ -497,21 +505,21 @@ function WebFeedStep({ webFeed }: { webFeed: WebFeedFlow }) {
 
   return (
     <div className="flex flex-col gap-2 pb-1">
-      <PanelHeader title="Make a web feed" onBack={webFeed.cancel} />
+      <PanelHeader title={navCopy.addFeed.webFeed.title} onBack={webFeed.cancel} />
       <div className="flex flex-col gap-0.5 px-3.5 pb-1" aria-live="polite">
         <span id="nav-web-feed-options" className="text-body/[1.25] text-(--nav-fg)">
           {hasOptions
-            ? `What to follow on ${host || 'this site'}`
+            ? navCopy.addFeed.webFeed.whatToFollow(host || navCopy.addFeed.thisSite)
             : scripted
-              ? 'This site is built with JavaScript'
-              : 'Nothing to follow on this page'}
+              ? navCopy.addFeed.webFeed.scripted
+              : navCopy.addFeed.webFeed.nothing}
         </span>
         <span className="text-small text-(--nav-fg-muted)">
           {hasOptions
-            ? 'Each one becomes its own feed. Pick more than one to follow them all.'
+            ? navCopy.addFeed.webFeed.whatToFollowBody
             : scripted
-              ? "Its pages stay empty until a browser runs the site's code, so Komorebi can't read them. Try another page of the site, or ask the site for an RSS feed."
-              : "Komorebi didn't find a list of posts or enough text here. Try another page of the site."}
+              ? navCopy.addFeed.webFeed.scriptedBody
+              : navCopy.addFeed.webFeed.nothingBody}
         </span>
       </div>
 
@@ -528,8 +536,8 @@ function WebFeedStep({ webFeed }: { webFeed: WebFeedFlow }) {
               {pageName(detection)}
               {detection.options.length === 0
                 ? detection.scripted
-                  ? ': built with JavaScript, nothing Komorebi can read'
-                  : ': nothing to follow here'
+                  ? navCopy.addFeed.webFeed.pageScripted
+                  : navCopy.addFeed.webFeed.pageNothing
                 : ''}
             </span>
           ) : null}
@@ -551,14 +559,14 @@ function WebFeedStep({ webFeed }: { webFeed: WebFeedFlow }) {
       {pages.length > 0 ? (
         <>
           <span className="pt-1 pl-3.5 text-small text-(--nav-fg-muted)">
-            Also on {host || 'this site'}
+            {navCopy.addFeed.webFeed.alsoOn(host || navCopy.addFeed.thisSite)}
           </span>
           <div className="flex flex-wrap gap-1.5 px-1 text-(--nav-fg)">
             {pages.map((page) => (
               <Chip
                 key={page.url}
                 label={`+ ${page.label}`}
-                ariaLabel={`Show what to follow on ${page.label}`}
+                ariaLabel={navCopy.addFeed.webFeed.showPage(page.label)}
                 disabled={webFeed.loading}
                 onClick={() => void webFeed.start(page.url)}
               />
@@ -576,11 +584,15 @@ function WebFeedStep({ webFeed }: { webFeed: WebFeedFlow }) {
             onClick={() => void webFeed.subscribe()}
             disabled={webFeed.loading || count === 0}
           >
-            {webFeed.loading ? 'Loading…' : count > 1 ? `Follow ${count}` : 'Follow'}
+            {webFeed.loading
+              ? navCopy.addFeed.webFeed.loading
+              : count > 1
+                ? navCopy.addFeed.webFeed.followCount(count)
+                : navCopy.addFeed.webFeed.follow}
           </PrimaryButton>
         </div>
       ) : webFeed.loading ? (
-        <Note>Reading page…</Note>
+        <Note>{navCopy.addFeed.webFeed.readingPage}</Note>
       ) : null}
     </div>
   );
@@ -611,9 +623,9 @@ function WebFeedChoice({
 }) {
   const detail =
     option.kind === 'watch'
-      ? 'A new post each time the page’s text changes'
-      : `${option.count} ${option.count === 1 ? 'item' : 'items'} now · a new post for each new one${
-          option.kind === 'script' ? ' · from the site’s data' : ''
+      ? navCopy.addFeed.webFeed.watchDetail
+      : `${navCopy.addFeed.webFeed.listDetail(option.count)}${
+          option.kind === 'script' ? navCopy.addFeed.webFeed.fromSiteData : ''
         }`;
   return (
     <button

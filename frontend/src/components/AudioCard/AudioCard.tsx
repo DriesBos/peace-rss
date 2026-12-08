@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { readerCopy } from '@/content/reader';
 import { cn } from '@/lib/cn';
 import { iconButtonClass, pillClass } from '@/components/Nav/navUi';
 import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
@@ -138,7 +139,7 @@ export function AudioCard({ track }: { track: AudioTrack }) {
       type="button"
       className={cn(iconButtonClass, selectedClass)}
       onClick={() => toggle(track)}
-      aria-label={playing ? 'Pause' : started ? 'Resume' : 'Play'}
+      aria-label={playing ? readerCopy.audio.pause : started ? readerCopy.audio.resume : readerCopy.audio.play}
     >
       <IconWrapper>{playing ? <IconPause /> : <IconPlay />}</IconWrapper>
     </button>
@@ -201,20 +202,20 @@ export function AudioCard({ track }: { track: AudioTrack }) {
               value={Math.min(currentTime, duration || 1)}
               disabled={!isCurrent || duration <= 0}
               onChange={(event) => seek(Number(event.target.value))}
-              aria-label="Position"
+              aria-label={readerCopy.audio.position}
               aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}`}
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
             />
           </div>
           <div className="flex justify-between text-[12px]/[1.25] text-fg-muted tabular-nums">
             <span>{formatTime(currentTime)}</span>
-            <span>{totalTime > 0 ? formatTime(totalTime) : isCurrent && player.loading ? 'Loading' : '–:––'}</span>
+            <span>{totalTime > 0 ? formatTime(totalTime) : isCurrent && player.loading ? readerCopy.audio.loading : '–:––'}</span>
           </div>
         </div>
       </div>
 
       {isCurrent && player.error ? (
-        <p className="px-3.5 pb-1 text-small text-fg-muted">This audio file could not be played.</p>
+        <p className="px-3.5 pb-1 text-small text-fg-muted">{readerCopy.audio.failed}</p>
       ) : null}
 
       <div ref={row2Ref} className="flex items-center justify-between gap-1">
@@ -224,7 +225,7 @@ export function AudioCard({ track }: { track: AudioTrack }) {
           className={cn(iconButtonClass, skipClass)}
           onClick={() => skip(-SKIP_BACK_SECONDS)}
           disabled={!isCurrent}
-          aria-label={`Back ${SKIP_BACK_SECONDS} seconds`}
+          aria-label={readerCopy.audio.back(SKIP_BACK_SECONDS)}
         >
           −{SKIP_BACK_SECONDS}
         </button>
@@ -233,7 +234,7 @@ export function AudioCard({ track }: { track: AudioTrack }) {
           className={cn(iconButtonClass, skipClass)}
           onClick={() => skip(SKIP_FORWARD_SECONDS)}
           disabled={!isCurrent}
-          aria-label={`Forward ${SKIP_FORWARD_SECONDS} seconds`}
+          aria-label={readerCopy.audio.forward(SKIP_FORWARD_SECONDS)}
         >
           +{SKIP_FORWARD_SECONDS}
         </button>

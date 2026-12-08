@@ -1,3 +1,5 @@
+import { navCopy } from '@/content/nav';
+
 export const NAV_STYLE_STORAGE_KEY = 'peace-rss-nav-style';
 
 export const NAV_STYLE_VALUES = ['glass', 'dark'] as const;
@@ -6,10 +8,8 @@ export type NavStyle = (typeof NAV_STYLE_VALUES)[number];
 
 export const DEFAULT_NAV_STYLE: NavStyle = 'glass';
 
-export const NAV_STYLE_LABELS: Record<NavStyle, string> = {
-  glass: 'Glass',
-  dark: 'Dark',
-};
+/** Copy lives in src/content/nav.ts. */
+export const NAV_STYLE_LABELS: Record<NavStyle, string> = navCopy.settings.options.navStyle;
 
 function isNavStyle(value: string | null | undefined): value is NavStyle {
   return (

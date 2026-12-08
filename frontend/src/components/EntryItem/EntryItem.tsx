@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { readerCopy } from "@/content/reader";
 import { useImageLoadState } from "@/hooks/useImageLoadState";
 import { cn } from "@/lib/cn";
 import { optimizedThumbnail } from "@/lib/thumbnail";
@@ -96,8 +97,8 @@ export function EntryItem({
               className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:content-['']"
             >
               {title}
-              {marked ? <span className="sr-only">, read</span> : null}
-              {starred ? <span className="sr-only">, starred</span> : null}
+              {marked ? <span className="sr-only">{readerCopy.entry.read}</span> : null}
+              {starred ? <span className="sr-only">{readerCopy.entry.starred}</span> : null}
             </button>
           </h2>
           <div
@@ -115,7 +116,7 @@ export function EntryItem({
             {hasMetaPrefix && hasSourceMeta ? <span>{" — "}</span> : null}
             {hasSourceMeta ? (
               <span>
-                By: <i>{author ? `${author}, ${feedTitle}` : feedTitle}</i>
+                {readerCopy.entry.by} <i>{author ? `${author}, ${feedTitle}` : feedTitle}</i>
               </span>
             ) : null}
             {isStack ? (
@@ -128,9 +129,7 @@ export function EntryItem({
                   "[&_svg]:size-[0.9em] [&_svg]:shrink-0",
                   dimmed && "text-fg-faint",
                 )}
-                aria-label={`stack (${stackCount}), show all posts from ${
-                  feedTitle ?? "this source"
-                }`}
+                aria-label={readerCopy.entry.stackLabel(stackCount, feedTitle ?? readerCopy.entry.thisSource)}
                 onClick={(event) => {
                   // The card opens the newest post; the label opens the stack.
                   event.stopPropagation();
@@ -139,7 +138,7 @@ export function EntryItem({
                 disabled={!onStackClick}
               >
                 <IconStack />
-                <span aria-hidden="true">stack ({stackCount})</span>
+                <span aria-hidden="true">{readerCopy.entry.stack(stackCount)}</span>
               </button>
             ) : null}
           </div>
