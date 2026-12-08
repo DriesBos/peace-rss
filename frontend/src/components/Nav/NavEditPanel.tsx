@@ -79,7 +79,7 @@ export function NavEditPanel({
   };
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-2">
+    <form onSubmit={save} className="flex flex-col gap-2 pb-1">
       <PanelHeader title={editTitle || (isTag ? 'Tag' : 'Feed')} onBack={onBack} />
       <NavField
         id="nav-edit-title"
@@ -121,7 +121,7 @@ export function NavEditPanel({
           </div>
         </>
       ) : null}
-      {editError ? <Note>{editError}</Note> : null}
+      {editError ? <Note tone="error">{editError}</Note> : null}
       <div className="flex items-center justify-between gap-2 pt-1">
         <QuietButton onClick={() => void remove()} disabled={editLoading}>
           {isTag ? 'Delete tag' : 'Delete feed'}

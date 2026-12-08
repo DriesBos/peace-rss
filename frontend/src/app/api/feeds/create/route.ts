@@ -2,7 +2,7 @@ import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { requireMinifluxToken } from '@/lib/minifluxAuth';
-import { apiErrorStatus } from '@/lib/apiErrors';
+import { PublicApiError, apiErrorStatus } from '@/lib/apiErrors';
 import { MinifluxApiError, mfFetchUser } from '@/lib/miniflux';
 import {
   hasSlugPath,
@@ -12,6 +12,9 @@ import {
   resolveYouTubeFeedUrlFromInput,
   tryDiscoverFeedsForUrl,
 } from '@/lib/feedDiscovery';
+import { stripTrackingParams } from '@/lib/cleanUrl';
+import { checkFeedUrl } from '@/lib/feedVerify';
+import { statsFromDates, type FeedStats } from '@/lib/feedStats';
 import { ensureAccount } from '@/lib/reader/account';
 import { setFeedTags } from '@/lib/reader/queries';
 import { syncUser } from '@/lib/reader/sync';
@@ -58,6 +61,10 @@ type CreateFeedResponse = {
 };
 
 export async function POST(request: NextRequest) {
+  // "sogenhanda.com", for error messages that name the site.
+  let siteName = '';
+  /** A typed address (not a picked feed): a web feed can be offered. */
+  let typedAddress = false;
   let selectionDebug:
     | {
         strategy:
@@ -96,9 +103,12 @@ export async function POST(request: NextRequest) {
     const tagIds = Array.isArray(tag_ids)
       ? tag_ids.filter((id) => Number.isInteger(id) && id > 0)
       : [];
-    const trimmedUrl = typeof feed_url === 'string' ? feed_url.trim() : '';
+    const trimmedUrl =
+      typeof feed_url === 'string' ? stripTrackingParams(feed_url) : '';
     const trimmedSelectedFeedUrl =
-      typeof selected_feed_url === 'string' ? selected_feed_url.trim() : '';
+      typeof selected_feed_url === 'string'
+        ? stripTrackingParams(selected_feed_url)
+        : '';
 
     if (!trimmedUrl && !trimmedSelectedFeedUrl) {
       return NextResponse.json(
@@ -108,6 +118,8 @@ export async function POST(request: NextRequest) {
     }
 
     let feedUrlToCreate = trimmedSelectedFeedUrl || trimmedUrl;
+    siteName = siteNameOf(trimmedSelectedFeedUrl || trimmedUrl);
+    typedAddress = Boolean(trimmedUrl) && !trimmedSelectedFeedUrl;
     console.log('Creating feed with input:', {
       hasUrl: Boolean(trimmedUrl),
       category_id,
@@ -251,6 +263,19 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Nothing was discovered, so Miniflux would be asked to subscribe to the
+    // page itself. If we can load it and it's a web page, say "no feed"
+    // instead of passing on Miniflux's fetch error (which can read as "the
+    // site is down" when it only blocks Miniflux).
+    if (
+      selectionDebug?.strategy === 'input_direct_fallback' ||
+      selectionDebug?.strategy === 'base_url_direct_fallback'
+    ) {
+      if ((await checkFeedUrl(feedUrlToCreate)) === 'not_feed') {
+        throw new PublicApiError('no feed: the address is a web page', 422);
+      }
+    }
+
     // 5. Create feed using the discovered or resolved URL
     const requestBody: {
       feed_url: string;
@@ -273,14 +298,15 @@ export async function POST(request: NextRequest) {
       }
     );
 
+    const newFeedId =
+      (createdFeed as { feed_id?: number }).feed_id ?? createdFeed.id;
+
     // 7. Mirror the new feed and its first entries, then tag it.
     try {
       const ctx = { userId, token };
       await ensureAccount(userId, token);
       await syncUser(ctx);
-      const newFeedId =
-        (createdFeed as { feed_id?: number }).feed_id ?? createdFeed.id;
-      if (Number.isInteger(newFeedId)) {
+      if (Number.isInteger(newFeedId) && tagIds.length > 0) {
         await setFeedTags(userId, newFeedId, tagIds);
       }
     } catch (mirrorErr) {
@@ -288,7 +314,43 @@ export async function POST(request: NextRequest) {
       console.error('Failed to mirror new feed:', mirrorErr);
     }
 
-    return NextResponse.json(createdFeed);
+    // Miniflux answers only { feed_id }: add the title for the success step.
+    let title = '';
+    let createdFeedUrl = feedUrlToCreate;
+    if (Number.isInteger(newFeedId)) {
+      try {
+        const feed = await mfFetchUser<{ title?: string; feed_url?: string }>(
+          token,
+          `/v1/feeds/${newFeedId}`,
+        );
+        title = feed.title ?? '';
+        createdFeedUrl = feed.feed_url ?? createdFeedUrl;
+      } catch {
+        // Title is cosmetic.
+      }
+    }
+
+    // How active it is, for the success step (the first fetch just ran).
+    let stats: FeedStats = { last_post_at: null, posts_per_week: null };
+    if (Number.isInteger(newFeedId)) {
+      try {
+        const recent = await mfFetchUser<{ entries?: Array<{ published_at?: string }> }>(
+          token,
+          `/v1/feeds/${newFeedId}/entries?order=published_at&direction=desc&limit=30`,
+        );
+        stats = statsFromDates((recent.entries ?? []).map((entry) => entry.published_at));
+      } catch {
+        // Cosmetic too.
+      }
+    }
+
+    return NextResponse.json({
+      ...createdFeed,
+      feed_id: newFeedId,
+      title,
+      feed_url: createdFeedUrl,
+      ...stats,
+    });
   } catch (err) {
     console.error('Failed to create feed:', err);
 
@@ -299,18 +361,55 @@ export async function POST(request: NextRequest) {
           ? err.message
           : 'Unknown error';
 
-    // Provide more helpful error messages
-    let errorMessage = 'Failed to create feed';
     const status = apiErrorStatus(err);
 
-    if (privateMessage.includes('unable to detect feed format')) {
-      errorMessage =
-        'Unable to find or parse a feed at this URL. Please check that:\n' +
-        '• The URL is accessible\n' +
-        '• The URL includes http:// or https://\n' +
-        '• The page contains an RSS/Atom feed or links to one';
+    // Miniflux's wording and casing vary by version ("Unable to detect feed
+    // format", "feed format not detected"), so match loosely.
+    const reason = privateMessage.toLowerCase();
+    const site = siteName || 'this site';
+    let errorMessage = `Couldn't add a feed from ${site}. Try again, or paste the feed's own address.`;
+    // No feed Komorebi can read: the Add feed panel offers to make a web feed
+    // instead. Also when Miniflux couldn't fetch the site: our own page reader
+    // (lib/webFeed) may still get through, and says so itself if it can't.
+    let canMakeWebFeed = typedAddress;
+
+    if (reason.includes('already exists')) {
+      errorMessage = "You're already subscribed to this feed.";
+      canMakeWebFeed = false;
+    } else if (
+      reason.includes('feed format') ||
+      reason.includes('not detected') ||
+      reason.includes('unable to parse') ||
+      reason.includes('no feed')
+    ) {
+      errorMessage = `Couldn't find any feeds on ${site}. The site may not publish one.`;
+    } else if (
+      reason.includes('unreachable') ||
+      reason.includes('timeout') ||
+      reason.includes('timed out') ||
+      reason.includes('forbidden') ||
+      reason.includes('403') ||
+      reason.includes('unable to fetch') ||
+      reason.includes('no such host')
+    ) {
+      errorMessage = `${capitalize(site)} didn't respond or blocked the request. Try again later, or paste the feed's own address.`;
     }
 
-    return NextResponse.json({ error: errorMessage }, { status });
+    return NextResponse.json(
+      canMakeWebFeed ? { error: errorMessage, can_make_web_feed: true } : { error: errorMessage },
+      { status },
+    );
   }
+}
+
+function siteNameOf(input: string): string {
+  try {
+    return new URL(input).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

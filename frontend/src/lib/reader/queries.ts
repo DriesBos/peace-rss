@@ -455,6 +455,10 @@ export type FeedRow = {
   hide_globally: boolean;
   unread_count: number;
   tag_ids: number[];
+  /** Newest post we still hold (posts older than the retention are gone). */
+  last_post_at: string | null;
+  /** When the feed was added. */
+  created_at: string;
 };
 
 export async function listFeeds(userId: string): Promise<FeedRow[]> {
@@ -466,8 +470,12 @@ export async function listFeeds(userId: string): Promise<FeedRow[]> {
     hide_globally: boolean;
     unread_count: string;
     tag_ids: string[];
+    last_post_at: Date | null;
+    created_at: Date;
   }>(
-    `SELECT f.id, f.title, f.feed_url, f.site_url, f.hide_globally,
+    `SELECT f.id, f.title, f.feed_url, f.site_url, f.hide_globally, f.created_at,
+       (SELECT max(e.published_at) FROM reader.entries e
+        WHERE e.feed_id = f.id) AS last_post_at,
        (SELECT count(*) FROM reader.entries e
         WHERE e.feed_id = f.id AND e.status = 'unread') AS unread_count,
        ARRAY(SELECT ft.tag_id FROM reader.feed_tags ft
@@ -482,6 +490,8 @@ export async function listFeeds(userId: string): Promise<FeedRow[]> {
     id: Number(row.id),
     unread_count: Number(row.unread_count),
     tag_ids: (row.tag_ids ?? []).map(Number),
+    last_post_at: row.last_post_at ? row.last_post_at.toISOString() : null,
+    created_at: row.created_at.toISOString(),
   }));
 }
 

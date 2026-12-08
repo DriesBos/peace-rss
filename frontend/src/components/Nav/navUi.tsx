@@ -436,6 +436,7 @@ export function NavField({
   disabled,
   autoFocus,
   type = 'text',
+  inputMode,
 }: {
   id: string;
   label: string;
@@ -445,7 +446,11 @@ export function NavField({
   disabled?: boolean;
   autoFocus?: boolean;
   type?: string;
+  /** `url`: URL keyboard without the browser's own URL check (which rejects
+   * "www.example.com"); we clean and complete the address ourselves. */
+  inputMode?: 'url' | 'email' | 'text';
 }) {
+  const isAddress = inputMode === 'url' || inputMode === 'email';
   return (
     <label htmlFor={id} className="flex w-full flex-col gap-1">
       <span className="pl-3.5 text-small text-(--nav-fg-muted)">{label}</span>
@@ -458,6 +463,10 @@ export function NavField({
         <input
           id={id}
           type={type}
+          inputMode={inputMode}
+          autoCapitalize={isAddress ? 'none' : undefined}
+          autoCorrect={isAddress ? 'off' : undefined}
+          spellCheck={isAddress ? false : undefined}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
@@ -512,7 +521,21 @@ export function QuietButton({
   );
 }
 
-export function Note({ children }: { children: ReactNode }) {
+export function Note({
+  children,
+  tone = 'muted',
+}: {
+  children: ReactNode;
+  /** `error`: an action failed. Muted red (`--nav-error`), announced. */
+  tone?: 'muted' | 'error';
+}) {
+  if (tone === 'error') {
+    return (
+      <p role="alert" className="px-3.5 text-small text-(--nav-error)">
+        {children}
+      </p>
+    );
+  }
   return (
     <p className="px-3.5 text-small text-(--nav-fg-muted)">{children}</p>
   );

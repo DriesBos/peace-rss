@@ -17,6 +17,7 @@ import {
   setFeedTags,
 } from '@/lib/reader/queries';
 import { syncFeeds } from '@/lib/reader/sync';
+import { deleteWebFeedForFeed } from '@/lib/webFeed/service';
 
 export const runtime = 'nodejs';
 
@@ -186,10 +187,24 @@ export async function DELETE(
       return NextResponse.json({ error: 'Invalid feed ID' }, { status: 400 });
     }
 
+    // A web feed (our /feeds/web/<token>) goes with its Miniflux feed.
+    let feedUrl = '';
+    try {
+      feedUrl =
+        (await mfFetchUser<{ feed_url?: string }>(token, `/v1/feeds/${feedId}`)).feed_url ?? '';
+    } catch {
+      // Deleting still goes ahead.
+    }
+
     // 4. Delete feed using Miniflux API
     await mfFetchUser(token, `/v1/feeds/${feedId}`, {
       method: 'DELETE',
     });
+    if (feedUrl) {
+      await deleteWebFeedForFeed(userId, feedUrl).catch((err) =>
+        console.error('[web-feed] cleanup failed', err),
+      );
+    }
     await ensureAccount(userId, token);
     await deleteFeedRow(userId, feedId);
 

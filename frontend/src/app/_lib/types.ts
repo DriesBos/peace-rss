@@ -38,6 +38,9 @@ export type DiscoveredFeed = {
   url: string;
   title: string;
   type: string;
+  /** How active the feed is, when the server could read it. */
+  last_post_at?: string | null;
+  posts_per_week?: number | null;
 };
 
 export type Feed = {
@@ -51,6 +54,9 @@ export type Feed = {
   category?: { id: number; title: string };
   hide_globally?: boolean;
   tag_ids?: number[];
+  /** Newest post we hold, for the "inactive" mark in Organize. */
+  last_post_at?: string | null;
+  created_at?: string;
 };
 
 export type Entry = {

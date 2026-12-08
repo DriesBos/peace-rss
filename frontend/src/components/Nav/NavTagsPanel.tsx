@@ -39,6 +39,8 @@ export type NavTagsPanelProps = {
   onAddFeed: () => void;
   onEditTag: (tag: Tag) => void;
   onEditFeed: (feed: Feed) => void;
+  /** Delete from the "inactive feed" popover. */
+  onDeleteFeed: (feedId: number) => Promise<boolean>;
   /** Called after an action that leaves the menu (opening a feed). */
   onAfterNavigate: () => void;
   /** Make a tag right here: offered while there are feeds but no tags yet. */
@@ -96,6 +98,7 @@ export function NavTagsPanel({
   onAddFeed,
   onEditTag,
   onEditFeed,
+  onDeleteFeed,
   onAfterNavigate,
   newTag,
 }: NavTagsPanelProps) {
@@ -131,33 +134,58 @@ export function NavTagsPanel({
     [sortedFeeds],
   );
 
+  // One dropdown open at a time: opening a tag collapses the previous one.
   const toggleExpanded = (key: number | 'untagged') => {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+    setExpanded((prev) => (prev.has(key) ? new Set() : new Set([key])));
   };
 
+  // One "inactive feed" note open at a time, shown in place under its row.
+  const [noteFeedId, setNoteFeedId] = useState<number | null>(null);
+
   const feedRows = (list: Feed[]) =>
-    list.map((feed) => (
-      <NavRow
-        key={feed.id}
-        indent
-        muted
-        label={feed.title}
-        count={feed.unread_count || undefined}
-        onClick={() => {
-          onOpenFeed(feed.id);
-          onAfterNavigate();
-        }}
-        title={`Show only ${feed.title}`}
-        action={
-          <RowMoreMenu label={feed.title} onEdit={() => onEditFeed(feed)} />
-        }
-      />
-    ));
+    list.map((feed) => {
+      const inactive = isInactive(feed);
+      const noteOpen = noteFeedId === feed.id;
+      return (
+        <div key={feed.id} className="flex flex-col">
+          <NavRow
+            indent
+            muted
+            label={feed.title}
+            count={feed.unread_count || undefined}
+            onClick={() => {
+              onOpenFeed(feed.id);
+              onAfterNavigate();
+            }}
+            title={`Show only ${feed.title}`}
+            action={
+              <>
+                {inactive ? (
+                  <InactiveFeedMark
+                    feed={feed}
+                    open={noteOpen}
+                    onToggle={() => setNoteFeedId(noteOpen ? null : feed.id)}
+                  />
+                ) : null}
+                <RowMoreMenu label={feed.title} onEdit={() => onEditFeed(feed)} />
+              </>
+            }
+          />
+          {inactive ? (
+            <NavReveal open={noteOpen} className="flex flex-col">
+              <InactiveFeedNote
+                feed={feed}
+                onDelete={async () => {
+                  const ok = await onDeleteFeed(feed.id);
+                  if (ok) setNoteFeedId(null);
+                  return ok;
+                }}
+              />
+            </NavReveal>
+          ) : null}
+        </div>
+      );
+    });
 
   const expandButton = (key: number | 'untagged', label: string) => {
     const isOpen = expanded.has(key);
@@ -245,7 +273,7 @@ export function NavTagsPanel({
             placeholder="Tag name"
             disabled={newTag.loading}
           />
-          {newTag.error ? <Note>{newTag.error}</Note> : null}
+          {newTag.error ? <Note tone="error">{newTag.error}</Note> : null}
           <div className="flex justify-end">
             <PrimaryButton type="submit" disabled={newTag.loading || !newTag.title.trim()}>
               {newTag.loading ? 'Adding…' : 'Add tag'}
@@ -330,5 +358,86 @@ export function NavTagsPanel({
         </>
       ) : null}
     </>
+  );
+}
+
+const INACTIVE_DAYS = 30;
+const DAY_MS = 86_400_000;
+
+/**
+ * Last post over a month ago. A feed with no posts at all counts once it
+ * has been followed for a week (a brand-new feed may still be loading).
+ */
+function isInactive(feed: Feed): boolean {
+  const now = Date.now();
+  const last = feed.last_post_at ? Date.parse(feed.last_post_at) : NaN;
+  if (!Number.isNaN(last)) return now - last > INACTIVE_DAYS * DAY_MS;
+  const added = feed.created_at ? Date.parse(feed.created_at) : NaN;
+  return !Number.isNaN(added) && now - added > 7 * DAY_MS;
+}
+
+function lastPostText(feed: Feed): string {
+  const last = feed.last_post_at ? Date.parse(feed.last_post_at) : NaN;
+  if (Number.isNaN(last)) return 'No new posts in over a month.';
+  const date = new Date(last).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: new Date(last).getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
+  });
+  return `No new posts since ${date}.`;
+}
+
+/** Small red "!" on a feed that has gone quiet. Opens its note under the row. */
+function InactiveFeedMark({
+  feed,
+  open,
+  onToggle,
+}: {
+  feed: Feed;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      aria-label={`${feed.title} looks inactive`}
+      className="flex size-10 shrink-0 cursor-pointer items-center justify-center text-(--nav-error)"
+    >
+      <span className="flex size-4 items-center justify-center rounded-full border border-current text-[10px]/none font-medium">
+        !
+      </span>
+    </button>
+  );
+}
+
+/**
+ * Inline note under an inactive feed's row: why it's marked, then Open site
+ * and Delete. In place (not floating) so the scrolling panel never cuts it off.
+ */
+function InactiveFeedNote({ feed, onDelete }: { feed: Feed; onDelete: () => Promise<boolean> }) {
+  const remove = async () => {
+    if (!confirm(`Delete ${feed.title}?`)) return;
+    if (await onDelete()) toast.success(NOTIFICATION_COPY.app.feedDeleted);
+  };
+  const pill =
+    'flex h-8 cursor-pointer items-center rounded-full border border-(--nav-hairline) px-3 text-body/[1.25] whitespace-nowrap';
+  return (
+    <div className="mb-1 ml-4 flex flex-col gap-2 rounded-(--nav-radius-item) bg-(--nav-selected) px-2.5 py-2.5">
+      <p className="text-small text-(--nav-fg)">
+        {lastPostText(feed)} It may have stopped, or its address changed.
+      </p>
+      <div className="flex items-center gap-1.5">
+        {feed.site_url ? (
+          <a href={feed.site_url} target="_blank" rel="noreferrer" className={cn(pill, 'text-(--nav-fg)')}>
+            Open site
+          </a>
+        ) : null}
+        <button type="button" onClick={() => void remove()} className={cn(pill, 'text-(--nav-error)')}>
+          Delete
+        </button>
+      </div>
+    </div>
   );
 }

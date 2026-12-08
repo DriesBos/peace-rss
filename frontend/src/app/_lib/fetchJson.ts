@@ -32,7 +32,8 @@ export async function fetchJson<T>(
         'error' in data &&
         typeof (data as { error?: unknown }).error === 'string'
       ) {
-        throw new Error((data as { error: string }).error);
+        // Keep the whole body: some routes add details (can_make_web_feed).
+        throw Object.assign(new Error((data as { error: string }).error), { data });
       }
     }
 

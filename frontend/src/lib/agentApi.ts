@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { PublicApiError } from '@/lib/apiErrors';
+import { stripTrackingParams } from '@/lib/cleanUrl';
 import {
   discoverFeedsForUrl,
   parseHttpUrl,
@@ -109,7 +110,7 @@ export async function agentDiscoverFeed(
   ctx: ReaderContext,
   input: string,
 ): Promise<DiscoverResult> {
-  const url = input.trim();
+  const url = stripTrackingParams(input);
   if (!url) throw new PublicApiError('url is required', 400);
 
   let found: DiscoveredFeed[] = [];

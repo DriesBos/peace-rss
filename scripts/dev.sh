@@ -45,6 +45,9 @@ if [ "${1:-}" = "--https" ]; then
 else
   export BETTER_AUTH_URL="http://localhost:3000"
 fi
+# Web feeds: the address Miniflux (in Docker) uses to reach Next.js here.
+# Plain HTTP only: Miniflux won't trust the dev certificate of --https.
+export WEB_FEED_BASE_URL="http://host.docker.internal:3000"
 
 echo "Miniflux: http://localhost:8080/miniflux/"
 if [ "${1:-}" = "--https" ]; then

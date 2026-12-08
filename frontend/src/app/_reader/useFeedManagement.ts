@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
 import { fetchJson } from '@/app/_lib/fetchJson';
 import type { DiscoveredFeed, Feed, Tag } from '@/app/_lib/types';
+import { stripTrackingParams } from '@/lib/cleanUrl';
 import { isProtectedCategoryTitle } from '@/lib/protectedCategories';
 
 type Modal = 'none' | 'menu' | 'add' | 'edit';
@@ -28,6 +29,67 @@ function isAddFeedSelectionResponse(
     Array.isArray(candidate.subscriptions)
   );
 }
+
+/** Something Komorebi can follow on a page without a feed (lib/webFeed). */
+export type WebFeedOption = {
+  kind: 'list' | 'script' | 'watch';
+  rule: unknown;
+  label: string;
+  count: number;
+  preview: Array<{ title: string; link: string; image: string | null; publishedAt: string | null }>;
+};
+
+export type WebFeedDetection = {
+  pageUrl: string;
+  pageTitle: string;
+  options: WebFeedOption[];
+  pages: Array<{ label: string; url: string }>;
+  scripted: boolean;
+};
+
+/** Web feed steps of the Add feed panel. */
+export type WebFeedFlow = {
+  /** The address has no feed: offer to make one from the page. */
+  canMake: boolean;
+  /** The typed page first, then each section page the user opened. */
+  detections: WebFeedDetection[];
+  /** Picked options as "page:option" indexes into detections. */
+  selected: string[];
+  toggle: (key: string) => void;
+  loading: boolean;
+  error: string | null;
+  /** Read a page: the typed address, or add one of the site's pages. */
+  start: (url?: string) => Promise<void>;
+  /** Back from the web feed step to the failure step. */
+  cancel: () => void;
+  subscribe: () => Promise<boolean>;
+};
+
+function hostLabel(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
+
+/** Default feed name: "sogenhanda.com · Projects", or the page title for Watch. */
+function webFeedTitle(detection: WebFeedDetection, option: WebFeedOption): string {
+  const host = hostLabel(detection.pageUrl);
+  if (option.kind === 'watch') return detection.pageTitle || host;
+  return `${host} · ${option.label}`;
+}
+
+/** The feed just subscribed to, shown on the Add feed success step. */
+export type AddedFeed = {
+  /** More feeds made in the same step (several web feeds at once). */
+  extraIds?: number[];
+  id: number;
+  title: string;
+  url: string;
+  last_post_at: string | null;
+  posts_per_week: number | null;
+};
 
 type FeedManagementDeps = {
   setActiveModal: (modal: Modal) => void;
@@ -55,6 +117,13 @@ export function useFeedManagement({
   const [discoveredFeeds, setDiscoveredFeeds] = useState<DiscoveredFeed[]>([]);
   const [selectedDiscoveredFeedUrl, setSelectedDiscoveredFeedUrl] =
     useState('');
+  const [addedFeed, setAddedFeed] = useState<AddedFeed | null>(null);
+  const [addedFeedSaving, setAddedFeedSaving] = useState(false);
+  const [canMakeWebFeed, setCanMakeWebFeed] = useState(false);
+  const [webDetections, setWebDetections] = useState<WebFeedDetection[]>([]);
+  const [webSelected, setWebSelected] = useState<string[]>([]);
+  const [webLoading, setWebLoading] = useState(false);
+  const [webError, setWebError] = useState<string | null>(null);
   const [newTagTitle, setNewTagTitle] = useState('');
   const [addTagLoading, setAddTagLoading] = useState(false);
   const [addTagError, setAddTagError] = useState<string | null>(null);
@@ -76,6 +145,11 @@ export function useFeedManagement({
     setAddFeedError(null);
     setDiscoveredFeeds([]);
     setSelectedDiscoveredFeedUrl('');
+    setAddedFeed(null);
+    setCanMakeWebFeed(false);
+    setWebDetections([]);
+    setWebSelected([]);
+    setWebError(null);
   }, []);
 
   const openAddModal = useCallback(() => {
@@ -90,6 +164,19 @@ export function useFeedManagement({
 
   const handleSetNewFeedUrl = useCallback((value: string) => {
     setNewFeedUrl(value);
+    setDiscoveredFeeds([]);
+    setSelectedDiscoveredFeedUrl('');
+    setAddFeedError(null);
+    setCanMakeWebFeed(false);
+  }, []);
+
+  /** Leave the failure step: back to the choice or the URL. */
+  const dismissAddFeedError = useCallback(() => {
+    setAddFeedError(null);
+    setCanMakeWebFeed(false);
+  }, []);
+
+  const cancelFeedChoice = useCallback(() => {
     setDiscoveredFeeds([]);
     setSelectedDiscoveredFeedUrl('');
     setAddFeedError(null);
@@ -136,7 +223,9 @@ export function useFeedManagement({
   async function addFeed(e: React.FormEvent): Promise<boolean> {
     e.preventDefault();
 
-    const trimmedUrl = newFeedUrl.trim();
+    // Pasted links often carry utm_*/fbclid; show and send the clean URL.
+    const trimmedUrl = stripTrackingParams(newFeedUrl);
+    if (trimmedUrl !== newFeedUrl) setNewFeedUrl(trimmedUrl);
     const trimmedSelectedFeedUrl = selectedDiscoveredFeedUrl.trim();
     if (!trimmedUrl && !trimmedSelectedFeedUrl) {
       setAddFeedError('Enter a feed URL.');
@@ -147,11 +236,11 @@ export function useFeedManagement({
     setAddFeedError(null);
 
     try {
+      // Tags are put on afterwards, on the success step.
       const requestBody: {
         feed_url?: string;
         selected_feed_url?: string;
-        tag_ids: number[];
-      } = { tag_ids: newFeedTagIds };
+      } = {};
       if (trimmedUrl) {
         requestBody.feed_url = trimmedUrl;
       }
@@ -168,9 +257,14 @@ export function useFeedManagement({
       if (isAddFeedSelectionResponse(response)) {
         const subscriptions = response.subscriptions;
         if (subscriptions.length === 0) {
-          setAddFeedError(
-            'No discoverable feeds found for this URL. Please try another URL.',
-          );
+          const site = (() => {
+            try {
+              return new URL(trimmedUrl).hostname.replace(/^www\./, '');
+            } catch {
+              return 'this site';
+            }
+          })();
+          setAddFeedError(`Couldn't find any feeds on ${site}. The site may not publish one.`);
           setDiscoveredFeeds([]);
           setSelectedDiscoveredFeedUrl('');
           return false;
@@ -183,6 +277,24 @@ export function useFeedManagement({
         return false;
       }
 
+      const created = (response ?? {}) as {
+        feed_id?: unknown;
+        id?: unknown;
+        title?: unknown;
+        feed_url?: unknown;
+        last_post_at?: unknown;
+        posts_per_week?: unknown;
+      };
+      const createdId = Number(created.feed_id ?? created.id);
+      const subscribedUrl = trimmedSelectedFeedUrl || trimmedUrl;
+      setAddedFeed({
+        id: createdId,
+        title: typeof created.title === 'string' ? created.title : '',
+        url: typeof created.feed_url === 'string' ? created.feed_url : subscribedUrl,
+        last_post_at: typeof created.last_post_at === 'string' ? created.last_post_at : null,
+        posts_per_week:
+          typeof created.posts_per_week === 'number' ? created.posts_per_week : null,
+      });
       setNewFeedUrl('');
       setNewFeedTagIds([]);
       setDiscoveredFeeds([]);
@@ -191,9 +303,158 @@ export function useFeedManagement({
       return true;
     } catch (e) {
       setAddFeedError(e instanceof Error ? e.message : 'Failed to add feed');
+      const data = (e as { data?: { can_make_web_feed?: unknown } }).data;
+      setCanMakeWebFeed(data?.can_make_web_feed === true && Boolean(trimmedUrl));
       return false;
     } finally {
       setAddFeedLoading(false);
+    }
+  }
+
+  /** Reads a page and lists what can be followed on it. */
+  async function startWebFeed(url?: string): Promise<void> {
+    const target = (url ?? stripTrackingParams(newFeedUrl)).trim();
+    if (!target) return;
+    // A section page (Works, Essays…) is added below the first page's options.
+    const adding = Boolean(url) && webDetections.length > 0;
+    if (adding && webDetections.some((d) => d.pageUrl === target)) return;
+    setWebLoading(true);
+    setWebError(null);
+    try {
+      const detection = await fetchJson<WebFeedDetection>('/api/web-feeds/detect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: target }),
+      });
+      if (adding) {
+        setWebDetections((current) => [...current, detection]);
+      } else {
+        setWebDetections([detection]);
+        // The best option is picked; the user can add or swap.
+        setWebSelected(detection.options.length > 0 ? ['0:0'] : []);
+      }
+    } catch (e) {
+      setWebError(e instanceof Error ? e.message : "Couldn't read this page.");
+    } finally {
+      setWebLoading(false);
+    }
+  }
+
+  async function subscribeWebFeeds(): Promise<boolean> {
+    if (webDetections.length === 0 || webSelected.length === 0) return false;
+    setWebLoading(true);
+    setWebError(null);
+    const made: Array<{ id: number; title: string; last_post_at: string | null; posts_per_week: number | null }> = [];
+    try {
+      for (const key of webSelected) {
+        const [pageIndex, optionIndex] = key.split(':').map(Number);
+        const detection = webDetections[pageIndex ?? -1];
+        const option = detection?.options[optionIndex ?? -1];
+        if (!detection || !option) continue;
+        const title = webFeedTitle(detection, option);
+        const created = await fetchJson<{
+          feed_id?: number;
+          last_post_at?: string | null;
+          posts_per_week?: number | null;
+        }>('/api/web-feeds', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ page_url: detection.pageUrl, rule: option.rule, title }),
+        });
+        made.push({
+          id: Number(created.feed_id),
+          title,
+          last_post_at: created.last_post_at ?? null,
+          posts_per_week: created.posts_per_week ?? null,
+        });
+      }
+    } catch (e) {
+      setWebError(e instanceof Error ? e.message : "Couldn't make this web feed.");
+    } finally {
+      setWebLoading(false);
+    }
+    if (made.length === 0) return false;
+    const [first, ...rest] = made;
+    setAddedFeed({
+      id: first!.id,
+      extraIds: rest.map((feed) => feed.id),
+      title: made.map((feed) => feed.title).join(' and '),
+      url: webDetections[0]?.pageUrl ?? '',
+      last_post_at: made.length === 1 ? first!.last_post_at : null,
+      posts_per_week: made.length === 1 ? first!.posts_per_week : null,
+    });
+    setNewFeedUrl('');
+    setNewFeedTagIds([]);
+    setAddFeedError(null);
+    setCanMakeWebFeed(false);
+    setWebDetections([]);
+    setWebSelected([]);
+    await invalidateReaderData();
+    return true;
+  }
+
+  const webFeed: WebFeedFlow = {
+    canMake: canMakeWebFeed,
+    detections: webDetections,
+    selected: webSelected,
+    toggle: (key: string) =>
+      setWebSelected((current) =>
+        current.includes(key) ? current.filter((k) => k !== key) : [...current, key],
+      ),
+    loading: webLoading,
+    error: webError,
+    start: startWebFeed,
+    cancel: () => {
+      setWebDetections([]);
+      setWebSelected([]);
+      setWebError(null);
+    },
+    subscribe: subscribeWebFeeds,
+  };
+
+  /** Success step "Undo": unsubscribe again and go back to the address. */
+  async function undoAddedFeed(): Promise<boolean> {
+    if (!addedFeed || !Number.isInteger(addedFeed.id)) return false;
+    setAddedFeedSaving(true);
+    try {
+      await fetchJson<{ ok: boolean }>(`/api/feeds/${addedFeed.id}`, { method: 'DELETE' });
+      setNewFeedUrl(addedFeed.url);
+      setNewFeedTagIds([]);
+      setAddedFeed(null);
+      await invalidateReaderData();
+      return true;
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't undo. Remove the feed in Organize.");
+      return false;
+    } finally {
+      setAddedFeedSaving(false);
+    }
+  }
+
+  /** Success step "Done": put the picked tags on the new feed. */
+  async function finishAddedFeed(): Promise<boolean> {
+    if (!addedFeed) return true;
+    if (newFeedTagIds.length === 0 || !Number.isInteger(addedFeed.id)) return true;
+    setAddedFeedSaving(true);
+    setAddFeedError(null);
+    try {
+      for (const id of [addedFeed.id, ...(addedFeed.extraIds ?? [])]) {
+        if (!Number.isInteger(id)) continue;
+        await fetchJson<{ ok: boolean }>(`/api/feeds/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tag_ids: newFeedTagIds }),
+        });
+      }
+      await invalidateReaderData();
+      return true;
+    } catch (e) {
+      toast.error(
+        e instanceof Error ? `Feed added, but tags weren't saved: ${e.message}` : "Feed added, but tags weren't saved.",
+      );
+      return true;
+    } finally {
+      setAddedFeedSaving(false);
     }
   }
 
@@ -355,6 +616,13 @@ export function useFeedManagement({
     openAddModal,
     closeAddModal,
     handleSetNewFeedUrl,
+    cancelFeedChoice,
+    dismissAddFeedError,
+    addedFeed,
+    addedFeedSaving,
+    finishAddedFeed,
+    undoAddedFeed,
+    webFeed,
     resetEditModalForm,
     openEditModal,
     closeEditModal,

@@ -15,6 +15,15 @@ const SECTIONS: TipSection[] = [
     ],
   },
   {
+    title: 'Sites without a feed',
+    tips: [
+      'Paste the site into Add feed. If it has no feed, tap "Make a web feed" and pick what to follow: a list on the page (like Works or Blog), or changes to the page.',
+      'Add more pages of the same site with the + chips, and follow several at once.',
+      'Komorebi checks these pages every few hours, so new items can take a little longer to show up.',
+      'A red "!" in Organize marks a feed with no new posts for over a month. Tap it to open the site or delete the feed.',
+    ],
+  },
+  {
     title: 'Video & YouTube',
     tips: [
       'Follow a YouTube channel by pasting its link or @handle into Add feed.',

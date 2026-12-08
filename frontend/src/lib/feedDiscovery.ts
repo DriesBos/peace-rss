@@ -2,6 +2,7 @@ import 'server-only';
 
 import { mfFetchUser } from '@/lib/miniflux';
 import { isYouTubeFeedUrl } from '@/lib/youtube';
+import { verifyDiscoveredFeeds } from '@/lib/feedVerify';
 
 /**
  * Turns what a person (or an agent) typed into a feed URL: YouTube channels,
@@ -19,6 +20,9 @@ export type DiscoveredFeed = {
   url: string;
   title: string;
   type: string;
+  /** From our feed check, when it could read the feed. */
+  last_post_at?: string | null;
+  posts_per_week?: number | null;
 };
 
 export type DiscoverResponse = DiscoveredFeed[];
@@ -329,10 +333,14 @@ export async function discoverFeedsForUrl(
   token: string,
   url: string
 ): Promise<DiscoverResponse> {
-  return mfFetchUser<DiscoverResponse>(token, '/v1/discover', {
+  const found = await mfFetchUser<DiscoverResponse>(token, '/v1/discover', {
     method: 'POST',
     body: JSON.stringify({ url }),
   });
+  // Miniflux guesses common feed paths and lists any that answer, so a site
+  // that serves HTML on every path looks like it has many feeds. Keep only
+  // real, distinct feeds.
+  return verifyDiscoveredFeeds(Array.isArray(found) ? found : []);
 }
 
 export async function tryDiscoverFeedsForUrl(

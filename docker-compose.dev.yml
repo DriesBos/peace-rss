@@ -18,5 +18,11 @@ services:
     environment:
       CREATE_ADMIN: '1'
       BASE_URL: http://localhost:8080/miniflux
+      # Web feeds: Miniflux reads /feeds/web/<token> from Next.js on the host
+      # (WEB_FEED_BASE_URL in scripts/dev.sh). That's a private address, which
+      # Miniflux refuses by default. Local only: never set this in prod.
+      FETCHER_ALLOW_PRIVATE_NETWORKS: '1'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     ports:
       - '127.0.0.1:8080:8080'

@@ -11,6 +11,23 @@ export type UpdateEntry = {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    date: '08.12.2026',
+    title: 'Follow sites without a feed',
+    items: [
+      'Sites that don’t publish RSS can now be followed too: Add feed offers "Make a web feed" when it finds no feed',
+      'Pick what to follow: a list on the page (new works, new posts) or changes to the page, and add more pages of the same site in one go',
+      'Works on many portfolio sites that are built with JavaScript as well',
+    ],
+  },
+  {
+    date: '08.12.2026',
+    title: 'Spot quiet feeds',
+    items: [
+      'A small red "!" in Organize marks feeds with no new posts for over a month',
+      'Tap it to open the site or delete the feed',
+    ],
+  },
+  {
     date: '07.12.2026',
     title: 'Support Komorebi',
     items: [
