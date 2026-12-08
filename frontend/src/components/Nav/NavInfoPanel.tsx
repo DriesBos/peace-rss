@@ -9,26 +9,55 @@ import { SupportForm } from '@/components/Support/SupportForm';
 import { FeedbackForm } from '@/components/Feedback/FeedbackForm';
 import { authClient } from '@/lib/authClient';
 import { lastUpdateLabel } from '@/lib/updates';
-import { LabelCount, NavLinkRow, PanelHeader } from './navUi';
+import { GroupDivider, LabelCount, NavLinkRow, PanelHeader } from './navUi';
 
 const rowClass =
   'flex h-10 w-full shrink-0 items-center justify-between gap-2 rounded-(--nav-radius-item) pr-3 pl-2.5 text-body/[1.25] text-(--nav-fg)';
 
-const PAGES = [
-  { href: '/about', label: 'About', withLastUpdate: false },
-  { href: '/updates', label: 'Updates', withLastUpdate: true },
-  { href: '/tips', label: 'Tips', withLastUpdate: false },
-];
+type Page = { href: string; label: string; withLastUpdate?: boolean };
+const UPDATES: Page = { href: '/updates', label: 'Updates', withLastUpdate: true };
+const TIPS: Page = { href: '/tips', label: 'Tips' };
+const ABOUT: Page = { href: '/about', label: 'About' };
 
-// Terms and Privacy open in a new tab, so the reader stays where it was.
-const EXTERNAL = [
+// External links open in a new tab, so the reader stays where it was
+// (mail opens the mail app). Terms and Privacy too, for now.
+const CONTACT = [
   { href: 'mailto:hello@driesbos.com?subject=Komorebi Reader', label: 'Contact' },
   { href: 'https://www.instagram.com/dries_bos', label: 'Instagram' },
+];
+const LEGAL = [
   { href: '/terms', label: 'Terms' },
   { href: '/privacy', label: 'Privacy' },
 ];
 
-/** Info tab: the app's own pages, Support Komorebi and Feedback (pushed panels), contact links, then Terms and Privacy. */
+function ExternalRow({ href, label }: { href: string; label: string }) {
+  return (
+    <a
+      href={href}
+      target={href.startsWith('mailto:') ? undefined : '_blank'}
+      rel="noopener noreferrer"
+      className={rowClass}
+    >
+      <span>{label}</span>
+      <IconWrapper variant="small">
+        <IconExit />
+      </IconWrapper>
+    </a>
+  );
+}
+
+function PageRow({ page, lastUpdate }: { page: Page; lastUpdate?: string }) {
+  return (
+    <Link href={page.href} className={rowClass}>
+      <LabelCount label={page.label} count={page.withLastUpdate ? lastUpdate : undefined} />
+      <IconWrapper>
+        <IconArrowShortRight />
+      </IconWrapper>
+    </Link>
+  );
+}
+
+/** Info tab in four groups: Updates, Tips / About, Feedback, Contact, Instagram / Donate / Terms, Privacy. Feedback and Donate push panels. */
 export function NavInfoPanel() {
   const [pushed, setPushed] = useState<'support' | 'feedback' | null>(null);
   const { data: session } = authClient.useSession();
@@ -38,7 +67,7 @@ export function NavInfoPanel() {
     // Extra bottom padding (8px with the panel's 4px) shows the panel ends here.
     return (
       <div className="flex flex-col gap-1 pb-1">
-        <PanelHeader title="Support Komorebi" onBack={() => setPushed(null)} />
+        <PanelHeader title="Donate" onBack={() => setPushed(null)} />
         <SupportForm variant="nav" />
       </div>
     );
@@ -53,34 +82,22 @@ export function NavInfoPanel() {
     );
   }
 
+  // Groups: what's new / about Komorebi and its maker / donate / legal.
   return (
     <>
-      {PAGES.map((page) => (
-        <Link key={page.href} href={page.href} className={rowClass}>
-          <LabelCount
-            label={page.label}
-            count={page.withLastUpdate ? lastUpdate : undefined}
-          />
-          <IconWrapper>
-            <IconArrowShortRight />
-          </IconWrapper>
-        </Link>
-      ))}
-      <NavLinkRow label="Support Komorebi" onClick={() => setPushed('support')} />
+      <PageRow page={UPDATES} lastUpdate={lastUpdate} />
+      <PageRow page={TIPS} />
+      <GroupDivider />
+      <PageRow page={ABOUT} />
       <NavLinkRow label="Feedback" onClick={() => setPushed('feedback')} />
-      {EXTERNAL.map((link) => (
-        <a
-          key={link.href}
-          href={link.href}
-          target={link.href.startsWith('mailto:') ? undefined : '_blank'}
-          rel="noopener noreferrer"
-          className={rowClass}
-        >
-          <span>{link.label}</span>
-          <IconWrapper variant="small">
-            <IconExit />
-          </IconWrapper>
-        </a>
+      {CONTACT.map((link) => (
+        <ExternalRow key={link.href} {...link} />
+      ))}
+      <GroupDivider />
+      <NavLinkRow label="Donate" onClick={() => setPushed('support')} />
+      <GroupDivider />
+      {LEGAL.map((link) => (
+        <ExternalRow key={link.href} {...link} />
       ))}
     </>
   );

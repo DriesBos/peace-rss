@@ -44,6 +44,13 @@ docker compose -f "${COMPOSE_FILE}" up -d --build --remove-orphans
 echo "Current service status:"
 docker compose -f "${COMPOSE_FILE}" ps
 
+# Each deploy builds a new frontend image and adds build cache; without this
+# the VPS disk filled to ~78% (Dec 2026). Only removes images no container
+# uses and build cache older than 3 days, so volumes and backups are safe.
+echo "Pruning unused Docker images and old build cache..."
+docker image prune -af >/dev/null || true
+docker builder prune -af --filter until=72h >/dev/null || true
+
 if [ -n "${HEALTHCHECK_URL}" ]; then
   echo "Running health check: ${HEALTHCHECK_URL}"
 

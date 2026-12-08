@@ -8,6 +8,9 @@ import { FormattedDate } from "../FormattedDate";
 import { IconStack } from "../icons/IconStack";
 
 type EntryItemProps = {
+  /** On the card as data-entry-id / data-feed-id, so scroll can find it. */
+  entryId?: number;
+  feedId?: number;
   title?: string;
   feedTitle?: string;
   author?: string;
@@ -25,6 +28,8 @@ type EntryItemProps = {
 };
 
 export function EntryItem({
+  entryId,
+  feedId,
   title,
   feedTitle,
   author,
@@ -74,6 +79,8 @@ export function EntryItem({
         "relative flex flex-row items-start gap-1",
         "has-[[data-open]:focus-visible]:outline-1 has-[[data-open]:focus-visible]:outline-offset-4 has-[[data-open]:focus-visible]:outline-(--focus-color)",
       )}
+      data-entry-id={entryId}
+      data-feed-id={feedId}
       data-active={active}
       data-marked={marked ? "true" : "false"}
       data-starred={starred ? "true" : "false"}

@@ -214,6 +214,8 @@ export function EntryList({
                     return (
                       <EntryItem
                         key={entry.id}
+                        entryId={entry.id}
+                        feedId={entry.feed_id}
                         title={entry.title}
                         author={entry.author}
                         feedTitle={feedTitle}

@@ -6,8 +6,14 @@ import { useEffect, useRef } from 'react';
 const RENDER_SCALE = 0.5;
 /** Radius of the bloom around the page's bottom-left corner, in CSS pixels. */
 const BLOOM_RADIUS = 1100;
-/** On narrow screens the light's scale follows the width, not the (very tall) page. */
+/**
+ * The size of the light, as the CSS pixels one unit of the pattern spans:
+ * 2.5× the width, at least 2200 (phones) and at most 4000 (wide screens).
+ * Never the page's height, so short pages (About, Terms) get the same large,
+ * calm pieces as the home page.
+ */
 const MIN_SCALE_HEIGHT = 2200;
+const MAX_SCALE_HEIGHT = 4000;
 const WIDTH_TO_SCALE_HEIGHT = 2.5;
 /** The clock starts here, so the first frame already looks settled. */
 const START_TIME = 20;
@@ -170,7 +176,11 @@ export function KomorebiLight() {
     let scale = RENDER_SCALE;
     let frame = 0;
     let start = performance.now();
-    let docHeight = document.documentElement.scrollHeight;
+    // The frame covers the page's content exactly (see below): its height is
+    // the page's, and the canvas inside it can never make the page longer.
+    const frameEl = canvas.parentElement;
+    const pageHeight = () => Math.max(frameEl?.clientHeight ?? 0, window.innerHeight);
+    let docHeight = pageHeight();
     /** The canvas's top in page pixels, and its height in CSS pixels. */
     let top = 0;
     let canvasHeight = canvas.clientHeight;
@@ -216,9 +226,9 @@ export function KomorebiLight() {
         canvas.height = height;
       }
       gl.viewport(0, 0, width, height);
-      docHeight = Math.max(document.documentElement.scrollHeight, window.innerHeight);
+      docHeight = pageHeight();
       const scaleHeight = Math.min(
-        docHeight,
+        MAX_SCALE_HEIGHT,
         Math.max(window.innerWidth * WIDTH_TO_SCALE_HEIGHT, MIN_SCALE_HEIGHT),
       );
       gl.uniform1f(uDocH, docHeight * scale);
@@ -231,10 +241,9 @@ export function KomorebiLight() {
 
     // The page grows as fonts and content load: keep the page height current.
     const observer = new ResizeObserver(() => {
-      if (document.documentElement.scrollHeight !== docHeight) resize();
+      if (pageHeight() !== docHeight) resize();
     });
-    observer.observe(document.documentElement);
-    if (canvas.parentElement) observer.observe(canvas.parentElement);
+    if (frameEl) observer.observe(frameEl);
 
     const tick = (now: number) => {
       pointer.x += (target.x - pointer.x) * POINTER_EASE;
@@ -281,11 +290,15 @@ export function KomorebiLight() {
     };
   }, []);
 
+  // The frame clips the canvas to the page: on a page shorter than the
+  // canvas (1.7 screens), it would otherwise add scroll room past the footer.
   return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="pointer-events-none absolute top-0 left-0 -z-1 block h-[170lvh] w-full bg-[#cdd1d5] will-change-transform"
-    />
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-1 overflow-clip">
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="absolute top-0 left-0 block h-[170lvh] w-full bg-[#cdd1d5] will-change-transform"
+      />
+    </div>
   );
 }

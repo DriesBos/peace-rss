@@ -108,6 +108,9 @@ export function LandingPage() {
   // A feature page reads from the top: it always opens there, after sign-out,
   // a reload, or Back and Forward (also from the back/forward cache). The
   // browser's own restore is switched off only while this page shows.
+  // Leaving it also goes back to the top: on sign-in the reader replaces this
+  // page at the same URL (router.refresh), so Next.js keeps the scroll the
+  // landing page had and the feed would open part-way down.
   useLayoutEffect(() => {
     const toTop = () => window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     const previous = window.history.scrollRestoration;
@@ -118,6 +121,7 @@ export function LandingPage() {
     };
     window.addEventListener('pageshow', onPageShow);
     return () => {
+      toTop();
       window.history.scrollRestoration = previous;
       window.removeEventListener('pageshow', onPageShow);
     };

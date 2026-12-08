@@ -11,6 +11,7 @@ import {
 import { FormattedDate } from "@/components/FormattedDate";
 import { cn } from "@/lib/cn";
 import { ScrollToTop } from "@/components/ScrollToTop/ScrollToTop";
+import { entryCardSelector } from "@/lib/scrollAnchor";
 import type { Entry, Feed, Tag } from "@/app/_lib/types";
 import { EntryFooterCard } from "@/components/Nav/EntryFooterCard";
 import { AudioCard } from "@/components/AudioCard/AudioCard";
@@ -777,6 +778,7 @@ export function EntryPanel({
       onAfterClose={() => setDisplayEntry(null)}
       ariaLabel="Article"
       focusRef={headingRef}
+      anchorSelector={entry ? entryCardSelector(entry.id) : null}
     >
       {/* The window scrolls the article: back to the top on prev/next. */}
       <ScrollToTop

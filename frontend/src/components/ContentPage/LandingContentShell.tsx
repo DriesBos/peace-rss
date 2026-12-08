@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { IconArrowLeft } from '@/components/icons/IconArrowLeft';
 import { KomorebiLight } from '@/components/LandingPage/KomorebiLight';
 import { LandingFooter } from '@/components/LandingPage/LandingFooter';
 import { TIP_COPY, TipModal } from '@/components/LandingPage/TipModal';
@@ -10,7 +11,7 @@ import { useLandingThemeColor } from '@/components/LandingPage/useLandingThemeCo
 
 const TipContext = createContext<() => void>(() => {});
 
-/** The landing-style "Leave a tip" button, for content blocks (About's support). */
+/** The landing-style "Donate" button, for content blocks (About's support). */
 export function LandingTipButton() {
   const openTip = useContext(TipContext);
   return (
@@ -42,12 +43,17 @@ export function LandingContentShell({ title, meta, children }: { title: string; 
     <TipContext.Provider value={() => setTipOpen(true)}>
       <div data-landing className="relative isolate flex min-h-lvh flex-col bg-[#cdd1d5] text-[#1f2124]">
         <KomorebiLight />
-        <header className="px-4 pt-[max(20px,env(safe-area-inset-top))] tablet:px-8 tablet:pt-[max(28px,env(safe-area-inset-top))]">
-          <Link href="/" className="font-logo text-[32px]/[1] text-[#232323]" aria-label="Komorebi, home">
-            Komorebi
-          </Link>
-        </header>
-        <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-5 px-4 pt-20 pb-32 text-[16px]/[1.6] text-[#33363a] tablet:pt-28">
+        {/* Fixed top-left, mirroring the landing's Sign in / Sign up top-right. */}
+        <Link
+          href="/"
+          aria-label="Back to home"
+          className="fixed top-[max(16px,env(safe-area-inset-top))] left-[max(16px,env(safe-area-inset-left))] z-40 inline-flex h-11 w-16 items-center justify-center rounded-full border border-[rgb(255_255_255/0.6)] bg-[rgb(255_255_255/0.62)] text-[#1f2124] backdrop-blur-[24px] transition-colors hover:bg-[rgb(255_255_255/0.85)] tablet:top-[max(24px,env(safe-area-inset-top))] tablet:left-[max(32px,env(safe-area-inset-left))]"
+        >
+          <span className="flex w-7" aria-hidden="true">
+            <IconArrowLeft />
+          </span>
+        </Link>
+        <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-5 px-4 pt-32 pb-32 text-[16px]/[1.6] text-[#33363a] tablet:pt-40">
           <div className="mb-6 flex flex-col gap-3">
             <h1 className="font-headline text-[48px]/[1.05] font-normal tracking-[-0.01em] text-[#232323] tablet:text-[64px]/[1.05]">
               {title}

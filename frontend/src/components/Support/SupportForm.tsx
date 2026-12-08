@@ -32,7 +32,7 @@ type Outcome = 'paid' | 'pending';
 /**
  * One-time support: pick €3/€5/€10/€25 or Other, then one tap on Apple Pay or
  * Google Pay (Stripe Express Checkout). Nothing else: without a wallet the
- * form says so. Used in Menu > Info > Support Komorebi (nav) and on /support
+ * form says so. Used in Menu > Info > Donate (nav) and on /support
  * (page), which passes the outcome when a redirect brings the visitor back.
  */
 export function SupportForm({
@@ -149,7 +149,7 @@ export function SupportForm({
               }
               setOutcome('paid');
               toast.success(
-                variant === 'landing' ? 'Thank you for the tip.' : 'Thank you for supporting Komorebi.',
+                variant === 'landing' ? 'Thank you for your donation.' : 'Thank you for supporting Komorebi.',
               );
             } catch (err) {
               event.paymentFailed?.({ reason: 'fail' });
@@ -178,7 +178,7 @@ export function SupportForm({
           {outcome === 'pending'
             ? 'Your payment is still processing. Nothing more to do here.'
             : variant === 'landing'
-              ? 'Your tip keeps Komorebi free, quiet and without ads.'
+              ? 'Your donation keeps Komorebi free, quiet and without ads.'
               : 'Your support keeps Komorebi free, quiet and without ads.'}
         </p>
       </div>
@@ -242,7 +242,7 @@ export function SupportForm({
 
       {publishableKey === null ? (
         <p className="px-2.5 text-small text-(--nav-fg-muted)">
-          {variant === 'landing' ? 'Tips aren’t set up yet.' : 'Support isn’t set up yet.'}
+          {variant === 'landing' ? 'Donations aren’t set up yet.' : 'Support isn’t set up yet.'}
         </p>
       ) : (
         <>

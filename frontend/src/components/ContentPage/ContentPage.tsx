@@ -78,7 +78,7 @@ export async function AboutPage() {
         classes={APP_CLASSES}
         support={
           <Link href="/support" className="inline-flex h-11 items-center rounded-full bg-fg px-5 text-app">
-            Support Komorebi
+            Donate
           </Link>
         }
       />

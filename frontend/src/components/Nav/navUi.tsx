@@ -650,3 +650,8 @@ export function MenuToggleIcon({ open }: { open: boolean }) {
     </span>
   );
 }
+
+/** Thin hairline between a panel list's groups (same line as Organize's section heading). */
+export function GroupDivider() {
+  return <div aria-hidden className="mx-2.5 my-1 shrink-0 border-t border-(--nav-hairline)" />;
+}

@@ -35,6 +35,7 @@ import {
   type NavStyle,
 } from '@/lib/navStyle';
 import {
+  GroupDivider,
   NavActionsRow,
   NavLinkRow,
   NavToggleRow,
@@ -93,7 +94,6 @@ export function NavSettingsPanel({
 
   return (
     <>
-      <NavLinkRow label="Account" onClick={() => setView('account')} />
       <NavToggleRow
         label="Feed"
         options={toOptions(LIST_LAYOUT_VALUES, LIST_LAYOUT_LABELS)}
@@ -118,6 +118,7 @@ export function NavSettingsPanel({
           setTypeSize(value);
         }}
       />
+      <GroupDivider />
       <NavToggleRow
         label="Menu"
         options={toOptions(NAV_STYLE_VALUES, NAV_STYLE_LABELS)}
@@ -128,6 +129,7 @@ export function NavSettingsPanel({
         }}
       />
       <NavAccentRow />
+      <GroupDivider />
       <NavActionsRow
         label="Backup"
         actions={[
@@ -146,6 +148,8 @@ export function NavSettingsPanel({
         ]}
       />
       <NavLinkRow label="MCP" onClick={() => setView('mcp')} />
+      <GroupDivider />
+      <NavLinkRow label="Account" onClick={() => setView('account')} />
       <input
         ref={opmlInputRef}
         type="file"

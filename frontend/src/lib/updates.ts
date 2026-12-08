@@ -31,7 +31,7 @@ export const UPDATES: UpdateEntry[] = [
     date: '07.12.2026',
     title: 'Support Komorebi',
     items: [
-      'Komorebi stays free. If you like it, you can now leave a one-time tip under Menu > Info > Support Komorebi',
+      'Komorebi stays free. If you like it, you can now make a one-time donation under Menu > Info > Donate',
       'Pick €3, €5, €10 or €25, or type your own amount, then pay with one tap using Apple Pay or Google Pay',
     ],
   },

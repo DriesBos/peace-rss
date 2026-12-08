@@ -36,6 +36,12 @@ import {
 } from '@/lib/protectedCategories';
 import { readerQueryKeys } from '@/lib/readerQueryKeys';
 import {
+  feedCardSelector,
+  markFeedScroll,
+  restoreFeedScroll,
+  type FeedScrollMark,
+} from '@/lib/scrollAnchor';
+import {
   getStoredListLayout,
   persistListLayout,
   type ListLayout,
@@ -1061,8 +1067,21 @@ export function ReaderApp({
   const router = useRouter();
   const searchParams = useSearchParams();
 
+  // Opening a stack remembers where the feed was (and its card), so closing
+  // the stack comes back to it. Only from the feed itself: from an article
+  // the window scroll is the article's.
+  const stackReturnRef = useRef<{ mark: FeedScrollMark; inStack: boolean } | null>(null);
+  const articlePhaseRef = useRef(articlePhase);
+  useLayoutEffect(() => {
+    articlePhaseRef.current = articlePhase;
+  });
+
   const openStack = useCallback(
     (feedId: number) => {
+      stackReturnRef.current =
+        articlePhaseRef.current === 'closed'
+          ? { mark: markFeedScroll(feedCardSelector(feedId)), inStack: false }
+          : null;
       const params = new URLSearchParams(searchParams.toString());
       params.delete(ENTRY_PARAM);
       params.set('feed', String(feedId));
@@ -1078,8 +1097,32 @@ export function ReaderApp({
     params.delete(ENTRY_PARAM);
     params.delete('feed');
     const qs = params.toString().replace(/%2C/g, ',');
-    router.push(qs ? `/?${qs}` : '/');
+    // No scroll here: the effect below puts the feed back where it was.
+    router.push(qs ? `/?${qs}` : '/', { scroll: false });
   }, [router, searchParams]);
+
+  // Back from a stack (×, back, or browser Back): once the feed's list is
+  // there again, restore the spot it was left at.
+  const prevFeedFilterIdRef = useRef(feedFilterId);
+  useLayoutEffect(() => {
+    const leftStack = prevFeedFilterIdRef.current !== null && feedFilterId === null;
+    prevFeedFilterIdRef.current = feedFilterId;
+    const pending = stackReturnRef.current;
+    if (!pending) {
+      // Nothing remembered (the stack was opened from an article, or by a
+      // reload): the feed starts at the top.
+      if (leftStack) getBrowserWindow()?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      return;
+    }
+    if (feedFilterId !== null) {
+      pending.inStack = true;
+      return;
+    }
+    if (!pending.inStack) return;
+    if (isLoading || entries.length === 0 || articlePhase !== 'closed') return;
+    stackReturnRef.current = null;
+    return restoreFeedScroll(pending.mark);
+  }, [feedFilterId, isLoading, entries, articlePhase]);
 
   // Collapsing the nav drops any half-filled Add or Edit form.
   const closeNav = useCallback(() => {
@@ -1251,6 +1294,45 @@ export function ReaderApp({
       target: getBrowserWindow(),
     },
   );
+
+  // A new filter is a new list: it reads from the top. Tags, Unread/All,
+  // Starred, search and Stacked/Chronological. If an article is open, the
+  // feed goes to the top once it's back (after the article's own restore).
+  const filterKey = [
+    searchMode,
+    activeSearchQuery,
+    isStarredView,
+    selectedTagIds.join(','),
+    statusFilter,
+    listLayout,
+  ].join('|');
+  const lastFilterKeyRef = useRef(filterKey);
+  const filterTopPendingRef = useRef(false);
+  useLayoutEffect(() => {
+    if (lastFilterKeyRef.current !== filterKey) {
+      lastFilterKeyRef.current = filterKey;
+      filterTopPendingRef.current = true;
+      // The old place in the feed doesn't exist in the new list.
+      stackReturnRef.current = null;
+    }
+    if (!filterTopPendingRef.current || articlePhase !== 'closed') return;
+    filterTopPendingRef.current = false;
+    getBrowserWindow()?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [filterKey, articlePhase]);
+
+  // The reader opens at the top (also on reload): the browser's own restore
+  // would land before the list has loaded, somewhere random. Back and
+  // forward between the feed and a stack or article are handled above.
+  useLayoutEffect(() => {
+    const win = getBrowserWindow();
+    if (!win) return;
+    const previous = win.history.scrollRestoration;
+    win.history.scrollRestoration = 'manual';
+    win.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    return () => {
+      win.history.scrollRestoration = previous;
+    };
+  }, []);
 
   // After an article has faded out, fade the feed back in at its old spot
   // (both stay in the page flow; no full-screen fixed layer, see ArticleView).

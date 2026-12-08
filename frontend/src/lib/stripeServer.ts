@@ -53,7 +53,7 @@ async function stripePost<T>(path: string, params: Record<string, string>): Prom
   return data;
 }
 
-const DESCRIPTION = 'Tip for Komorebi Reader';
+const DESCRIPTION = 'Donation for Komorebi Reader';
 const PROJECT = 'komorebi-reader';
 // Card statements read "<account descriptor>* KOMOREBI", so tippers know which app.
 const STATEMENT_SUFFIX = 'KOMOREBI';

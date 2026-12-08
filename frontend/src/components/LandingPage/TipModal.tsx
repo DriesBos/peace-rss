@@ -10,8 +10,8 @@ import { LandingModal } from './LandingModal';
  */
 export const TIP_COPY = {
   link: 'Donate',
-  title: 'Leave a tip',
-  lead: 'Komorebi is free, without ads, made by one person. If it brings you calm, you can leave a one-time tip.',
+  title: 'Donate',
+  lead: 'Komorebi is free, without ads, made by one person. If it brings you calm, you can make a one-time donation.',
 };
 
 /**
