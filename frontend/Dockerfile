@@ -9,6 +9,8 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
+# Type checking happens in CI; skipping it here keeps the build in memory.
+ENV NEXT_SKIP_TYPECHECK=1
 RUN corepack enable && pnpm build
 
 

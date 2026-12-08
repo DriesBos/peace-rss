@@ -4,6 +4,12 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // Don't advertise the framework in an X-Powered-By header.
   poweredByHeader: false,
+  // The Docker build on the VPS skips the type check: CI (check.yml) runs
+  // `tsc --noEmit` before every deploy, and the check alone runs the small
+  // server out of memory.
+  typescript: {
+    ignoreBuildErrors: process.env.NEXT_SKIP_TYPECHECK === "1",
+  },
   // List thumbnails go through the image optimizer (lib/thumbnail.ts), so
   // phones get a ~20-60 KB WebP instead of the publisher's full image.
   // Feeds can use any host. Private/local addresses stay blocked (Next's
