@@ -6,7 +6,7 @@ export const emailCopy = {
   magicLink: {
     subject: 'Sign in to Komorebi',
     text: (url: string) =>
-      `Open this link to sign in to Komorebi Reader:\n${url}\n\nUsing Komorebi from your home screen? Copy the link and paste it into the email field there.\n\nThe link works once and expires in 15 minutes. If you did not ask for it, you can ignore this email.`,
+      `Open this link to sign in to Komorebi Reader:\n${url}\n\nUsing the home screen app? Copy the link and paste it into the email field.\n\nThe link works once and expires in 15 minutes. Didn’t ask for it? Ignore this email.`,
   },
   feedback: {
     subject: (from: string) => `Komorebi feedback from ${from}`,

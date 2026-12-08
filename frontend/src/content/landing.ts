@@ -51,13 +51,13 @@ export const landingCopy = {
     messagePlaceholder: 'An idea, a bug, a feed that won’t load…',
     sending: 'Sending…',
     send: 'Send feedback',
-    sent: 'Your message is on its way.',
+    sent: 'Message sent.',
     closesIn: (seconds: number) => `This closes in ${seconds}s`,
     errors: {
       enterEmail: 'Enter your email address.',
       badEmail: 'That doesn’t look like an email address.',
       writeMessage: 'Write your message.',
-      writeMore: 'Write a little more.',
+      writeMore: 'Message is too short.',
       tooLong: (max: number) => `Keep it under ${max} characters.`,
       notSent: 'Your message didn’t send. Try again in a moment.',
       offline: 'Your message didn’t send. Check your connection and try again.',
@@ -118,7 +118,7 @@ export const landingCopy = {
     feedbackTitle: 'Feedback',
     feedbackSent: 'Thanks!',
   },
-  /** Donate link, modal and /support page. Payment copy speaks of tips (Stripe's rule for non-charities). */
+  /** Donate link, modal and /support page. Payment copy says donation (Dries's decision, Dec 8). */
   tip: {
     link: 'Donate',
     title: 'Donate',

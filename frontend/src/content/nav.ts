@@ -37,9 +37,9 @@ export const navCopy = {
     choose: {
       title: 'Choose a feed',
       single: 'Is this the right feed?',
-      singleBody: 'Nothing matched that exact address. This is the closest feed on the site.',
+      singleBody: 'No exact match. This is the closest feed on the site.',
       many: (site: string, count: number) => `${site} has ${count} feeds`,
-      manyBody: 'Pick the one you want to follow.',
+      manyBody: 'Pick one to follow.',
       untitled: 'Untitled feed',
       loading: 'Loading…',
       subscribe: 'Subscribe',
@@ -55,7 +55,7 @@ export const navCopy = {
     errors: {
       enterUrl: 'Enter a feed URL.',
       noFeedsOn: (site: string) => `Couldn't find any feeds on ${site}. The site may not publish one.`,
-      addFeed: 'Failed to add feed',
+      addFeed: "Couldn't add feed.",
       readPage: "Couldn't read this page.",
       makeWebFeed: "Couldn't make this web feed.",
       undo: "Couldn't undo. Remove the feed in Organize.",
@@ -66,8 +66,8 @@ export const navCopy = {
     // Step 2b without a feed anywhere: offer a web feed.
     noFeed: {
       title: 'No feed here',
-      heading: (site: string) => `${site} has no feed Komorebi can read.`,
-      body: 'Komorebi can make one from the page itself: a new post for each new item in a list, or each time the page changes.',
+      heading: (site: string) => `${site} has no feed.`,
+      body: 'Make one from the page: a post for each new item in a list, or each time the page changes.',
       tryAnother: 'Try another address',
       readingPage: 'Reading page…',
       make: 'Make a web feed',
@@ -77,13 +77,13 @@ export const navCopy = {
     webFeed: {
       title: 'Make a web feed',
       whatToFollow: (site: string) => `What to follow on ${site}`,
-      whatToFollowBody: 'Each one becomes its own feed. Pick more than one to follow them all.',
+      whatToFollowBody: 'Each one becomes a separate feed. You can pick several.',
       scripted: 'This site is built with JavaScript',
       scriptedBody:
-        "Its pages stay empty until a browser runs the site's code, so Komorebi can't read them. Try another page of the site, or ask the site for an RSS feed.",
+        "Its pages load with JavaScript, which Komorebi can't read. Try another page, or ask the site for an RSS feed.",
       nothing: 'Nothing to follow on this page',
-      nothingBody: "Komorebi didn't find a list of posts or enough text here. Try another page of the site.",
-      pageScripted: ': built with JavaScript, nothing Komorebi can read',
+      nothingBody: "No list of posts or enough text found. Try another page.",
+      pageScripted: ': built with JavaScript, can’t be read',
       pageNothing: ': nothing to follow here',
       alsoOn: (site: string) => `Also on ${site}`,
       showPage: (page: string) => `Show what to follow on ${page}`,
@@ -102,7 +102,7 @@ export const navCopy = {
       title: 'Feed added',
       subscribedTo: (name: string) => `Subscribed to ${name}`,
       thisFeed: 'this feed',
-      newPostsShow: 'New posts will show up in your list.',
+      newPostsShow: 'New posts appear in your list.',
       /** "~4 posts a year", "~3 posts a week". */
       postingRate: (count: number, per: 'day' | 'week' | 'month' | 'year') =>
         `~${count} ${count === 1 ? 'post' : 'posts'} a ${per}`,
@@ -118,7 +118,7 @@ export const navCopy = {
         return `Last post ${date}`;
       },
       addTags: 'Add tags (optional)',
-      noTagsHint: 'Group feeds under a tag, like News or Design, to filter your list later.',
+      noTagsHint: 'Use tags like News or Design to filter your list.',
       newTagLabel: 'New tag',
       newTagPlaceholder: 'Tag name',
       cancel: 'Cancel',
@@ -133,38 +133,38 @@ export const navCopy = {
   edit: {
     tag: 'Tag',
     feed: 'Feed',
-    confirmDeleteTag: 'Delete this tag? Feeds and posts keep existing, they only lose the tag.',
-    confirmDeleteFeed: 'Are you sure you want to delete this feed?',
+    confirmDeleteTag: 'Delete this tag? Its feeds and posts stay.',
+    confirmDeleteFeed: 'Delete this feed?',
     confirmDeleteNamed: (title: string) => `Delete ${title}?`,
   },
 
   backup: {
     fileEmpty: 'That backup file is empty.',
-    fileTooBig: 'Choose a backup file (.opml) no larger than 5 MB.',
-    imported: 'Subscriptions imported. Articles may take a moment to arrive; refresh feeds to check.',
-    importFailed: 'Could not import subscriptions.',
-    exportFailed: 'Could not export subscriptions.',
+    fileTooBig: 'Choose an .opml file under 5 MB.',
+    imported: 'Feeds imported. New posts can take a few minutes.',
+    importFailed: "Couldn't import feeds.",
+    exportFailed: "Couldn't export feeds.",
   },
 
   mcp: {
     copied: (what: string) => `${what} copied`,
-    copyFailed: 'Could not copy. Select the text and copy it by hand.',
-    loadTokenFailed: 'Could not load the token.',
+    copyFailed: "Couldn't copy. Select the text and copy it manually.",
+    loadTokenFailed: "Couldn't load the token.",
     loadingToken: 'Loading token…',
-    regenerated: 'Token regenerated. Update it in your agents.',
-    regenerateFailed: 'Could not make a new token.',
+    regenerated: 'New token made. Update it in your agents.',
+    regenerateFailed: "Couldn't make a new token.",
   },
 
-  /** The tip form; `landing` is the variant in the landing page's modal. */
+  /** The donation form; `landing` is the variant in the landing page's modal. */
   support: {
     paymentFailed: 'Payment failed. Try again.',
-    thanksToast: 'Thank you for supporting Komorebi.',
+    thanksToast: 'Thank you for your donation.',
     thanksToastLanding: 'Thank you for your donation.',
     thanks: 'Thank you.',
-    processing: 'Your payment is still processing. Nothing more to do here.',
-    keepsFree: 'Your support keeps Komorebi free, quiet and without ads.',
-    keepsFreeLanding: 'Your donation keeps Komorebi free, quiet and without ads.',
-    notSetUp: 'Support isn’t set up yet.',
+    processing: 'Payment is processing. Nothing else to do.',
+    keepsFree: 'Your donation keeps Komorebi free and ad-free.',
+    keepsFreeLanding: 'Your donation keeps Komorebi free and ad-free.',
+    notSetUp: 'Donations aren’t set up yet.',
     notSetUpLanding: 'Donations aren’t set up yet.',
     noWallet: 'Apple Pay or Google Pay isn’t available on this device.',
     oneTime: (amount: string) => `${amount}, one time`,
@@ -292,14 +292,14 @@ export const navCopy = {
   /** MCP panel labels and the setup prompt pasted into an agent. */
   mcpPanel: {
     title: 'MCP',
-    intro: 'Give your AI agent access to add and edit feeds. Paste the setup prompt into your agent.',
+    intro: 'Let an AI agent add and edit your feeds. Paste the setup prompt into it.',
     serverUrl: 'Server URL',
     token: 'Token',
     setupPrompt: 'Setup prompt',
     setupPromptValue: 'Paste into your agent',
     copyLabel: (label: string) => `Copy ${label}`,
     regenerating: 'Regenerating…',
-    confirmRegenerate: 'Confirm: regenerate',
+    confirmRegenerate: 'Confirm regenerate',
     regenerate: 'Regenerate token',
     prompt: (serverUrl: string, token: string) =>
       [
@@ -338,7 +338,7 @@ export const navCopy = {
     label: 'Audio player',
     play: 'Play',
     pause: 'Pause',
-    openEpisode: 'Open the episode',
+    openEpisode: 'Open episode',
     titleOpenEpisode: (title: string) => `${title}, open the episode`,
     close: 'Close player',
   },
@@ -346,7 +346,7 @@ export const navCopy = {
   /** Support form labels (messages are under `support`). */
   supportForm: {
     intro:
-      'Komorebi is free, without ads, made by one person. If it gives you calmer reading, you can chip in once. No account, no subscription.',
+      'Komorebi is free, ad-free and made by one person. Make a one-time donation. No account or subscription.',
     amount: 'Amount',
     other: 'Other',
     amountInEuro: (min: number, max: number) => `Amount in euro, €${min} to €${max}`,

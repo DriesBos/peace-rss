@@ -9,42 +9,42 @@ export const tipsCopy: TipSection[] = [
   {
     title: 'Podcasts & audio',
     tips: [
-      'Add a podcast by its RSS feed, like any other feed (Menu > Organize > Add feed, or press "+").',
-      'Episodes play right in the article: skip back 15s, forward 30s, and play at 1x, 1.25x or 1.5x.',
-      'Keep browsing while you listen. A mini player sits above the menu, with a shortcut back to the episode.',
+      'Add a podcast by its RSS feed (Organize > Add feed, or press "+").',
+      'Episodes play in the article: back 15s, forward 30s, speed 1x, 1.25x or 1.5x.',
+      'While you browse, a mini player above the menu keeps playing and links back to the episode.',
     ],
   },
   {
     title: 'Sites without a feed',
     tips: [
-      'Paste the site into Add feed. If it has no feed, tap "Make a web feed" and pick what to follow: a list on the page (like Works or Blog), or changes to the page.',
-      'Add more pages of the same site with the + chips, and follow several at once.',
-      'Komorebi checks these pages every few hours, so new items can take a little longer to show up.',
+      'No feed? In Add feed, tap "Make a web feed" and follow a list on the page (like Blog or Works) or changes to the page.',
+      'Use the + chips to add more pages of the same site.',
+      'Web feeds are checked every few hours, so new items can arrive later.',
       'A red "!" in Organize marks a feed with no new posts for over a month. Tap it to open the site or delete the feed.',
     ],
   },
   {
     title: 'Video & YouTube',
     tips: [
-      'Follow a YouTube channel by pasting its link or @handle into Add feed.',
-      'New videos arrive in your list like articles and play inside the article.',
+      'Paste a YouTube channel link or @handle into Add feed.',
+      'New videos appear in your list and play in the article.',
     ],
   },
   {
-    title: 'Let your AI agent organise for you',
+    title: 'AI agents (MCP)',
     tips: [
-      'Connect an AI agent (Claude Code, Cursor, Codex and other MCP clients) under Menu > Settings (cog) > MCP.',
-      'Ask it to find feeds on a topic, add the ones you pick and tag them, e.g. "Find 10 independent type design blogs and add the ones I choose with the tag Type."',
-      'Agents can list, add and tag feeds. They can’t delete anything, read your posts or change your settings.',
-      'Regenerate the token at any time to disconnect an agent.',
+      'Connect Claude Code, Cursor, Codex or another MCP client in Settings > MCP.',
+      'Ask it to find, add and tag feeds, e.g. "Find 10 type design blogs and tag the ones I pick Type."',
+      'Agents can add, edit and tag feeds, find and star posts, and export a backup. They can’t delete anything, read full posts or change your settings.',
+      'Regenerate the token to disconnect your agents.',
     ],
   },
   {
     title: 'Chronological or Stacked',
     tips: [
-      'Your list starts Chronological: every post from every source, newest first.',
-      'Switch Feed to Stacked under Menu > Settings (cog). Each source becomes one card with its newest post on top, so a busy site can’t bury the quiet ones.',
-      'Tap "stack (N)" on a card to see all posts from that source.',
+      'Chronological shows every post, newest first.',
+      'Stacked (Settings > Feed) shows one card per source, newest post on top, so busy sites don’t bury quiet ones.',
+      'Tap "stack (N)" to see all posts from that source.',
     ],
   },
   {
@@ -52,7 +52,7 @@ export const tipsCopy: TipSection[] = [
     tips: [
       'Pull down on the list — refresh feeds',
       'Swipe left or right on an open article — next/previous article',
-      'Back (button, browser or iOS back swipe) — close the article and return to the list',
+      'Back (button, browser or swipe) — close the article',
     ],
   },
   {
@@ -66,8 +66,8 @@ export const tipsCopy: TipSection[] = [
       '"← →" — previous/next article (while reading)',
       '"m" — toggle the open article read/unread',
       '"f" — star or unstar the open article',
-      '"d" — fetch the full original text of the open article',
-      '"esc" — step back one layer: clear the search, leave a sub-panel or a text field, then close the menu. Also closes the filter list. On pages like this one, back to the reader.',
+      '"d" — fetch the full text of the open article',
+      '"esc" — go back one step: clear search, leave a panel or field, close the menu or filter list. On pages, return to the reader.',
     ],
   },
 ];

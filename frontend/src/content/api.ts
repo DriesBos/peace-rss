@@ -6,7 +6,7 @@
  */
 export const apiCopy = {
   generic: {
-    internal: 'Internal server error',
+    internal: 'Something went wrong. Try again.',
     unauthorized: 'Unauthorized',
     notProvisioned: 'Not provisioned. Call /api/bootstrap first.',
     invalidJson: 'Invalid JSON body',
@@ -40,17 +40,17 @@ export const apiCopy = {
   /** POST /api/feeds/create: the Add feed panel shows these. */
   addFeed: {
     urlRequired: 'feed_url or selected_feed_url is required',
-    manyFound: 'Multiple feeds were discovered for this URL. Choose one to continue.',
-    noPathMatch: 'No feed matched this exact URL path. Review the suggested feed and submit again to confirm.',
+    manyFound: 'Several feeds found. Choose one.',
+    noPathMatch: 'No feed at this exact address. Confirm the suggested feed.',
     noPathMatchSite:
-      'No feed matched this exact URL path. Review the suggested site-level feed and submit again to confirm.',
+      'No feed at this exact address. Confirm the suggested site feed.',
     webPage: 'no feed: the address is a web page',
     thisSite: 'this site',
-    failed: (site: string) => `Couldn't add a feed from ${site}. Try again, or paste the feed's own address.`,
+    failed: (site: string) => `Couldn't add a feed from ${site}. Try again, or paste the feed's address.`,
     alreadySubscribed: "You're already subscribed to this feed.",
     noFeeds: (site: string) => `Couldn't find any feeds on ${site}. The site may not publish one.`,
     unreachable: (Site: string) =>
-      `${Site} didn't respond or blocked the request. Try again later, or paste the feed's own address.`,
+      `${Site} didn't respond or blocked the request. Try later, or paste the feed's address.`,
   },
 
   /** Web feeds: following sites without RSS. */
@@ -60,9 +60,9 @@ export const apiCopy = {
     ruleRequired: 'page_url and a valid rule are required',
     limit: (max: number) => `You can follow up to ${max} sites without a feed. Delete one to add another.`,
     alreadyFollowing: "You're already following this.",
-    nothingToFollow: "Couldn't read anything to follow on this page. Try another page on the site.",
+    nothingToFollow: "Nothing to follow on this page. Try another page.",
     setupFailed: "Couldn't set up this web feed. Try again later.",
-    robots: "This site asks feed readers not to read this page, so Komorebi can't follow it.",
+    robots: "This site blocks feed readers on this page.",
     blocked: "This address can't be followed.",
     unreachable: "This site didn't respond or blocked the request. Try again later.",
     notAWebPage: "This address isn't a web page Komorebi can read.",
@@ -70,8 +70,8 @@ export const apiCopy = {
     linksLabel: 'Links on this page',
     // Shown on a web feed whose last check failed.
     noTextToWatch: 'The page has no text to watch.',
-    listGone: 'The list Komorebi follows is no longer on the page.',
-    unreadable: 'The page could not be read.',
+    listGone: 'The followed list is no longer on the page.',
+    unreadable: "Couldn't read the page.",
     tooLarge: 'Page is too large',
     notAWebAddress: 'Not a web address',
     notAllowed: 'This address is not allowed',
@@ -82,7 +82,7 @@ export const apiCopy = {
 
   tags: {
     nameRequired: 'Tag name is required',
-    exists: 'A tag with this name exists',
+    exists: 'A tag with this name already exists.',
     notFound: 'Tag not found',
     automatic: 'Automatic tags cannot be changed',
   },
@@ -100,14 +100,14 @@ export const apiCopy = {
     missingFile: 'Missing OPML file in form field "file".',
     empty: 'OPML file is empty.',
     tooLarge: 'OPML file is too large.',
-    imported: 'Feeds imported successfully.',
-    importFailed: 'Failed to import OPML',
-    exportFailed: 'Failed to export OPML',
+    imported: 'Feeds imported.',
+    importFailed: "Couldn't import the OPML file.",
+    exportFailed: "Couldn't export OPML.",
   },
 
   feedback: {
-    rateLimited: 'You’ve sent a few messages already. Try again in an hour.',
-    writeMore: 'Write a little more.',
+    rateLimited: 'Too many messages. Try again in an hour.',
+    writeMore: 'Message is too short.',
     tooLong: (max: number) => `Keep it under ${max} characters.`,
     notSetUp: 'Feedback isn’t set up yet. Email hello@driesbos.com instead.',
     notSent: 'Your message didn’t send. Try again in a moment.',
@@ -115,7 +115,7 @@ export const apiCopy = {
 
   support: {
     chooseAmount: (min: number, max: number) => `Choose an amount from €${min} to €${max}.`,
-    startFailed: 'Payment could not be started. Try again.',
+    startFailed: "Couldn't start the payment. Try again.",
   },
 
   /** /api/mcp and the agent tools: read by AI agents, not people. */
