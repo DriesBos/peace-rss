@@ -297,6 +297,8 @@
     --accent-light: var(--accent-green-light);
     --accent-dark: var(--accent-green-dark);
     --nav-accent: var(--accent-light);
+    /* Failed actions (form notes): a muted red, not an alarm red. */
+    --nav-error: #b8473d;
     /* In-flow cards (article footer, filter bar): two layers of this tint. */
     --card-fill: color-mix(in srgb, var(--color-fg) 6%, transparent);
   }
@@ -323,6 +325,7 @@
     --nav-on-fg: hsl(0 0% 0%);
     --nav-hairline: rgb(255 255 255 / 0.12);
     --nav-accent: var(--accent-dark);
+    --nav-error: #e8877c;
     --card-fill: color-mix(in srgb, var(--color-fg) 9%, transparent);
   }
 
@@ -337,6 +340,7 @@
     --nav-on-fg: rgb(26 26 26);
     --nav-hairline: rgb(255 255 255 / 0.08);
     --nav-accent: var(--accent-dark);
+    --nav-error: #e8877c;
   }
   /* Settings > Accent picks one of the pairs declared in :root. */
   :root[data-accent='blue'] {
@@ -410,6 +414,15 @@
     position: relative;
     height: 100%;
     overscroll-behavior: none;
+  }
+
+  /* The signed-out landing page is always light: its ground fills the whole
+     screen, behind the status bar and the toolbars too (iOS Safari tints
+     those from the page background), whatever the reader's theme. */
+  html:has([data-landing]),
+  html:has([data-landing]) body {
+    background: #cdd1d5;
+    color-scheme: light;
   }
 
   /* One keyboard focus ring for the whole app: 1px, just outside the box.

@@ -430,7 +430,7 @@ export function AgentPrompt({ session }: { session: AgentSession }) {
       aria-hidden="true"
       className="flex w-full max-w-[380px] flex-col gap-2 rounded-[24px] border border-[rgb(255_255_255/0.6)] bg-[rgb(255_255_255/0.62)] p-2 backdrop-blur-[24px]"
     >
-      <div className="flex h-[96px] flex-col justify-end overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,#000_36px)]">
+      <div className="flex h-[72px] flex-col justify-end overflow-hidden min-[880px]:h-[96px] [mask-image:linear-gradient(to_bottom,transparent,#000_36px)]">
         {sent.map((bubble) => (
           <Reveal key={bubble.key} open>
             <div className="flex justify-end pt-2">
@@ -680,7 +680,7 @@ export function AgentScreen({ session }: { session: AgentSession }) {
 
   return (
     <div ref={rootRef} className="flex h-full flex-col">
-      <div className="h-[60%] overflow-hidden bg-[#f2f2f1] px-3 pt-9">
+      <div className="h-[60%] overflow-clip bg-[#f2f2f1] px-3 pt-9">
         <div ref={listRef} className="flex flex-col">
           <h3 className="px-2.5 pb-2 text-[12px]/[1] tracking-[0.06em] text-[rgb(0_0_0/0.42)]">Tags</h3>
           {view.shown.map((tag) => (
@@ -712,7 +712,7 @@ export function AgentScreen({ session }: { session: AgentSession }) {
         </div>
       </div>
 
-      <div className="h-[40%] overflow-hidden border-t border-[#2a2a2a] bg-[#111] pt-4 font-[ui-monospace,SFMono-Regular,Menlo,monospace] text-[12px]/[1.6] text-[#d8d8d8]">
+      <div className="h-[40%] overflow-clip border-t border-[#2a2a2a] bg-[#111] pt-4 font-[ui-monospace,SFMono-Regular,Menlo,monospace] text-[12px]/[1.6] text-[#d8d8d8]">
         {code.map((line, index) => (
           <p
             key={line.key}

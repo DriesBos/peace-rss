@@ -375,7 +375,7 @@ function Layer({ active, children }: { active: boolean; children: ReactNode }) {
   return (
     <div
       inert={!active}
-      className={`absolute inset-0 overflow-hidden motion-safe:transition-opacity motion-safe:duration-700 ${
+      className={`absolute inset-0 overflow-clip motion-safe:transition-opacity motion-safe:duration-700 ${
         active ? 'opacity-100' : 'pointer-events-none opacity-0'
       }`}
     >

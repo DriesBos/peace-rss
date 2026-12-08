@@ -24,6 +24,8 @@ MINIFLUX_TOKEN_KEY=replace_with_a_long_random_secret
 # Without RESEND_API_KEY, emails are logged to the frontend container instead.
 RESEND_API_KEY=re_xxxxx
 AUTH_EMAIL_FROM="Komorebi Reader <no-reply@komorebi-reader.com>"
+# Where the feedback form (landing footer, Menu > Info) sends messages. Default hello@driesbos.com.
+# FEEDBACK_TO=hello@driesbos.com
 
 # ============================================
 # Support / tips (Stripe), optional

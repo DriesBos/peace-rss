@@ -83,6 +83,8 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
+  // Absolute links for share images and canonical URLs.
+  metadataBase: new URL(process.env.BETTER_AUTH_URL || 'https://komorebi-reader.com'),
   title: 'Komorebi Reader',
   description: 'Enjoy your reading',
   manifest: '/manifest.json',

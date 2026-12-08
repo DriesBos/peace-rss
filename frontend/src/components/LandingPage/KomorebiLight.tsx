@@ -12,6 +12,14 @@ const WIDTH_TO_SCALE_HEIGHT = 2.5;
 /** The clock starts here, so the first frame already looks settled. */
 const START_TIME = 20;
 const POINTER_EASE = 0.03;
+/**
+ * The canvas is part of the page, so the browser scrolls it with everything
+ * else (smooth, on the compositor, also in iOS momentum scrolling). It's the
+ * large viewport tall plus this margin above and below, in viewport heights;
+ * when the screen gets within EDGE of either end, it's moved to centre again.
+ */
+const MARGIN = 0.35;
+const EDGE = 0.08;
 
 const VERTEX = `
 attribute vec2 aPos;
@@ -23,7 +31,7 @@ precision highp float;
 uniform float uTime;
 uniform float uDocH;
 uniform float uScaleH;
-uniform float uScroll;
+uniform float uTop;
 uniform float uViewH;
 uniform float uBloomR;
 uniform vec2 uPtr;
@@ -73,10 +81,10 @@ float spots(vec2 p, float t, float size, float soft, float fill) {
   return m;
 }
 void main() {
-  // Page coordinates, as if the canvas covered the whole document:
-  // the light scrolls with the page, one uv unit per page height (capped on
-  // narrow, tall pages so the pieces of light stay screen-sized).
-  float pageY = (uDocH - uScroll - uViewH) + gl_FragCoord.y;
+  // Page coordinates (from the page's bottom), whatever part of the page the
+  // canvas covers: one uv unit per page height (capped on narrow, tall pages
+  // so the pieces of light stay screen-sized).
+  float pageY = (uDocH - uTop - uViewH) + gl_FragCoord.y;
   vec2 uv = vec2(gl_FragCoord.x, pageY) / uScaleH;
   float t = uTime;
   // Bloom: more and brighter light toward the page's bottom-left, by the footer.
@@ -116,8 +124,9 @@ function compile(gl: WebGLRenderingContext, type: number, source: string) {
 
 /**
  * Komorebi: sunlight through leaves, drawn in WebGL behind the landing page.
- * The canvas is fixed to the viewport but draws in page coordinates, so the
- * light scrolls along with the page. Decorative only. Without WebGL the page's flat
+ * The canvas sits in the page around the screen and draws in page
+ * coordinates, so the light scrolls with the page natively and moving the
+ * canvas is seamless. Decorative only. Without WebGL the page's flat
  * background shows instead; with reduced motion it draws one still frame.
  */
 export function KomorebiLight() {
@@ -151,7 +160,7 @@ export function KomorebiLight() {
     const uPtr = gl.getUniformLocation(program, 'uPtr');
     const uDocH = gl.getUniformLocation(program, 'uDocH');
     const uScaleH = gl.getUniformLocation(program, 'uScaleH');
-    const uScroll = gl.getUniformLocation(program, 'uScroll');
+    const uTop = gl.getUniformLocation(program, 'uTop');
     const uViewH = gl.getUniformLocation(program, 'uViewH');
     const uBloomR = gl.getUniformLocation(program, 'uBloomR');
 
@@ -160,21 +169,48 @@ export function KomorebiLight() {
     const target = { x: 0.5, y: 0.5 };
     let scale = RENDER_SCALE;
     let frame = 0;
-    let stillFrame = 0;
     let start = performance.now();
     let docHeight = document.documentElement.scrollHeight;
+    /** The canvas's top in page pixels, and its height in CSS pixels. */
+    let top = 0;
+    let canvasHeight = canvas.clientHeight;
+    let lastTime = START_TIME;
 
     const draw = (time: number) => {
+      lastTime = time;
       gl.uniform1f(uTime, time);
-      gl.uniform1f(uScroll, window.scrollY * scale);
+      gl.uniform1f(uTop, top * scale);
       gl.uniform2f(uPtr, pointer.x, pointer.y);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
+    /** Centres the canvas on the screen again (and redraws in the same frame). */
+    const anchor = () => {
+      const view = canvasHeight / (1 + 2 * MARGIN);
+      const next = Math.round(
+        Math.min(Math.max(0, window.scrollY - view * MARGIN), Math.max(0, docHeight - canvasHeight)),
+      );
+      if (next === top) return;
+      top = next;
+      canvas.style.transform = `translate3d(0, ${top}px, 0)`;
+      draw(lastTime);
+    };
+
+    /** Moves the canvas only when the screen nears one of its ends. */
+    const onScroll = () => {
+      const view = canvasHeight / (1 + 2 * MARGIN);
+      const y = window.scrollY;
+      const nearTop = top > 0 && y < top + view * EDGE;
+      const nearBottom = top + canvasHeight < docHeight && y + window.innerHeight > top + canvasHeight - view * EDGE;
+      if (nearTop || nearBottom) anchor();
+    };
+
     const resize = () => {
       scale = RENDER_SCALE * Math.min(window.devicePixelRatio || 1, 2);
-      const width = Math.max(1, Math.round(window.innerWidth * scale));
-      const height = Math.max(1, Math.round(window.innerHeight * scale));
+      // The canvas is as tall as the largest viewport (behind iOS's bars too).
+      const width = Math.max(1, Math.round((canvas.clientWidth || window.innerWidth) * scale));
+      canvasHeight = canvas.clientHeight || window.innerHeight;
+      const height = Math.max(1, Math.round(canvasHeight * scale));
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
@@ -189,16 +225,8 @@ export function KomorebiLight() {
       gl.uniform1f(uScaleH, scaleHeight * scale);
       gl.uniform1f(uViewH, height);
       gl.uniform1f(uBloomR, BLOOM_RADIUS / scaleHeight);
-      if (reduceMotion.matches) draw(START_TIME);
-    };
-
-    // Reduced motion: redraw the still frame as the page scrolls, once per frame at most.
-    const onScroll = () => {
-      if (!reduceMotion.matches || stillFrame) return;
-      stillFrame = requestAnimationFrame(() => {
-        stillFrame = 0;
-        draw(START_TIME);
-      });
+      top = -1;
+      anchor();
     };
 
     // The page grows as fonts and content load: keep the page height current.
@@ -241,7 +269,6 @@ export function KomorebiLight() {
 
     return () => {
       cancelAnimationFrame(frame);
-      cancelAnimationFrame(stillFrame);
       observer.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('scroll', onScroll);
@@ -258,7 +285,7 @@ export function KomorebiLight() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-1 block size-full"
+      className="pointer-events-none absolute top-0 left-0 -z-1 block h-[170lvh] w-full bg-[#cdd1d5] will-change-transform"
     />
   );
 }

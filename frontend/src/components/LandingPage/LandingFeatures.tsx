@@ -19,6 +19,8 @@ function FeatureRow({
   controls,
   phone,
   flip = false,
+  mobileControls = 'inline',
+  compact = false,
   titleRef,
 }: {
   title: string;
@@ -28,7 +30,66 @@ function FeatureRow({
   controls?: ReactNode;
   phone: ReactNode;
   flip?: boolean;
+  /**
+   * Where the controls go on small screens: under the text (`inline`), over
+   * the phone's lower-left corner (`overlay`) or centred under the phone (`below`).
+   */
+  mobileControls?: 'inline' | 'overlay' | 'below';
+  /**
+   * Small screens: draw the phone a little smaller and let the controls run
+   * wider over it, so text, phone and controls fit in about one screen.
+   */
+  compact?: boolean;
 }) {
+  const paragraphs = (Array.isArray(text) ? text : [text]).map((paragraph) => (
+    <p key={paragraph} className="text-[16px]/[1.5] text-[#4b4f54]">
+      {paragraph}
+    </p>
+  ));
+  const heading = (
+    <h2
+      ref={titleRef}
+      className="font-headline text-[32px]/[1.05] font-normal tracking-[-0.01em] text-[#232323] min-[880px]:text-[44px]/[1.05]"
+    >
+      {title}
+    </h2>
+  );
+
+  // On small screens the controls can leave the text: the text, then the
+  // phone, with the controls resting on its lower-left corner or centred
+  // under it. From 880px it's the usual row, with the controls under the text.
+  if (controls && mobileControls !== 'inline') {
+    const textCol = flip ? 'min-[880px]:col-start-2' : 'min-[880px]:col-start-1';
+    const phoneCol = flip ? 'min-[880px]:col-start-1' : 'min-[880px]:col-start-2';
+    const overlay = mobileControls === 'overlay';
+    return (
+      <section
+        className={`mx-auto grid w-full max-w-[380px] grid-cols-1 min-[880px]:w-auto min-[880px]:max-w-none min-[880px]:justify-center min-[880px]:gap-x-24 ${
+          flip ? 'min-[880px]:grid-cols-[auto_380px]' : 'min-[880px]:grid-cols-[380px_auto]'
+        }`}
+      >
+        <div className={`flex flex-col gap-4 pb-12 min-[880px]:row-start-1 min-[880px]:self-end min-[880px]:pb-0 ${textCol}`}>
+          {heading}
+          {paragraphs}
+        </div>
+        <div
+          className={`col-start-1 row-start-2 min-[880px]:row-span-2 min-[880px]:row-start-1 min-[880px]:self-center ${phoneCol} ${
+            overlay ? 'justify-self-end' : 'justify-self-center'
+          } ${compact ? 'max-[879px]:[zoom:0.85]' : ''}`}
+        >
+          {phone}
+        </div>
+        <div
+          className={`relative z-10 col-start-1 min-[880px]:row-start-2 min-[880px]:translate-y-0 min-[880px]:self-start min-[880px]:justify-self-start min-[880px]:pt-6 ${textCol} ${
+            overlay ? 'row-start-2 translate-y-6 self-end justify-self-start' : 'row-start-3 justify-self-center pt-4'
+          } ${compact ? 'w-[88%] min-[880px]:w-auto' : ''}`}
+        >
+          {controls}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
       className={`flex flex-col items-center gap-12 min-[880px]:flex-row min-[880px]:justify-center min-[880px]:gap-24 ${
@@ -36,16 +97,8 @@ function FeatureRow({
       }`}
     >
       <div className="flex w-full max-w-[380px] flex-col gap-4">
-        <h2
-          ref={titleRef}
-          className="font-headline text-[32px]/[1.05] font-normal tracking-[-0.01em] text-[#232323] min-[880px]:text-[44px]/[1.05]">
-          {title}
-        </h2>
-        {(Array.isArray(text) ? text : [text]).map((paragraph) => (
-          <p key={paragraph} className="text-[16px]/[1.5] text-[#4b4f54]">
-            {paragraph}
-          </p>
-        ))}
+        {heading}
+        {paragraphs}
         {controls ? <div className="pt-2">{controls}</div> : null}
       </div>
       {phone}
@@ -154,6 +207,7 @@ function SourcesFeature() {
 
   return (
     <FeatureRow
+      mobileControls="overlay"
       titleRef={titleRef}
       title="No algorithm. Just the dots you pick."
       text="Follow blogs, websites, podcasts and YouTube, not just RSS. Switch sources on and off. The list only ever shows what you chose, newest first."
@@ -264,6 +318,7 @@ function FormatsFeature() {
   return (
     <FeatureRow
       flip
+      mobileControls="below"
       titleRef={titleRef}
       title="Build the feed that inspires you."
       text="Create attention for blogs, websites, newsletters, podcasts and videos that give you focus and energy."
@@ -301,6 +356,8 @@ function AgentFeature() {
   const session = useAgentSession();
   return (
     <FeatureRow
+      mobileControls="overlay"
+      compact
       title="Curate by hand or let your agent do the work."
       text="Add journalists you admire, or give your agent a list of favorites."
       controls={<AgentPrompt session={session} />}

@@ -39,7 +39,8 @@ export function SupportForm({
   variant,
   initialOutcome = null,
 }: {
-  variant: 'nav' | 'page';
+  /** landing: in the landing's light Tip modal, whatever the app theme. */
+  variant: 'nav' | 'page' | 'landing';
   initialOutcome?: Outcome | null;
 }) {
   const [choice, setChoice] = useState<Choice>(SUPPORT_DEFAULT);
@@ -83,7 +84,7 @@ export function SupportForm({
       .then((stripe) => {
         const target = walletRef.current;
         if (cancelled || !target) return;
-        const dark = document.documentElement.dataset.theme !== 'light';
+        const dark = variant !== 'landing' && document.documentElement.dataset.theme !== 'light';
         const elements = stripe.elements({
           mode: 'payment',
           amount: centsRef.current ?? SUPPORT_DEFAULT * 100,
@@ -147,7 +148,9 @@ export function SupportForm({
                 return;
               }
               setOutcome('paid');
-              toast.success('Thank you for supporting Komorebi.');
+              toast.success(
+                variant === 'landing' ? 'Thank you for the tip.' : 'Thank you for supporting Komorebi.',
+              );
             } catch (err) {
               event.paymentFailed?.({ reason: 'fail' });
               setError(err instanceof Error ? err.message : 'Payment failed. Try again.');
@@ -163,7 +166,7 @@ export function SupportForm({
       express?.destroy();
       elementsRef.current = null;
     };
-  }, [publishableKey, thanks]);
+  }, [publishableKey, thanks, variant]);
 
   const root = cn('flex flex-col gap-3 text-(--nav-fg)', variant === 'nav' && 'nav-type px-1 pb-1');
 
@@ -174,7 +177,9 @@ export function SupportForm({
         <p className="px-2.5 text-small text-(--nav-fg-muted)">
           {outcome === 'pending'
             ? 'Your payment is still processing. Nothing more to do here.'
-            : 'Your support keeps Komorebi free, quiet and without ads.'}
+            : variant === 'landing'
+              ? 'Your tip keeps Komorebi free, quiet and without ads.'
+              : 'Your support keeps Komorebi free, quiet and without ads.'}
         </p>
       </div>
     );
@@ -236,7 +241,9 @@ export function SupportForm({
       ) : null}
 
       {publishableKey === null ? (
-        <p className="px-2.5 text-small text-(--nav-fg-muted)">Support isn’t set up yet.</p>
+        <p className="px-2.5 text-small text-(--nav-fg-muted)">
+          {variant === 'landing' ? 'Tips aren’t set up yet.' : 'Support isn’t set up yet.'}
+        </p>
       ) : (
         <>
           <div

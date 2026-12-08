@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { authClient } from '@/lib/authClient';
+import { EMAIL, suggestEmail } from './emailTypos';
+import { LandingModal } from './LandingModal';
 
 export type AuthMode = 'signin' | 'signup';
-type Step = 'form' | 'verifying';
+type Step = 'form' | 'sent' | 'verifying';
 
 const EXPIRED = 'That link has expired or was already used. Request a new one.';
 
@@ -34,20 +36,29 @@ function linkToken(text: string): string | null {
   }
 }
 
-const COPY: Record<AuthMode, { title: string; text: string; swap: string; swapAction: string }> = {
+const COPY: Record<AuthMode, { title: string; swap: string; swapAction: string }> = {
   signup: {
     title: 'Start reading',
-    text: 'No password. Enter your email and we send you a link that makes your account.',
     swap: 'Already have an account?',
     swapAction: 'Sign in',
   },
   signin: {
     title: 'Welcome back',
-    text: 'Enter your email and we send you a sign-in link.',
     swap: 'New here?',
     swapAction: 'Sign up',
   },
 };
+
+const LAST_EMAIL_KEY = 'komorebi:last-email';
+const RESEND_SECONDS = 30;
+
+function storedEmail(): string {
+  try {
+    return window.localStorage.getItem(LAST_EMAIL_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
 
 type SignInModalProps = {
   open: boolean;
@@ -58,24 +69,51 @@ type SignInModalProps = {
   onClose: () => void;
 };
 
+/** A small arc that turns while something sends (still with reduced motion). */
+function Spinner() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      fill="none"
+      aria-hidden="true"
+      className="motion-safe:animate-spin"
+    >
+      <path stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" d="M8 1.5a6.5 6.5 0 1 1-6.5 6.5" />
+    </svg>
+  );
+}
+
 /**
  * Sign-in by email link, in a modal over the landing page. Sign up and sign in
  * are the same flow: enter an email, open the link, done; the mode only
- * changes the words. The field also takes a pasted sign-in link, which is how
- * the iOS home-screen app signs in: the link itself opens in Safari, whose
- * cookies the app doesn't share.
+ * changes the words. After sending, the modal shows a "Check your inbox" step
+ * with a resend. Both steps take a pasted sign-in link, which is how the iOS
+ * home-screen app signs in: the link itself opens in Safari, whose cookies
+ * the app doesn't share.
  */
 export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignInModalProps) {
   const router = useRouter();
   const [step, setStep] = useState<Step>('form');
-  const [email, setEmail] = useState('');
+  // The last address used on this device, filled in for the next visit.
+  const [email, setEmail] = useState(() => (typeof window === 'undefined' ? '' : storedEmail()));
+  const [pasted, setPasted] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [resent, setResent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The error is about what's in the field (shown under it), not the server. */
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  /** Offer a typo fix once the person has left the field or tried to send. */
+  const [checked, setChecked] = useState(false);
   const [pending, setPending] = useState(false);
   const [newsletter, setNewsletter] = useState(false);
+  const [resendAt, setResendAt] = useState(0);
+  const [now, setNow] = useState(0);
   const verifying = useRef(false);
-  const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const pasteRef = useRef<HTMLInputElement>(null);
+  const sentRef = useRef<HTMLParagraphElement>(null);
 
   const verifyToken = useCallback(
     async (token: string) => {
@@ -114,41 +152,34 @@ export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignI
     void verifyToken(token);
   }, [onOpen, verifyToken]);
 
-  // While open: focus the field, keep Tab inside, close on Escape, lock page scroll.
+  // Count down to "Resend link" while the inbox step shows.
+  const waiting = step === 'sent' && now < resendAt;
+  useEffect(() => {
+    if (!waiting) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [waiting]);
+  const secondsLeft = Math.max(0, Math.ceil((resendAt - now) / 1000));
+
+  // Move focus with the step: the field on the form, the message on the inbox step.
   useEffect(() => {
     if (!open) return;
-    inputRef.current?.focus();
-    const root = document.documentElement;
-    const previousOverflow = root.style.overflow;
-    root.style.overflow = 'hidden';
+    if (step === 'form') inputRef.current?.focus();
+    if (step === 'sent') sentRef.current?.focus();
+  }, [open, step]);
 
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-      if (event.key !== 'Tab' || !dialogRef.current) return;
-      const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), a[href]',
-      );
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (!first || !last) return;
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      root.style.overflow = previousOverflow;
-    };
-  }, [open, onClose]);
+  /** Closing forgets the inbox step and any error; the next open starts fresh. */
+  const handleClose = useCallback(() => {
+    if (!verifying.current) setStep('form');
+    setSentTo(null);
+    setResent(false);
+    setPasted('');
+    setError(null);
+    setFieldError(null);
+    setChecked(false);
+    setEmail(storedEmail());
+    onClose();
+  }, [onClose]);
 
   function handleChange(value: string) {
     const token = linkToken(value);
@@ -158,6 +189,41 @@ export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignI
       return;
     }
     setEmail(value);
+    setFieldError(null);
+  }
+
+  function handlePaste(value: string) {
+    const token = linkToken(value);
+    setPasted(value);
+    setError(null);
+    if (token) void verifyToken(token);
+  }
+
+  /** Sends the sign-in email; false (with the error shown) when it fails. */
+  async function sendLink(address: string): Promise<boolean> {
+    setPending(true);
+    setError(null);
+    try {
+      const { error: authError } = await authClient.signIn.magicLink({ email: address, callbackURL: '/' });
+      if (authError) {
+        setError(authError.message ?? 'Something went wrong. Try again.');
+        return false;
+      }
+      try {
+        window.localStorage.setItem(LAST_EMAIL_KEY, address);
+      } catch {
+        // Private mode: nothing to remember, that's fine.
+      }
+      const sentAt = Date.now();
+      setNow(sentAt);
+      setResendAt(sentAt + RESEND_SECONDS * 1000);
+      return true;
+    } catch {
+      setError('Something went wrong. Try again.');
+      return false;
+    } finally {
+      setPending(false);
+    }
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -168,164 +234,250 @@ export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignI
       void verifyToken(token);
       return;
     }
-    if (!email.includes('@')) {
-      setError('Enter your email address.');
+    const address = email.trim();
+    setChecked(true);
+    if (!address) {
+      setFieldError('Enter your email address.');
       return;
     }
-
-    setPending(true);
-    setError(null);
-    try {
-      const { error: authError } = await authClient.signIn.magicLink({
-        email: email.trim(),
-        callbackURL: '/',
-      });
-      if (authError) {
-        setError(authError.message ?? 'Something went wrong. Try again.');
-        return;
-      }
-      if (mode === 'signup' && newsletter) {
-        // Fire and forget: never blocks or fails the sign-in.
-        void fetch('/api/newsletter', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email.trim() }),
-        }).catch(() => {});
-      }
-      setSentTo(email.trim());
-      setEmail('');
-    } catch {
-      setError('Something went wrong. Try again.');
-    } finally {
-      setPending(false);
+    if (!EMAIL.test(address)) {
+      setFieldError('That doesn’t look like an email address.');
+      return;
     }
+    setFieldError(null);
+    if (!(await sendLink(address))) return;
+    if (newsletter) {
+      // Fire and forget: never blocks or fails the sign-in.
+      void fetch('/api/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: address }),
+      }).catch(() => {});
+    }
+    setSentTo(address);
+    setResent(false);
+    setStep('sent');
   }
 
-  if (!open) return null;
+  async function handleResend() {
+    if (!sentTo || pending || waiting) return;
+    if (await sendLink(sentTo)) setResent(true);
+  }
+
+  function switchEmail() {
+    setStep('form');
+    setSentTo(null);
+    setPasted('');
+    setError(null);
+    setChecked(false);
+    setEmail('');
+  }
+
   const copy = COPY[mode];
+  const suggestion = checked && !fieldError ? suggestEmail(email) : null;
+  const title = step === 'verifying' ? 'Signing you in' : step === 'sent' ? 'Check your inbox' : copy.title;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2">
-      {/* Scrim: a light veil; clicking it closes the modal. */}
-      <div
-        aria-hidden="true"
-        onClick={onClose}
-        className="absolute inset-0 bg-[rgb(205_209_213/0.35)] motion-safe:transition-opacity motion-safe:duration-300 motion-safe:starting:opacity-0"
-      />
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="auth-title"
-        aria-describedby="auth-text"
-        className={[
-          'relative flex w-[min(420px,calc(100vw-16px))] flex-col gap-4 rounded-[32px] p-8 text-[#1f2124]',
-          'border border-[rgb(255_255_255/0.6)] bg-[rgb(255_255_255/0.7)] backdrop-blur-[30px]',
-          'motion-safe:transition-[opacity,translate] motion-safe:duration-300 motion-safe:ease-out',
-          'motion-safe:starting:translate-y-2 motion-safe:starting:opacity-0',
-        ].join(' ')}
-      >
-        <div className="flex items-start justify-between gap-4">
-          <h2 id="auth-title" className="font-headline text-[36px]/[1.05] font-normal tracking-[-0.01em]">
-            {step === 'verifying' ? 'Signing you in' : copy.title}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[rgb(255_255_255/0.95)] text-[#1f2124]"
-          >
-            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-              <path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </button>
-        </div>
-
-        {step === 'verifying' ? (
-          <p id="auth-text" className="text-[15px]/[1.4] text-[#4b4f54]" role="status">
-            One moment…
-          </p>
-        ) : (
-          <>
-            <p id="auth-text" className="text-[15px]/[1.4] text-[#4b4f54]">
-              {copy.text}
+    <LandingModal open={open} onClose={handleClose} title={title} initialFocus={inputRef}>
+      {step === 'verifying' ? (
+        <p className="text-[15px]/[1.4] text-[#4b4f54]" role="status">
+          One moment…
+        </p>
+      ) : step === 'sent' ? (
+        <>
+          <div className="flex flex-col gap-5">
+            <p ref={sentRef} tabIndex={-1} role="status" className="text-[15px]/[1.45] text-[#4b4f54] outline-none">
+              {resent ? 'We sent a new link to ' : 'We sent a sign-in link to '}
+              <span className="text-[#1f2124]">{sentTo}</span>. It expires in 15 minutes.
             </p>
-
-            <form className="flex flex-col gap-3" onSubmit={handleSubmit} noValidate>
-              <label htmlFor="auth-email" className="text-[13px]/[1.3] text-[#4b4f54]">
-                Email, or paste your sign-in link
+            {/* For the home-screen app: the link opens in Safari, so paste it here. */}
+            <div className="flex flex-col gap-2">
+              <label htmlFor="auth-paste" className="sr-only">
+                Sign-in link
               </label>
+              <div className="field-ring rounded-full">
+                <input
+                  ref={pasteRef}
+                  id="auth-paste"
+                  type="text"
+                  inputMode="url"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="Paste your sign-in link"
+                  aria-describedby="auth-paste-hint"
+                  value={pasted}
+                  onChange={(event) => handlePaste(event.target.value)}
+                  className={[
+                    'h-12 w-full appearance-none rounded-full border border-[rgb(31_33_36/0.7)] bg-[rgb(255_255_255/0.5)] px-5',
+                    'text-[16px] text-[#1f2124] placeholder:text-[rgb(31_33_36/0.4)]',
+                  ].join(' ')}
+                />
+              </div>
+              <p id="auth-paste-hint" className="px-5 text-[13px]/[1.3] text-[#4b4f54]">
+                {pasted && !linkToken(pasted) ? 'That isn’t a sign-in link.' : 'Or open the link in the email.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={pending || waiting}
+              className="mt-1 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#1f2124] text-[15px] text-[#1f2124] tabular-nums disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)"
+            >
+              {pending ? (
+                <>
+                  <Spinner />
+                  Sending…
+                </>
+              ) : waiting ? (
+                `Resend link in ${secondsLeft}s`
+              ) : (
+                'Resend link'
+              )}
+            </button>
+            {error && (
+              <p className="-mt-1 px-1 text-[14px]/[1.4] text-[#1f2124]" role="alert">
+                {error}
+              </p>
+            )}
+          </div>
+          <p className="text-center text-[13px]">
+            <button
+              type="button"
+              onClick={switchEmail}
+              className="cursor-pointer text-[13px] text-[#1f2124] underline underline-offset-4"
+            >
+              Use a different email
+            </button>
+          </p>
+        </>
+      ) : (
+        <>
+          {/* Spacing on a 4px grid, grouped by closeness: hint 8px under its
+              field, 20px to the option, 24px to the action, then server
+              errors, which open their space smoothly. */}
+          <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
+            <label htmlFor="auth-email" className="sr-only">
+              Email
+            </label>
+            {/* Under the field, in one line: its error, a typo fix, or the hint. */}
+            <div className="flex flex-col gap-2">
               <div className="field-ring rounded-full">
                 <input
                   ref={inputRef}
                   id="auth-email"
-                  type="email"
-                  autoComplete="email"
+                  aria-describedby="auth-email-hint"
+                  aria-invalid={fieldError ? true : undefined}
+                  // Text, not email: the field also takes a pasted sign-in link.
+                  type="text"
                   inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="send"
                   placeholder="you@example.com"
                   value={email}
                   onChange={(event) => handleChange(event.target.value)}
+                  onBlur={() => setChecked(true)}
                   disabled={pending}
                   className={[
-                    'h-12 w-full appearance-none rounded-full border border-[rgb(31_33_36/0.7)] bg-[rgb(255_255_255/0.5)] px-4',
+                    'h-12 w-full appearance-none rounded-full border bg-[rgb(255_255_255/0.5)] px-5',
+                    fieldError ? 'border-[#1f2124] border-[1.5px]' : 'border-[rgb(31_33_36/0.7)]',
                     'text-[16px] text-[#1f2124] placeholder:text-[rgb(31_33_36/0.4)]',
                     'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
                   ].join(' ')}
                 />
               </div>
-              {mode === 'signup' && (
-                <label className="group flex w-fit cursor-pointer items-center gap-2.5 text-[14px]/[1.3] text-[#1f2124]">
-                  <input
-                    type="checkbox"
-                    checked={newsletter}
-                    onChange={(event) => setNewsletter(event.target.checked)}
-                    disabled={pending}
-                    className="peer sr-only"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="flex size-5 shrink-0 items-center justify-center rounded-full border border-[rgb(31_33_36/0.7)] bg-[rgb(255_255_255/0.5)] text-transparent peer-checked:bg-[#1f2124] peer-checked:text-[#fff] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#1f2124] peer-disabled:opacity-(--opacity-disabled)"
-                  >
-                    <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-                      <path d="M1 4l2.5 2.5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </span>
-                  Subscribe to newsletter
-                </label>
-              )}
-              <button
-                type="submit"
+              <p
+                id="auth-email-hint"
+                role={fieldError ? 'alert' : undefined}
+                className={`min-h-[1.3em] px-5 text-[13px]/[1.3] ${fieldError ? 'text-[#1f2124]' : 'text-[#4b4f54]'}`}
+              >
+                {fieldError ??
+                  (suggestion ? (
+                    <>
+                      Did you mean{' '}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmail(suggestion);
+                          inputRef.current?.focus();
+                        }}
+                        className="cursor-pointer text-[#1f2124] underline underline-offset-4"
+                      >
+                        {suggestion}
+                      </button>
+                      ?
+                    </>
+                  ) : (
+                    'Email, or paste your sign-in link'
+                  ))}
+              </p>
+            </div>
+            {/* In both modes: existing readers can subscribe when they sign in. */}
+            <label className="group -my-3 flex min-h-11 w-fit cursor-pointer items-center gap-3 pl-1 text-[14px]/[1.3] text-[#1f2124]">
+              <input
+                type="checkbox"
+                checked={newsletter}
+                onChange={(event) => setNewsletter(event.target.checked)}
                 disabled={pending}
-                className="flex h-12 w-full cursor-pointer items-center justify-center rounded-full bg-[#1f2124] text-[15px] text-[#fff] disabled:cursor-not-allowed disabled:opacity-60"
+                className="peer sr-only"
+              />
+              <span
+                aria-hidden="true"
+                className="flex size-5 shrink-0 items-center justify-center rounded-full border border-[rgb(31_33_36/0.7)] bg-[rgb(255_255_255/0.5)] text-transparent peer-checked:bg-[#1f2124] peer-checked:text-[#fff] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#1f2124] peer-disabled:opacity-(--opacity-disabled)"
               >
-                {pending ? 'One moment…' : 'Send link'}
-              </button>
-
-              {sentTo && !error && (
-                <p className="text-[14px]/[1.4] text-[#4b4f54]" role="status">
-                  We sent a link to {sentTo}. Open it, or paste it above. It expires in 15 minutes.
-                </p>
+                <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
+                  <path d="M1 4l2.5 2.5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+              Subscribe to newsletter
+            </label>
+            <button
+              type="submit"
+              disabled={pending}
+              className="mt-1 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#1f2124] text-[15px] text-[#fff] disabled:cursor-not-allowed disabled:opacity-80"
+            >
+              {pending ? (
+                <>
+                  <Spinner />
+                  Sending…
+                </>
+              ) : (
+                'Send link'
               )}
-              {error && (
-                <p className="text-[14px]/[1.4] text-[#1f2124]" role="alert">
-                  {error}
-                </p>
-              )}
-            </form>
+            </button>
 
-            <p className="text-center text-[13px] text-[#4b4f54]">
-              {copy.swap}{' '}
-              <button
-                type="button"
-                onClick={() => onModeChange(mode === 'signup' ? 'signin' : 'signup')}
-                className="cursor-pointer text-[13px] text-[#1f2124] underline underline-offset-4"
-              >
-                {copy.swapAction}
-              </button>
-            </p>
-          </>
-        )}
-      </div>
-    </div>
+            {/* Opens its space smoothly, so the card grows instead of jumping. */}
+            <div
+              className={`-mt-5 grid motion-safe:transition-[grid-template-rows] motion-safe:duration-300 ${
+                error ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+              }`}
+            >
+              <div className="overflow-hidden">
+                {error && (
+                  <p className="px-1 pt-4 text-[14px]/[1.4] text-[#1f2124]" role="alert">
+                    {error}
+                  </p>
+                )}
+              </div>
+            </div>
+          </form>
+
+          <p className="text-center text-[13px] text-[#4b4f54]">
+            {copy.swap}{' '}
+            <button
+              type="button"
+              onClick={() => onModeChange(mode === 'signup' ? 'signin' : 'signup')}
+              className="cursor-pointer text-[13px] text-[#1f2124] underline underline-offset-4"
+            >
+              {copy.swapAction}
+            </button>
+          </p>
+        </>
+      )}
+    </LandingModal>
   );
 }

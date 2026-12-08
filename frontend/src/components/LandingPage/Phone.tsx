@@ -15,7 +15,7 @@ export function Phone({ children }: { children?: ReactNode }) {
       aria-hidden="true"
       className="h-[620px] w-[300px] shrink-0 rounded-[52px] bg-[#0d0d0d] p-[10px]"
     >
-      <div className="relative size-full overflow-hidden rounded-[42px] bg-[#fff] text-[hsl(0_0%_15%)]">
+      <div className="relative size-full overflow-clip rounded-[42px] bg-[#fff] text-[hsl(0_0%_15%)]">
         <div className="relative h-[836px] w-[390px]" style={{ zoom: PHONE_ZOOM }}>
           {children}
         </div>

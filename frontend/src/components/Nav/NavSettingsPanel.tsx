@@ -170,6 +170,8 @@ function AccountPanel({ onBack }: { onBack: () => void }) {
       await authClient.signOut();
       // Drop the previous user's cached feeds and entries.
       queryClient.clear();
+      // Land on the plain home page (the landing), not the feed's current URL.
+      router.replace('/', { scroll: true });
       router.refresh();
     } finally {
       setSigningOut(false);

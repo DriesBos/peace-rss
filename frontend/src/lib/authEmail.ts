@@ -41,3 +41,38 @@ export function sendMagicLinkEmail(to: string, url: string) {
     `Open this link to sign in to Komorebi Reader:\n${url}\n\nUsing Komorebi from your home screen? Copy the link and paste it into the email field there.\n\nThe link works once and expires in 15 minutes. If you did not ask for it, you can ignore this email.`,
   );
 }
+
+/** Where feedback goes (FEEDBACK_TO), defaulting to the contact address. */
+function feedbackTo(): string {
+  return process.env.FEEDBACK_TO || 'hello@driesbos.com';
+}
+
+/**
+ * Emails a feedback message to the operator, with Reply-To set to the sender.
+ * 'unconfigured' when there's no Resend key (logged instead, for local dev).
+ */
+export async function sendFeedbackEmail(options: {
+  from: string;
+  message: string;
+  details: string[];
+}): Promise<'sent' | 'unconfigured'> {
+  const client = getResend();
+  const subject = `Komorebi feedback from ${options.from}`;
+  const text = `${options.message}\n\n---\n${options.details.join('\n')}`;
+  if (!client) {
+    console.warn(`[feedback] RESEND_API_KEY not set. To: ${feedbackTo()}\n${subject}\n${text}`);
+    return 'unconfigured';
+  }
+  const { error } = await client.emails.send({
+    from: fromAddress(),
+    to: feedbackTo(),
+    replyTo: options.from,
+    subject,
+    text,
+  });
+  if (error) {
+    console.error('[feedback] Resend error:', error);
+    throw new Error('Failed to send feedback');
+  }
+  return 'sent';
+}

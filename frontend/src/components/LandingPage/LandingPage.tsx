@@ -1,23 +1,33 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { KomorebiLight } from './KomorebiLight';
 import { LandingFeatures } from './LandingFeatures';
 import { SignInModal, type AuthMode } from './SignInModal';
+import { TipModal } from './TipModal';
+import { FeedbackModal } from './FeedbackModal';
+import { LandingFooter } from './LandingFooter';
+import { useLandingThemeColor } from './useLandingThemeColor';
+
 
 const pill = 'inline-flex h-10 cursor-pointer items-center rounded-full px-5 text-[14px] whitespace-nowrap';
 const glassButton = `${pill} border border-[rgb(255_255_255/0.6)] bg-[rgb(255_255_255/0.62)] text-[#1f2124] backdrop-blur-[24px]`;
 const darkButton = `${pill} bg-[#1f2124] text-[#fff]`;
-
-const footerLink = 'link-rise text-[13px] text-[#4b4f54]';
 
 /**
  * The last screen: fills the viewport, with the footer at its bottom. Once
  * more than half of it is in view and the reader stops scrolling down, the
  * page settles on it (never against the reader, never with reduced motion).
  */
-function EndSection({ onBegin }: { onBegin: () => void }) {
+function EndSection({
+  onBegin,
+  onTip,
+  onFeedback,
+}: {
+  onBegin: () => void;
+  onTip: () => void;
+  onFeedback: () => void;
+}) {
   const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -68,25 +78,7 @@ function EndSection({ onBegin }: { onBegin: () => void }) {
           Begin reading
         </button>
       </div>
-      <footer className="flex items-end justify-between gap-4 pb-[max(24px,env(safe-area-inset-bottom))] text-[13px] text-[#4b4f54]">
-        <div className="flex flex-wrap gap-x-8 gap-y-1">
-          <p className="text-[13px]">Komorebi Reader</p>
-          <a href="https://driesbos.com" target="_blank" rel="noopener noreferrer" className={footerLink}>
-            Made by Dries Bos
-          </a>
-        </div>
-        <nav aria-label="More" className="flex gap-4">
-          <Link href="/about" className={footerLink}>
-            About
-          </Link>
-          <Link href="/tips" className={footerLink}>
-            Tips
-          </Link>
-          <Link href="/support" className={footerLink}>
-            Support
-          </Link>
-        </nav>
-      </footer>
+      <LandingFooter onTip={onTip} onFeedback={onFeedback} />
     </section>
   );
 }
@@ -98,6 +90,8 @@ function EndSection({ onBegin }: { onBegin: () => void }) {
  */
 export function LandingPage() {
   const [modal, setModal] = useState<{ open: boolean; mode: AuthMode }>({ open: false, mode: 'signup' });
+  const [tipOpen, setTipOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
 
   const openModal = useCallback((mode: AuthMode) => {
@@ -111,10 +105,30 @@ export function LandingPage() {
     opener.current = null;
   }, []);
 
+  // A feature page reads from the top: it always opens there, after sign-out,
+  // a reload, or Back and Forward (also from the back/forward cache). The
+  // browser's own restore is switched off only while this page shows.
+  useLayoutEffect(() => {
+    const toTop = () => window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    const previous = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
+    toTop();
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) toTop();
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      window.history.scrollRestoration = previous;
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, []);
+
+  useLandingThemeColor();
+
   const setMode = useCallback((mode: AuthMode) => setModal((current) => ({ ...current, mode })), []);
 
   return (
-    <div className="relative isolate flex min-h-lvh flex-col bg-[#cdd1d5] text-[#232323]">
+    <div data-landing className="relative isolate flex min-h-lvh flex-col bg-[#cdd1d5] text-[#232323]">
       <KomorebiLight />
 
       {/* Stays in the top-right corner while the page scrolls; under the modal (z-50). */}
@@ -144,7 +158,11 @@ export function LandingPage() {
         <LandingFeatures />
       </div>
 
-      <EndSection onBegin={() => openModal('signup')} />
+      <EndSection
+        onBegin={() => openModal('signup')}
+        onTip={() => setTipOpen(true)}
+        onFeedback={() => setFeedbackOpen(true)}
+      />
 
       <SignInModal
         open={modal.open}
@@ -153,6 +171,8 @@ export function LandingPage() {
         onOpen={openModal}
         onClose={closeModal}
       />
+      <TipModal open={tipOpen} onClose={() => setTipOpen(false)} />
+      <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </div>
   );
 }

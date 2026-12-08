@@ -12,7 +12,7 @@ import { MetaLine } from './Phone';
 export function FeedScreen({ enabled }: { enabled: Record<MockSourceId, boolean> }) {
   const empty = !Object.values(enabled).some(Boolean);
   return (
-    <div className="relative h-full overflow-y-auto overscroll-contain px-2 pt-24 pb-16 [scrollbar-width:none]">
+    <div className="relative h-full overflow-clip px-2 pt-24 pb-16">
       <p
         className={`pointer-events-none absolute inset-x-0 top-[45%] text-center text-[16px] text-[rgb(38_38_38/0.5)] motion-safe:transition-opacity motion-safe:duration-500 ${
           empty ? 'opacity-100 motion-safe:delay-300' : 'opacity-0'
