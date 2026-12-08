@@ -1,3 +1,9 @@
+# www goes to the bare domain, so sign-in cookies and canonical URLs stay on
+# one host.
+www.komorebi-reader.com {
+  redir https://komorebi-reader.com{uri} 308
+}
+
 komorebi-reader.com {
 
   # zstd for browsers that take it, gzip otherwise. Next.js already
