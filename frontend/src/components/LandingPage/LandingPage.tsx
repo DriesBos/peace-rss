@@ -11,6 +11,9 @@ import { LandingFooter } from './LandingFooter';
 import { useLandingThemeColor } from './useLandingThemeColor';
 import { LandingAuthDock } from './LandingAuthDock';
 import { useHideOnScroll } from '@/hooks/useHideOnScroll';
+import { SunSpotsLogo } from './SunSpotsLogo';
+import { LOGO_MORPH_DEFAULTS as SUN_SPOTS_DEFAULTS } from '@/lib/logoMorph/logoMorph';
+import { SunSpotsTuner, loadSunSpotsSettings } from './SunSpotsTuner';
 
 
 const pill = 'inline-flex h-10 cursor-pointer items-center rounded-full px-5 text-[14px] whitespace-nowrap';
@@ -96,6 +99,14 @@ export function LandingPage() {
   const [tipOpen, setTipOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
+  // Logo intro tuning, dev builds only (button next to the hero's call to action).
+  const devTools = process.env.NODE_ENV !== 'production';
+  // Saved tuner values only change the intro, never the server markup, so reading them here is hydration-safe.
+  const [logoSettings, setLogoSettings] = useState(() =>
+    devTools && typeof window !== 'undefined' ? loadSunSpotsSettings() : SUN_SPOTS_DEFAULTS,
+  );
+  const [logoPlay, setLogoPlay] = useState(0);
+  const [tunerOpen, setTunerOpen] = useState(false);
 
   const openModal = useCallback((mode: AuthMode) => {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -161,16 +172,37 @@ export function LandingPage() {
       </header>
 
       <section className="mx-auto flex min-h-[90svh] pt-16 w-full max-w-[720px] flex-col items-center justify-center gap-8 px-4 pb-16 text-center">
-        <h1 className="font-logo text-[clamp(80px,15vw,200px)]/[0.9] font-normal tracking-[-0.02em] text-[#232323]">
-          {landingCopy.hero.title}
-        </h1>
+        <SunSpotsLogo
+          text={landingCopy.hero.title}
+          settings={logoSettings}
+          playKey={logoPlay}
+          className="font-logo text-[clamp(80px,15vw,200px)]/[0.9] font-normal tracking-[-0.02em] text-[#232323]"
+        />
         <p className="max-w-[520px] text-[18px]/[1.45] text-[#4b4f54] tablet:text-[20px]/[1.45]">
           {landingCopy.hero.lead}
         </p>
-        <button type="button" className={glassButton} onClick={() => openModal('signup')}>
-          {landingCopy.hero.cta}
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <button type="button" className={glassButton} onClick={() => openModal('signup')}>
+            {landingCopy.hero.cta}
+          </button>
+          {devTools && (
+            <button type="button" className={glassButton} onClick={() => setTunerOpen((open) => !open)}>
+              Dev tool
+            </button>
+          )}
+        </div>
       </section>
+      {devTools && tunerOpen && (
+        <SunSpotsTuner
+          settings={logoSettings}
+          onChange={(next) => {
+            setLogoSettings(next);
+            setLogoPlay((n) => n + 1);
+          }}
+          onReplay={() => setLogoPlay((n) => n + 1)}
+          onClose={() => setTunerOpen(false)}
+        />
+      )}
 
       <div className="px-4 py-16">
         <LandingFeatures />

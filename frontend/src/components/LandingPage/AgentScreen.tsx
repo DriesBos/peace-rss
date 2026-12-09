@@ -497,6 +497,8 @@ export function AgentPrompt({ session }: { session: AgentSession }) {
             </div>
           </Reveal>
         ))}
+        {/* Bubbles leaving at the top blur as they fade. */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-9 backdrop-blur-[3px] [mask-image:linear-gradient(to_bottom,#000,transparent)]" />
       </div>
       <div ref={inputRef} className="relative flex items-end gap-2 rounded-[20px] bg-[rgb(255_255_255/0.55)] py-1 pr-1 pl-3.5">
         {/* Typed from the left; a long prompt wraps to a second line and the box grows. */}

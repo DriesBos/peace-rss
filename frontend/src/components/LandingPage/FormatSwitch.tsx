@@ -12,8 +12,8 @@ const SWELL = 4;
 const NECK = 10;
 /** The leading edge moves first; the trailing edge follows a beat later. */
 const LEAD_MS = 520;
-const TRAIL_MS = 660;
-const TRAIL_DELAY_MS = 50;
+const TRAIL_MS = 570;
+const TRAIL_DELAY_MS = 20;
 
 type Span = { a0: number; a1: number };
 type Layout = { left: number; right: number; spans: Span[] };
@@ -71,7 +71,7 @@ function swellPath(layout: Layout, span: Span, swell: number, cy: number) {
  * Options in a glass band the height of a button. Around the active one the
  * glass swells out into extra padding; picking another moves the swell over
  * with the nav's spring: the front edge leads, the back follows, and the
- * swell thins a little while it's stretched.
+ * swell thins very slightly while it's stretched.
  */
 export function FormatSwitch<T extends string>({
   options,
@@ -145,7 +145,7 @@ export function FormatSwitch<T extends string>({
   // Stretched beyond its resting width, the swell gives up some height.
   const rest = target ? target.a1 - target.a0 : 0;
   const stretch = span && rest ? Math.min(Math.max((span.a1 - span.a0 - rest) / rest, 0), 1) : 0;
-  const swell = SWELL * (1 - 0.5 * stretch);
+  const swell = SWELL * (1 - 0.2 * stretch);
   const cy = SWELL + ROW / 2;
   const d = layout && span ? swellPath(layout, span, swell, cy) : '';
   const pillHeight = ROW - 2 * (SWELL - swell);
