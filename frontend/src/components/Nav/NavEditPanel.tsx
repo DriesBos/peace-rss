@@ -10,8 +10,10 @@ import {
   NavField,
   Note,
   PanelHeader,
+  NotchDivider,
+  PanelActions,
   PrimaryButton,
-  QuietButton,
+  SecondaryButton,
 } from './navUi';
 import { NewTagForm, TagCloud, TagCloudSection, TagName, type NewTagFlow } from './TagCloud';
 
@@ -146,14 +148,20 @@ export function NavEditPanel({
         </>
       ) : null}
       {editError ? <Note tone="error">{editError}</Note> : null}
-      <div className="flex items-center justify-between gap-2 pt-1">
-        <QuietButton onClick={() => void remove()} disabled={editLoading}>
-          {isTag ? navCopy.editForm.deleteTag : navCopy.editForm.deleteFeed}
-        </QuietButton>
-        <PrimaryButton type="submit" disabled={editLoading || !editTitle.trim()}>
-          {editLoading ? navCopy.editForm.saving : navCopy.editForm.save}
-        </PrimaryButton>
-      </div>
+      <NotchDivider />
+      {/* Delete sits next to Save; it still asks to confirm. */}
+      <PanelActions
+        secondary={
+          <SecondaryButton onClick={() => void remove()} disabled={editLoading}>
+            {isTag ? navCopy.editForm.deleteTag : navCopy.editForm.deleteFeed}
+          </SecondaryButton>
+        }
+        primary={
+          <PrimaryButton type="submit" disabled={editLoading || !editTitle.trim()}>
+            {editLoading ? navCopy.editForm.saving : navCopy.editForm.save}
+          </PrimaryButton>
+        }
+      />
     </form>
   );
 }

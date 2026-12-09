@@ -10,7 +10,7 @@ import { SupportForm } from '@/components/Support/SupportForm';
 import { FeedbackForm } from '@/components/Feedback/FeedbackForm';
 import { authClient } from '@/lib/authClient';
 import { lastUpdateLabel } from '@/lib/updates';
-import { GroupDivider, LabelCount, NavLinkRow, PanelHeader } from './navUi';
+import { LabelCount, NavLinkRow, NotchDivider, PanelHeader } from './navUi';
 
 const rowClass =
   'flex h-10 w-full shrink-0 items-center justify-between gap-2 rounded-(--nav-radius-item) pr-3 pl-2.5 text-body/[1.25] text-(--nav-fg)';
@@ -73,7 +73,11 @@ export function NavInfoPanel() {
     // Extra bottom padding (8px with the panel's 4px) shows the panel ends here.
     return (
       <div className="flex flex-col gap-1 pb-1">
-        <PanelHeader title={navCopy.info.donate} onBack={() => setPushed(null)} />
+        <PanelHeader
+          title={navCopy.info.donate}
+          onBack={() => setPushed(null)}
+          help={{ label: navCopy.supportForm.helpLabel, text: navCopy.supportForm.intro }}
+        />
         <SupportForm variant="nav" />
       </div>
     );
@@ -101,15 +105,15 @@ export function NavInfoPanel() {
     <>
       <PageRow page={UPDATES} lastUpdate={lastUpdate} />
       <PageRow page={TIPS} />
-      <GroupDivider />
+      <NotchDivider />
       <PageRow page={ABOUT} />
       <NavLinkRow label={navCopy.info.feedback} onClick={openFeedback} />
       {CONTACT.map((link) => (
         <ExternalRow key={link.href} {...link} />
       ))}
-      <GroupDivider />
+      <NotchDivider />
       <NavLinkRow label={navCopy.info.donate} onClick={() => setPushed('support')} />
-      <GroupDivider />
+      <NotchDivider />
       {LEGAL.map((link) => (
         <ExternalRow key={link.href} {...link} />
       ))}

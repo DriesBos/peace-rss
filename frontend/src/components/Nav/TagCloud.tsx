@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
 import { navCopy } from '@/content/nav';
 import { readerCopy } from '@/content/reader';
-import { NavField, Note, PrimaryButton, QuietButton } from './navUi';
+import { NavField, Note, PrimaryButton, SecondaryButton } from './navUi';
 
 /**
  * A tag's name with a muted "#" in front, so it reads as a tag anywhere.
@@ -150,7 +150,7 @@ export function TagCloudSection({
   const headerButton =
     'cursor-pointer rounded-full px-2 text-small text-(--nav-fg) underline underline-offset-2 disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)';
   return (
-    <div className="flex flex-col gap-2 rounded-(--nav-radius-item) bg-(--card-fill) px-1 pt-2.5 pb-1.5">
+    <div className="nav-section flex flex-col gap-2 rounded-(--nav-radius-item) px-1 pt-2.5 pb-1.5">
       <div className="flex items-baseline gap-2 pr-1 pl-2.5">
         <span className="flex-1 text-small text-(--nav-fg-muted)">{heading}</span>
         {onClear ? (
@@ -234,7 +234,7 @@ export function NewTagForm({
       />
       {flow.error ? <Note tone="error">{flow.error}</Note> : null}
       <div className="flex items-center justify-end gap-2">
-        <QuietButton onClick={onClose}>{copy.cancel}</QuietButton>
+        <SecondaryButton onClick={onClose}>{copy.cancel}</SecondaryButton>
         <PrimaryButton
           type="button"
           onClick={() => void submit()}

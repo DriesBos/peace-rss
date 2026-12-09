@@ -10,6 +10,7 @@ import { IconEdit } from '@/components/icons/IconEdit';
 import { IconMoreVertical } from '@/components/icons/IconMoreVertical';
 import { IconArrowShortRight } from '@/components/icons/IconArrowShortRight';
 import { SlidingPill, useSlidingPill } from './SlidingPill';
+import { NOTCH_DEPTH, NOTCH_HEIGHT } from './panelNotches';
 import { HelpIcon } from '@/components/HelpIcon/HelpIcon';
 
 /*
@@ -204,7 +205,9 @@ export function RowMoreMenu({ label, onEdit }: { label: string; onEdit: () => vo
         inert={!open}
         className={cn(
           'absolute top-1/2 right-full z-10 mr-1 flex origin-right -translate-y-1/2 items-center',
-          'rounded-full border border-(--nav-hairline) bg-(--nav-tab) p-0.5',
+          // 32px tall overall, like the other level-3 buttons.
+          // On a panel (layer 2), so it takes layer 3.
+          'h-8 rounded-full bg-(--nav-selected)',
           'transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none',
           open ? 'scale-100 opacity-100' : 'pointer-events-none scale-95 opacity-0',
         )}
@@ -216,12 +219,12 @@ export function RowMoreMenu({ label, onEdit }: { label: string; onEdit: () => vo
             setOpen(false);
             onEdit();
           }}
-          className="flex h-8 cursor-pointer items-center gap-2 rounded-full px-3 text-body/[1.25] whitespace-nowrap text-(--nav-fg)"
+          className="flex h-full cursor-pointer items-center gap-1.5 rounded-full px-3 text-body/[1.25] whitespace-nowrap text-(--nav-fg)"
         >
-          <IconWrapper as="span">
+          {navCopy.menu.edit}
+          <IconWrapper as="span" variant="small">
             <IconEdit />
           </IconWrapper>
-          {navCopy.menu.edit}
         </button>
       </div>
     </div>
@@ -239,12 +242,15 @@ export function NavToggleRow<T extends string>({
   value,
   onChange,
   disabled,
+  staticLabel,
 }: {
   label: ReactNode;
   options: readonly { value: T; label: ReactNode }[];
   value: T;
   onChange: (value: T) => void;
   disabled?: boolean;
+  /** Label is plain text (it may hold its own buttons) instead of cycling the options. */
+  staticLabel?: boolean;
 }) {
   const index = options.findIndex((option) => option.value === value);
   const next = options[(index + 1) % options.length];
@@ -256,6 +262,11 @@ export function NavToggleRow<T extends string>({
       className="relative flex h-10 shrink-0 items-center gap-1 rounded-(--nav-radius-item) pr-1"
     >
       <SlidingPill box={pillBox} />
+      {staticLabel ? (
+        <div className="flex h-full min-w-0 flex-1 items-center px-2.5 text-body/[1.25] text-(--nav-fg)">
+          {label}
+        </div>
+      ) : (
       <button
         type="button"
         onClick={() => next && onChange(next.value)}
@@ -267,6 +278,7 @@ export function NavToggleRow<T extends string>({
       >
         <span className="truncate">{label}</span>
       </button>
+      )}
       {options.map((option) => {
         const active = option.value === value;
         return (
@@ -372,10 +384,36 @@ export function NavLinkRow({
 export function PanelHeader({
   title,
   onBack,
+  help,
 }: {
   title: ReactNode;
   onBack: () => void;
+  /** A help mark after the title, holding the panel's explainer. */
+  help?: { label: string; text: string };
 }) {
+  if (help) {
+    // A help button can't sit inside the back button: the title's button
+    // ends at the title, the mark follows, and the rest of the row still
+    // goes back.
+    return (
+      <div className="flex h-10 w-full shrink-0 items-center text-body/[1.25] text-(--nav-fg)">
+        <button
+          type="button"
+          onClick={onBack}
+          data-nav-back=""
+          className="flex h-full min-w-0 cursor-pointer items-center gap-2 pr-1.5 pl-2.5 text-left"
+          aria-label={navCopy.menu.back}
+        >
+          <IconWrapper>
+            <IconArrowShortLeft />
+          </IconWrapper>
+          <span className="truncate">{title}</span>
+        </button>
+        <HelpIcon tone="nav" label={help.label} text={help.text} />
+        <div aria-hidden className="h-full flex-1 cursor-pointer" onClick={onBack} />
+      </div>
+    );
+  }
   return (
     <button
       type="button"
@@ -502,43 +540,87 @@ export function NavField({
 }
 
 /** The one committing action of a panel (Add, Save): solid ink pill, label only. */
+/**
+ * Action buttons inside a panel (level 3) are 32px, one step below the
+ * 40px tabs, search and rows (level 2), so going deeper reads as smaller.
+ * A panel has one primary (filled, far right); a second action is a
+ * SecondaryButton (underlined text) directly left of it. PanelActions
+ * keeps that order.
+ */
+export function PanelActions({
+  primary,
+  secondary,
+  className,
+}: {
+  primary?: ReactNode;
+  secondary?: ReactNode;
+  className?: string;
+}) {
+  return (
+    // 4px all round, on top of the list's own 4px: the buttons sit 8px from
+    // the card's edge and clear of the notch fillets, like items on the glass.
+    <div className={cn('flex items-center justify-end gap-2 p-1', className)}>
+      {secondary}
+      {primary}
+    </div>
+  );
+}
+
 export function PrimaryButton({
   children,
+  icon,
   className,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement>) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  /** Trailing icon: menu buttons read copy first, then the icon. */
+  icon?: ReactNode;
+}) {
   return (
     <button
       className={cn(
-        'flex h-10 min-w-[84px] shrink-0 cursor-pointer items-center justify-center rounded-[20px] bg-(--nav-fg) px-3.5',
-        'text-body/[1.25] font-medium text-(--nav-on-fg)',
+        'flex h-8 min-w-[72px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-(--nav-radius-item) bg-(--nav-selected) px-3 whitespace-nowrap',
+        'text-body/[1.25] text-(--nav-fg)',
         'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
         className,
       )}
       {...props}
     >
       {children}
+      {icon ? (
+        <IconWrapper as="span" variant="small" className="shrink-0">
+          {icon}
+        </IconWrapper>
+      ) : null}
     </button>
   );
 }
 
-/** Quiet text action next to a primary button (Delete feed, Clear all). */
-export function QuietButton({
+/** Secondary action: underlined text, directly left of the primary (Delete, Undo, Cancel). */
+export function SecondaryButton({
   children,
+  icon,
   className,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement>) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  /** Trailing icon: menu buttons read copy first, then the icon. */
+  icon?: ReactNode;
+}) {
   return (
     <button
       type="button"
       className={cn(
-        'flex h-10 shrink-0 cursor-pointer items-center px-3.5 text-body/[1.25] text-(--nav-fg-muted)',
+        'flex h-8 shrink-0 cursor-pointer items-center gap-1.5 px-1.5 text-body/[1.25] whitespace-nowrap text-(--nav-fg) underline underline-offset-2',
         'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
         className,
       )}
       {...props}
     >
       {children}
+      {icon ? (
+        <IconWrapper as="span" variant="small" className="shrink-0">
+          {icon}
+        </IconWrapper>
+      ) : null}
     </button>
   );
 }
@@ -670,6 +752,28 @@ export function MenuToggleIcon({ open }: { open: boolean }) {
         }}
       />
     </span>
+  );
+}
+
+/**
+ * Group break that cuts a small bite into both sides of the panel card,
+ * joined by a 1px line (the bites: panelNotches.ts, drawn by NavMenu).
+ */
+export function NotchDivider({ className }: { className?: string }) {
+  return (
+    <div
+      data-notch
+      aria-hidden
+      // Inside a padded wrapper, pull it back to the list's width (-mx-1).
+      className={cn('relative shrink-0', className)}
+      style={{ height: NOTCH_HEIGHT }}
+    >
+      {/* Tip to tip; the list sits 4px inside the card. */}
+      <div
+        className="absolute top-1/2 h-px -translate-y-1/2 bg-(--nav-notch-line)"
+        style={{ left: NOTCH_DEPTH - 4, right: NOTCH_DEPTH - 4 }}
+      />
+    </div>
   );
 }
 

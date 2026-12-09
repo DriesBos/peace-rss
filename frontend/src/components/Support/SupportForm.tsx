@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { fetchJson } from '@/app/_lib/fetchJson';
 import { cn } from '@/lib/cn';
 import { SlidingPill, useSlidingPill } from '@/components/Nav/SlidingPill';
+import { NotchDivider } from '@/components/Nav/navUi';
 import {
   loadStripe,
   type StripeElements,
@@ -192,17 +193,16 @@ export function SupportForm({
 
   return (
     <div className={root}>
-      {variant === 'nav' ? (
-        <p className="px-2.5 text-small text-(--nav-fg-muted)">
-          {navCopy.supportForm.intro}
-        </p>
-      ) : null}
-
+      {/* In the menu, the intro sits behind the panel title's help mark. */}
       <div
         ref={groupRef}
         role="group"
         aria-label={navCopy.supportForm.amount}
-        className="relative grid grid-cols-5 gap-1 rounded-full bg-(--nav-tab) p-1"
+        // In the menu, no track fill: the sliding pill is the one layer-3 surface.
+        className={cn(
+          'relative grid grid-cols-5 gap-1 rounded-full p-1',
+          variant !== 'nav' && 'bg-(--nav-tab)',
+        )}
       >
         <SlidingPill box={box} />
         {[...SUPPORT_PRESETS, 'other' as const].map((option) => {
@@ -241,6 +241,9 @@ export function SupportForm({
           />
         </label>
       ) : null}
+
+      {/* Amount above, payment below. */}
+      {variant === 'nav' ? <NotchDivider className="-mx-1" /> : null}
 
       {publishableKey === null ? (
         <p className="px-2.5 text-small text-(--nav-fg-muted)">

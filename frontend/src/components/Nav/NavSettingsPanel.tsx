@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { authClient } from '@/lib/authClient';
-import { cn } from '@/lib/cn';
 import { fetchJson } from '@/app/_lib/fetchJson';
 import { readerQueryKeys } from '@/lib/readerQueryKeys';
 import {
@@ -36,12 +35,13 @@ import {
   type NavStyle,
 } from '@/lib/navStyle';
 import {
-  GroupDivider,
+  NotchDivider,
   NavActionsRow,
   NavLinkRow,
   NavToggleRow,
   PanelHeader,
-  pillClass,
+  PanelActions,
+  PrimaryButton,
 } from './navUi';
 import { NavMcpPanel } from './NavMcpPanel';
 import { NavAccentRow } from './NavAccentRow';
@@ -120,7 +120,7 @@ export function NavSettingsPanel({
           setTypeSize(value);
         }}
       />
-      <GroupDivider />
+      <NotchDivider />
       <NavToggleRow
         label={navCopy.settings.menu}
         options={toOptions(NAV_STYLE_VALUES, NAV_STYLE_LABELS)}
@@ -131,7 +131,7 @@ export function NavSettingsPanel({
         }}
       />
       <NavAccentRow />
-      <GroupDivider />
+      <NotchDivider />
       <NavActionsRow
         label={navCopy.settings.backup}
         help={{ label: navCopy.settings.backupHelpLabel, text: navCopy.settings.backupHelp }}
@@ -151,7 +151,7 @@ export function NavSettingsPanel({
         ]}
       />
       <NavLinkRow label={navCopy.settings.mcp} onClick={() => setView('mcp')} />
-      <GroupDivider />
+      <NotchDivider />
       <NavLinkRow label={navCopy.settings.account} onClick={() => setView('account')} />
       {/* Development only: the /dev pages return 404 in production. */}
       {process.env.NODE_ENV !== 'production' ? (
@@ -201,16 +201,14 @@ function AccountPanel({ onBack }: { onBack: () => void }) {
           </span>
         </div>
       ) : null}
-      <div className="flex justify-end">
-        <button
-          type="button"
-          className={cn(pillClass, 'bg-(--nav-tab)')}
-          onClick={() => void signOut()}
-          disabled={signingOut}
-        >
-          {signingOut ? navCopy.settings.signingOut : navCopy.settings.signOut}
-        </button>
-      </div>
+      <NotchDivider />
+      <PanelActions
+        primary={
+          <PrimaryButton type="button" onClick={() => void signOut()} disabled={signingOut}>
+            {signingOut ? navCopy.settings.signingOut : navCopy.settings.signOut}
+          </PrimaryButton>
+        }
+      />
     </div>
   );
 }

@@ -63,7 +63,7 @@ export function NavAccentRow() {
               className={cn(
                 'relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full',
                 'transition-[background-color] duration-(--duration-fast)',
-                active ? null : 'hover:bg-(--nav-tab)',
+                active ? null : 'hover:bg-(--nav-selected)',
               )}
             >
               <span

@@ -46,6 +46,7 @@ import { IconCog, IconTheme, iconButtonClass, LabelCount, pillClass } from './na
 import { NavTagsPanel, type NavTagsPanelProps } from './NavTagsPanel';
 import { NavSettingsPanel, type NavSettingsPanelProps } from './NavSettingsPanel';
 import { NavInfoPanel } from './NavInfoPanel';
+import { updatePanelNotches } from './panelNotches';
 import { NavStartPanel, type NavStartPanelProps } from './NavStartPanel';
 import { IconPlus } from '@/components/icons/IconPlus';
 import { NavAddFeedPanel, type NavAddFeedPanelProps } from './NavAddFeedPanel';
@@ -428,6 +429,8 @@ export function NavMenu({
   const [panelFade, setPanelFade] = useState({ top: false, bottom: false });
   const updatePanelFade = useCallback(() => {
     const node = panelScrollRef.current;
+    // Notch dividers' bites follow the list as it scrolls or changes.
+    updatePanelNotches(panelBoxRef.current, panelShiftRef.current, node);
     const top = !!node && node.scrollTop > 1;
     const bottom =
       !!node && node.scrollHeight - node.scrollTop - node.clientHeight > 1;
@@ -443,9 +446,28 @@ export function NavMenu({
     }
     updatePanelFade();
     const observer = new ResizeObserver(updatePanelFade);
-    observer.observe(node);
-    for (const child of Array.from(node.children)) observer.observe(child);
-    return () => observer.disconnect();
+    // The panel's rows, and the rows of a list that scrolls inside it
+    // (Organize's middle zone, `[data-panel-scroll]`).
+    const lists = () => [node, ...Array.from(node.querySelectorAll<HTMLElement>('[data-panel-scroll]'))];
+    const observeRows = () => {
+      for (const list of lists()) {
+        observer.observe(list);
+        for (const child of Array.from(list.children)) observer.observe(child);
+      }
+    };
+    observeRows();
+    // Rows added or removed later (tags loading, a section appearing) move
+    // the notch dividers without resizing a capped, scrolling list.
+    const mutations = new MutationObserver(() => {
+      observeRows();
+      for (const list of lists()) mutations.observe(list, { childList: true });
+      updatePanelFade();
+    });
+    for (const list of lists()) mutations.observe(list, { childList: true });
+    return () => {
+      observer.disconnect();
+      mutations.disconnect();
+    };
   }, [shownPanel, portalTarget, rendered, updatePanelFade]);
 
   // --- Morph -------------------------------------------------------------
@@ -533,6 +555,8 @@ export function NavMenu({
     setStyle(panelWrapRef.current, 'clipPath', hidden > 0 ? `inset(${cut})` : '');
     const shift = hidden > 0 && !atTop ? `translateY(${hidden}px)` : '';
     setStyle(panelShiftRef.current, 'transform', shift);
+    // The card's notch mask (panelNotches.ts) moves with the content.
+    panelBoxRef.current?.style.setProperty('--panel-shift', `${!atTop ? hidden : 0}px`);
     setStyle(searchRowRef.current, 'transform', shift);
     const card = panelBoxRef.current;
     if (card) {
@@ -1037,7 +1061,8 @@ export function NavMenu({
                   >
                     <div
                       ref={current ? panelScrollRef : undefined}
-                      onScroll={current ? updatePanelFade : undefined}
+                      // Capture: an inner list's scroll moves its notches too.
+                      onScrollCapture={current ? updatePanelFade : undefined}
                       className={cn(
                         'flex flex-col gap-1 overflow-y-auto overscroll-contain [&>*]:shrink-0',
                         // The menu may grow up to 8px below the status

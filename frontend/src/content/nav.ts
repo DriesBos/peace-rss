@@ -279,8 +279,9 @@ export const navCopy = {
     views: { all: 'All', unread: 'Unread', starred: 'Starred' },
     sort: 'Sort',
     sortOptions: { az: 'A–Z', newest: 'Newest' },
-    allFeeds: 'All feeds',
-    showEveryFeed: 'Show every feed',
+    feeds: 'Feeds',
+    clearTags: 'Clear',
+    clearTagsLabel: 'Clear tag filter, show every feed',
     addFeed: 'Add feed',
     showOnly: (feed: string) => `Show only ${feed}`,
     groupWithTags: 'Group your feeds with tags',
@@ -312,6 +313,7 @@ export const navCopy = {
   mcpPanel: {
     title: 'MCP',
     intro: 'Let an AI agent add and edit your feeds. Paste the setup prompt into it.',
+    helpLabel: 'About MCP',
     serverUrl: 'Server URL',
     token: 'Token',
     setupPrompt: 'Setup prompt',
@@ -369,6 +371,7 @@ export const navCopy = {
 
   /** Support form labels (messages are under `support`). */
   supportForm: {
+    helpLabel: 'About donating',
     intro:
       'Komorebi is free, ad-free and made by one person. Make a one-time donation. No account or subscription.',
     amount: 'Amount',

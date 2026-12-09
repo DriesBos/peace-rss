@@ -12,8 +12,9 @@ import {
   NavField,
   Note,
   PanelHeader,
+  NotchDivider,
   PrimaryButton,
-  QuietButton,
+  SecondaryButton,
 } from './navUi';
 import { NewTagForm, TagCloud, TagCloudSection, TagName, TagTextButton } from './TagCloud';
 
@@ -220,11 +221,12 @@ export function NavAddFeedPanel({
           </div>
         ) : null}
 
+        {!isNamingTag ? <NotchDivider /> : null}
         {!isNamingTag ? (
-          <div className="flex items-center justify-end gap-2 pt-1">
-            <QuietButton onClick={() => void undoAddedFeed()} disabled={addedFeedSaving}>
+          <div className="flex items-center justify-end gap-2 p-1">
+            <SecondaryButton onClick={() => void undoAddedFeed()} disabled={addedFeedSaving}>
               {navCopy.addFeed.added.undo}
-            </QuietButton>
+            </SecondaryButton>
             <PrimaryButton type="button" onClick={done} disabled={addedFeedSaving}>
               {addedFeedSaving ? navCopy.addFeed.added.saving : navCopy.addFeed.added.done}
             </PrimaryButton>
@@ -243,14 +245,20 @@ export function NavAddFeedPanel({
   if (addFeedError && !busy) {
     return (
       <div ref={stepRef} tabIndex={-1} className="flex flex-col gap-2 pb-1 outline-none">
-        <PanelHeader title={navCopy.addFeed.notAdded.title} onBack={dismissAddFeedError} />
+        <PanelHeader
+          title={navCopy.addFeed.notAdded.title}
+          onBack={dismissAddFeedError}
+          help={{
+            label: navCopy.addFeed.helpLabel,
+            text: [navCopy.addFeed.helpText, '', ...navCopy.addFeed.hints].join('\n'),
+          }}
+        />
         <div className="flex flex-col gap-1 px-3.5 pb-1" role="alert">
           <span className="text-body/[1.25] text-(--nav-error)">{addFeedError}</span>
           {newFeedUrl ? (
             <span className="text-small break-all text-(--nav-fg-muted)">{newFeedUrl}</span>
           ) : null}
         </div>
-        <AddressHints />
         <div className="flex items-center justify-end gap-2 pt-1">
           <PrimaryButton type="button" onClick={dismissAddFeedError}>
             {isChoosing ? navCopy.addFeed.notAdded.pickAnother : navCopy.addFeed.notAdded.tryAnother}
@@ -313,7 +321,7 @@ export function NavAddFeedPanel({
           >
             {section ? (
               // The section that was typed, in its own tinted block.
-              <div className="flex flex-col gap-1 rounded-(--nav-radius-item) bg-(--card-fill) px-1 pt-2.5 pb-1.5">
+              <div className="nav-section flex flex-col gap-1 rounded-(--nav-radius-item) px-1 pt-2.5 pb-1.5">
                 <div className="flex flex-col gap-0.5 px-2.5 pb-1" aria-live="polite">
                   <span id="nav-add-feed-choices" className="text-body/[1.25] text-(--nav-fg)">
                     {pathFeeds.length > 0
@@ -395,7 +403,8 @@ export function NavAddFeedPanel({
 
           {webFeed.error ? <Note tone="error">{webFeed.error}</Note> : null}
 
-          <div className="flex items-center justify-end gap-2 pt-4">
+          {hasFeeds || !section ? <NotchDivider /> : null}
+          <div className="flex items-center justify-end gap-2 p-1">
             {hasFeeds ? (
               <PrimaryButton
                 type="submit"
@@ -496,16 +505,6 @@ function choiceActivity(
   return fallback;
 }
 
-/** What can go in the field: shown on the failure step (the address step has it under the help mark). */
-function AddressHints() {
-  return (
-    <ul className="flex flex-col gap-0.5 px-3.5 text-small text-(--nav-fg-muted)">
-      {navCopy.addFeed.hints.map((hint) => (
-        <li key={hint}>{hint}</li>
-      ))}
-    </ul>
-  );
-}
 
 /** "/reviews" when a section of a site was typed, '' for the site itself. */
 function sectionOf(input: string): string {
@@ -703,8 +702,9 @@ function WebFeedStep({ webFeed }: { webFeed: WebFeedFlow }) {
 
       {webFeed.error ? <Note tone="error">{webFeed.error}</Note> : null}
 
+      {hasOptions ? <NotchDivider /> : null}
       {hasOptions ? (
-        <div className="flex items-center justify-end gap-2 pt-1">
+        <div className="flex items-center justify-end gap-2 p-1">
           <PrimaryButton
             type="button"
             onClick={() => void webFeed.subscribe()}

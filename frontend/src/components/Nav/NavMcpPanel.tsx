@@ -5,8 +5,7 @@ import { navCopy } from '@/content/nav';
 import { toast } from 'sonner';
 import { fetchJson } from '@/app/_lib/fetchJson';
 import { IconCopy } from '@/components/icons/IconCopy';
-import { cn } from '@/lib/cn';
-import { Note, PanelHeader, pillClass, RowIconButton } from './navUi';
+import { Note, NotchDivider, PanelActions, PanelHeader, PrimaryButton, RowIconButton } from './navUi';
 import { useHydrated } from '@/hooks/useHydrated';
 
 /**
@@ -108,27 +107,33 @@ export function NavMcpPanel({ onBack }: { onBack: () => void }) {
   // Extra bottom padding (8px with the panel's 4px) shows the panel ends here.
   return (
     <div className="flex flex-col gap-1 pb-1">
-      <PanelHeader title={navCopy.mcpPanel.title} onBack={onBack} />
-      <Note>{navCopy.mcpPanel.intro}</Note>
+      <PanelHeader
+        title={navCopy.mcpPanel.title}
+        onBack={onBack}
+        help={{ label: navCopy.mcpPanel.helpLabel, text: navCopy.mcpPanel.intro }}
+      />
+      {/* The setup prompt first: it's what most people need. */}
+      {token ? (
+        <CopyRow label={navCopy.mcpPanel.setupPrompt} value={navCopy.mcpPanel.setupPromptValue} copyText={setupPrompt} />
+      ) : null}
       <CopyRow label={navCopy.mcpPanel.serverUrl} value={serverUrl} copyText={serverUrl} />
       {token ? (
-        <>
-          <CopyRow label={navCopy.mcpPanel.token} value={`${token.slice(0, 8)}…${token.slice(-4)}`} copyText={token} />
-          <CopyRow label={navCopy.mcpPanel.setupPrompt} value={navCopy.mcpPanel.setupPromptValue} copyText={setupPrompt} />
-        </>
+        <CopyRow label={navCopy.mcpPanel.token} value={`${token.slice(0, 8)}…${token.slice(-4)}`} copyText={token} />
       ) : (
         <Note>{error ?? navCopy.mcp.loadingToken}</Note>
       )}
-      <div className="flex justify-end">
-        <button
-          type="button"
-          className={cn(pillClass, 'bg-(--nav-tab)')}
-          disabled={!token || rotating}
-          onClick={() => (confirming ? void rotate() : setConfirming(true))}
-        >
-          {rotating ? navCopy.mcpPanel.regenerating : confirming ? navCopy.mcpPanel.confirmRegenerate : navCopy.mcpPanel.regenerate}
-        </button>
-      </div>
+      <NotchDivider />
+      <PanelActions
+        primary={
+          <PrimaryButton
+            type="button"
+            disabled={!token || rotating}
+            onClick={() => (confirming ? void rotate() : setConfirming(true))}
+          >
+            {rotating ? navCopy.mcpPanel.regenerating : confirming ? navCopy.mcpPanel.confirmRegenerate : navCopy.mcpPanel.regenerate}
+          </PrimaryButton>
+        }
+      />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { IconPlus } from '@/components/icons/IconPlus';
 import { IconChevronRight } from '@/components/icons/IconChevronRight';
@@ -15,9 +15,11 @@ import {
   NavRow,
   NavToggleRow,
   Note,
+  PanelActions,
   PrimaryButton,
   RowIconButton,
   RowMoreMenu,
+  NotchDivider,
 } from './navUi';
 import { TagName } from './TagCloud';
 import { NavReveal } from './NavReveal';
@@ -82,7 +84,9 @@ const sortBy = <T extends { id: number; title: string }>(list: T[], order: SortO
   );
 
 /**
- * Organize tab: All / Unread / Starred, then "All feeds +", then every tag.
+ * Organize tab, three zones: All / Unread / Starred fixed on top; between
+ * two notches the scrolling list ("Feeds" with Clear + sort, then every
+ * tag); "Add feed" fixed at the bottom.
  * Tapping a tag filters the feed (several combine); the caret (right, before
  * the ⋮ menu with Edit) shows its feeds, indented 16px;
  * the pencil edits it.
@@ -135,6 +139,35 @@ export function NavTagsPanel({
     () => sortedFeeds.filter((feed) => (feed.tag_ids ?? []).length === 0),
     [sortedFeeds],
   );
+
+  // The middle list scrolls on its own; soft fades while there is more.
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const [listFade, setListFade] = useState({ top: false, bottom: false });
+  const updateListFade = useCallback(() => {
+    const node = listRef.current;
+    const top = !!node && node.scrollTop > 1;
+    const bottom = !!node && node.scrollHeight - node.scrollTop - node.clientHeight > 1;
+    setListFade((current) =>
+      current.top === top && current.bottom === bottom ? current : { top, bottom },
+    );
+  }, []);
+  useLayoutEffect(() => {
+    const node = listRef.current;
+    if (!node) return;
+    updateListFade();
+    const observer = new ResizeObserver(updateListFade);
+    observer.observe(node);
+    for (const child of Array.from(node.children)) observer.observe(child);
+    const mutations = new MutationObserver(() => {
+      for (const child of Array.from(node.children)) observer.observe(child);
+      updateListFade();
+    });
+    mutations.observe(node, { childList: true });
+    return () => {
+      observer.disconnect();
+      mutations.disconnect();
+    };
+  }, [updateListFade]);
 
   // One dropdown open at a time: opening a tag collapses the previous one.
   const toggleExpanded = (key: number | 'untagged') => {
@@ -233,131 +266,168 @@ export function NavTagsPanel({
         })}
       </div>
 
-      <NavRow
-        label={navCopy.organize.allFeeds}
-        count={feeds.length}
-        muted={selectedTagIds.length > 0}
-        onClick={onClearTags}
-        title={navCopy.organize.showEveryFeed}
-        action={
-          <RowIconButton onClick={onAddFeed} aria-label={navCopy.organize.addFeed}>
-            <IconPlus />
-          </RowIconButton>
-        }
-      />
+      <NotchDivider />
 
-      {feeds.length > 0 && manualTags.length === 0 ? (
-        // First tag: feeds exist but nothing groups them yet. Same guide
-        // pulse as "Add your first source"; gone once a tag exists.
-        <form
-          onSubmit={async (event) => {
-            const ok = await newTag.add(event);
-            if (ok) toast.success(readerCopy.toasts.tagCreated);
-          }}
-          className="relative isolate flex flex-col gap-2 rounded-(--nav-radius-item) p-1 pt-2 animate-guide-pulse [--guide-pulse-base:transparent] motion-reduce:animate-none"
-        >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-(--nav-fg) opacity-5"
-          />
-          <div className="flex flex-col gap-0.5 px-2.5">
-            <span className="text-body/[1.25] text-(--nav-fg)">{navCopy.organize.groupWithTags}</span>
-            <span className="text-small text-(--nav-fg-muted)">
-              {navCopy.organize.groupWithTagsHint}
-            </span>
-          </div>
-          <NavField
-            id="nav-organize-first-tag"
-            label={navCopy.tagCloud.newTag}
-            value={newTag.title}
-            onChange={newTag.setTitle}
-            placeholder={navCopy.tagCloud.tagName}
-            disabled={newTag.loading}
-          />
-          {newTag.error ? <Note tone="error">{newTag.error}</Note> : null}
-          <div className="flex justify-end">
-            <PrimaryButton type="submit" disabled={newTag.loading || !newTag.title.trim()}>
-              {newTag.loading ? navCopy.tagCloud.creating : navCopy.tagCloud.createTag}
-            </PrimaryButton>
-          </div>
-        </form>
-      ) : null}
-
-      <NavToggleRow label={navCopy.organize.sort} options={SORT_OPTIONS} value={sort} onChange={changeSort} />
-
-      {manualTags.map((tag) => {
-        const tagFeeds = sortedFeeds.filter((feed) =>
-          (feed.tag_ids ?? []).includes(tag.id),
-        );
-        const isOn = selectedTagIds.includes(tag.id);
-        return (
-          <div key={tag.id} className="flex flex-col">
-            <NavRow
-              label={<TagName title={tag.title} />}
-              count={tag.total_unread || undefined}
-              selected={isOn}
-              muted
-              ariaPressed={isOn}
-              onClick={() => onToggleTag(tag.id)}
-              action={
-                <>
-                  {tagFeeds.length > 0 ? (
-                    expandButton(tag.id, tag.title)
-                  ) : (
-                    <span className="w-9 shrink-0" />
-                  )}
-                  <RowMoreMenu label={tag.title} onEdit={() => onEditTag(tag)} />
-                </>
+      {/* Middle zone: the only part that scrolls, between two notches. */}
+      <div
+        ref={listRef}
+        data-panel-scroll
+        data-reveal-children
+        onScroll={updateListFade}
+        className={cn(
+          'flex min-h-0 shrink! flex-col gap-1 overflow-y-auto overscroll-contain [&>*]:shrink-0',
+          '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&::-webkit-scrollbar]:size-0',
+        )}
+        style={
+          listFade.top || listFade.bottom
+            ? {
+                maskImage: `linear-gradient(to bottom, ${
+                  listFade.top ? 'transparent, black 32px' : 'black'
+                }, ${listFade.bottom ? 'black calc(100% - 32px), transparent' : 'black'})`,
               }
+            : undefined
+        }
+      >
+        <NavToggleRow
+          staticLabel
+          label={
+            <span className="flex min-w-0 items-center gap-1.5">
+              <LabelCount label={navCopy.organize.feeds} count={feeds.length} />
+              {selectedTagIds.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={onClearTags}
+                  aria-label={navCopy.organize.clearTagsLabel}
+                  className="cursor-pointer px-1 text-small text-(--nav-fg-muted) underline underline-offset-2 hover:text-(--nav-fg)"
+                >
+                  {navCopy.organize.clearTags}
+                </button>
+              ) : null}
+            </span>
+          }
+          options={SORT_OPTIONS}
+          value={sort}
+          onChange={changeSort}
+        />
+
+        {feeds.length > 0 && manualTags.length === 0 ? (
+          // First tag: feeds exist but nothing groups them yet. Same guide
+          // pulse as "Add your first source"; gone once a tag exists.
+          <form
+            onSubmit={async (event) => {
+              const ok = await newTag.add(event);
+              if (ok) toast.success(readerCopy.toasts.tagCreated);
+            }}
+            className="nav-section relative isolate flex flex-col gap-2 rounded-(--nav-radius-item) p-1 pt-2 animate-guide-pulse [--guide-pulse-base:var(--nav-selected)] motion-reduce:animate-none"
+          >
+            <div className="flex flex-col gap-0.5 px-2.5">
+              <span className="text-body/[1.25] text-(--nav-fg)">{navCopy.organize.groupWithTags}</span>
+              <span className="text-small text-(--nav-fg-muted)">
+                {navCopy.organize.groupWithTagsHint}
+              </span>
+            </div>
+            <NavField
+              id="nav-organize-first-tag"
+              label={navCopy.tagCloud.newTag}
+              value={newTag.title}
+              onChange={newTag.setTitle}
+              placeholder={navCopy.tagCloud.tagName}
+              disabled={newTag.loading}
             />
-            <NavReveal open={expanded.has(tag.id)}>{feedRows(tagFeeds)}</NavReveal>
-          </div>
-        );
-      })}
+            {newTag.error ? <Note tone="error">{newTag.error}</Note> : null}
+            <div className="flex justify-end">
+              <PrimaryButton type="submit" disabled={newTag.loading || !newTag.title.trim()}>
+                {newTag.loading ? navCopy.tagCloud.creating : navCopy.tagCloud.createTag}
+              </PrimaryButton>
+            </div>
+          </form>
+        ) : null}
 
-      {untaggedFeeds.length > 0 ? (
-        <div className="flex flex-col">
-          <NavRow
-            label={navCopy.organize.untagged}
-            count={untaggedFeeds.length}
-            muted
-            onClick={() => toggleExpanded('untagged')}
-            action={
-              <>
-                {expandButton('untagged', navCopy.organize.untagged)}
-                <span className="w-9 shrink-0" />
-              </>
-            }
-          />
-          <NavReveal open={expanded.has('untagged')}>
-            {feedRows(untaggedFeeds)}
-          </NavReveal>
-        </div>
-      ) : null}
 
-      {autoTags.length > 0 ? (
-        <>
-          {/* Section heading, not a row: a hairline above, small muted
-              text sitting close to the rows it introduces. */}
-          <p className="mx-2.5 mt-3 border-t border-(--nav-hairline) pt-4 pb-0.5 text-small/[1] text-(--nav-fg-muted)">
-            {navCopy.organize.automaticTags}
-          </p>
-          {autoTags.map((tag) => {
-            const isOn = selectedTagIds.includes(tag.id);
-            return (
+        {manualTags.map((tag) => {
+          const tagFeeds = sortedFeeds.filter((feed) =>
+            (feed.tag_ids ?? []).includes(tag.id),
+          );
+          const isOn = selectedTagIds.includes(tag.id);
+          return (
+            <div key={tag.id} className="flex flex-col">
               <NavRow
-                key={tag.id}
                 label={<TagName title={tag.title} />}
                 count={tag.total_unread || undefined}
                 selected={isOn}
                 muted
                 ariaPressed={isOn}
                 onClick={() => onToggleTag(tag.id)}
+                action={
+                  <>
+                    {tagFeeds.length > 0 ? (
+                      expandButton(tag.id, tag.title)
+                    ) : (
+                      <span className="w-9 shrink-0" />
+                    )}
+                    <RowMoreMenu label={tag.title} onEdit={() => onEditTag(tag)} />
+                  </>
+                }
               />
-            );
-          })}
-        </>
-      ) : null}
+              <NavReveal open={expanded.has(tag.id)}>{feedRows(tagFeeds)}</NavReveal>
+            </div>
+          );
+        })}
+
+        {untaggedFeeds.length > 0 ? (
+          <div className="flex flex-col">
+            <NavRow
+              label={navCopy.organize.untagged}
+              count={untaggedFeeds.length}
+              muted
+              onClick={() => toggleExpanded('untagged')}
+              action={
+                <>
+                  {expandButton('untagged', navCopy.organize.untagged)}
+                  <span className="w-9 shrink-0" />
+                </>
+              }
+            />
+            <NavReveal open={expanded.has('untagged')}>
+              {feedRows(untaggedFeeds)}
+            </NavReveal>
+          </div>
+        ) : null}
+
+        {autoTags.length > 0 ? (
+          <>
+            {/* Section break: a notch, then a heading (not a row) in small
+                muted text sitting close to the rows it introduces. */}
+            <NotchDivider />
+            <p className="mx-2.5 pt-3 pb-0.5 text-small/[1] text-(--nav-fg-muted)">
+              {navCopy.organize.automaticTags}
+            </p>
+            {autoTags.map((tag) => {
+              const isOn = selectedTagIds.includes(tag.id);
+              return (
+                <NavRow
+                  key={tag.id}
+                  label={<TagName title={tag.title} />}
+                  count={tag.total_unread || undefined}
+                  selected={isOn}
+                  muted
+                  ariaPressed={isOn}
+                  onClick={() => onToggleTag(tag.id)}
+                />
+              );
+            })}
+          </>
+        ) : null}
+      </div>
+
+      <NotchDivider />
+      <PanelActions
+        primary={
+          <PrimaryButton type="button" onClick={onAddFeed} icon={<IconPlus />}>
+            {navCopy.organize.addFeed}
+          </PrimaryButton>
+        }
+      />
     </>
   );
 }
@@ -425,7 +495,7 @@ function InactiveFeedNote({ feed, onDelete }: { feed: Feed; onDelete: () => Prom
   const pill =
     'flex h-8 cursor-pointer items-center rounded-full border border-(--nav-hairline) px-3 text-body/[1.25] whitespace-nowrap';
   return (
-    <div className="mb-1 ml-4 flex flex-col gap-2 rounded-(--nav-radius-item) bg-(--nav-selected) px-2.5 py-2.5">
+    <div className="nav-section mb-1 ml-4 flex flex-col gap-2 rounded-(--nav-radius-item) px-2.5 py-2.5">
       <p className="text-small text-(--nav-fg)">
         {lastPostText(feed)} {navCopy.organize.inactive.mayHaveStopped}
       </p>

@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { landingCopy } from '@/content/landing';
 import { cn } from '@/lib/cn';
+import { NotchDivider } from '@/components/Nav/navUi';
 import { FEEDBACK_EMAIL, FEEDBACK_MAX, FEEDBACK_MIN, type FeedbackSource } from '@/lib/feedback';
 
 type Variant = 'landing' | 'nav';
@@ -48,7 +49,8 @@ const STYLES = {
     hint: 'px-3.5 text-small text-(--nav-fg-muted)',
     hintBad: 'px-3.5 text-small text-(--nav-error)',
     button:
-      'flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-[20px] bg-(--nav-fg) text-body/[1.25] font-medium text-(--nav-on-fg) disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
+      // A panel's primary action (PrimaryButton): 32px, right-aligned.
+      'flex h-8 min-w-[72px] cursor-pointer items-center justify-center gap-1.5 self-end rounded-(--nav-radius-item) bg-(--nav-selected) px-3 text-body/[1.25] text-(--nav-fg) disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
     error: 'px-3.5 text-small text-(--nav-error)',
     done: 'px-3.5 text-body/[1.3] text-(--nav-fg)',
     closing: 'px-3.5 text-small text-(--nav-fg-muted)',
@@ -254,12 +256,22 @@ export function FeedbackForm({
         onChange={(event) => setWebsite(event.target.value)}
         className="absolute -left-[9999px] h-px w-px opacity-0"
       />
+      {/* In the menu, a notch sets the send button apart from the form. */}
+      {variant === 'nav' ? <NotchDivider className="-mx-1" /> : null}
       <button type="submit" disabled={pending} className={s.button}>
         {pending ? (
-          <>
-            <Spinner />
-            {landingCopy.feedback.sending}
-          </>
+          // In the menu, copy first and the icon after (menu button rule).
+          variant === 'nav' ? (
+            <>
+              {landingCopy.feedback.sending}
+              <Spinner />
+            </>
+          ) : (
+            <>
+              <Spinner />
+              {landingCopy.feedback.sending}
+            </>
+          )
         ) : (
           landingCopy.feedback.send
         )}
