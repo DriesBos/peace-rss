@@ -4,7 +4,8 @@ import { apiCopy } from '@/content/api';
 import { PublicApiError } from '@/lib/apiErrors';
 import { stripTrackingParams } from '@/lib/cleanUrl';
 import {
-  discoverFeedsForUrl,
+  discoverFeedChoices,
+  feedUrlKey,
   parseHttpUrl,
   resolveMediumFeedUrlFromInput,
   resolveYouTubeFeedUrlFromInput,
@@ -80,15 +81,6 @@ async function tagNameMap(userId: string): Promise<Map<number, string>> {
   return new Map((await listTags(userId)).map((tag) => [tag.id, tag.title]));
 }
 
-/** Loose key for "is this the same feed URL": no scheme, www, or trailing slash. */
-function feedUrlKey(url: string): string {
-  const parsed = parseHttpUrl(url.trim());
-  if (!parsed) return url.trim().toLowerCase();
-  const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
-  const path = parsed.pathname.replace(/\/+$/, '');
-  return `${host}${path}${parsed.search}`;
-}
-
 export async function agentListFeeds(userId: string): Promise<AgentFeed[]> {
   const [feeds, names] = await Promise.all([
     listFeeds(userId),
@@ -114,26 +106,14 @@ export async function agentDiscoverFeed(
   const url = stripTrackingParams(input);
   if (!url) throw new PublicApiError(apiCopy.mcp.urlRequired, 400);
 
-  let found: DiscoveredFeed[] = [];
   const special =
-    (await resolveYouTubeFeedUrlFromInput(url)) ??
-    resolveMediumFeedUrlFromInput(url);
-  if (special) {
-    found = [{ url: special, title: '', type: 'rss' }];
-  } else {
-    if (!parseHttpUrl(url)) {
-      throw new PublicApiError(apiCopy.mcp.urlScheme, 400);
-    }
-    try {
-      found = await discoverFeedsForUrl(ctx.token, url);
-    } catch (err) {
-      // Miniflux answers 4xx when it finds nothing on the page.
-      if (!(err instanceof MinifluxApiError) || err.publicStatus >= 500) {
-        throw err;
-      }
-      found = [];
-    }
+    (await resolveYouTubeFeedUrlFromInput(url)) ?? resolveMediumFeedUrlFromInput(url);
+  if (!special && !parseHttpUrl(url)) {
+    throw new PublicApiError(apiCopy.mcp.urlScheme, 400);
   }
+  // Same list as the Add feed panel: real feeds only, the site's feeds too,
+  // with posts in the last year and the latest post.
+  const found = await discoverFeedChoices(ctx.token, url);
 
   const existing = new Map(
     (await listFeeds(ctx.userId)).map((feed) => [feedUrlKey(feed.feed_url), feed.id]),
@@ -195,8 +175,9 @@ export async function agentAddFeed(
 
   let feedUrl: string;
   if (discovered.feeds.length === 0) {
-    // Let Miniflux try the URL itself: some feeds don't advertise themselves.
-    feedUrl = discovered.input;
+    // Only real feeds are offered (no guessing): pages without one need a
+    // web feed, which agents can't make.
+    return { status: 'not_found', message: apiCopy.mcp.noReadableFeed(discovered.input) };
   } else if (discovered.feeds.length === 1) {
     feedUrl = discovered.feeds[0]?.url ?? discovered.input;
   } else {
@@ -205,7 +186,17 @@ export async function agentAddFeed(
       return {
         status: 'choose_one',
         message: apiCopy.mcp.severalFeeds,
-        candidates: discovered.feeds.map(({ url, title, type }) => ({ url, title, type })),
+        candidates: discovered.feeds.map(
+          ({ url, title, type, last_post_at, posts_last_year, year_capped, following }) => ({
+            url,
+            title,
+            type,
+            last_post_at,
+            posts_last_year,
+            year_capped,
+            following,
+          }),
+        ),
       };
     }
     feedUrl = exact.url;

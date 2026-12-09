@@ -283,6 +283,7 @@ export function ReaderApp({
     addFeedLoading,
     addFeedError,
     discoveredFeeds,
+    feedsSearched,
     selectedDiscoveredFeedUrl,
     setSelectedDiscoveredFeedUrl,
     newTagTitle,
@@ -309,6 +310,7 @@ export function ReaderApp({
     addedFeedSaving,
     finishAddedFeed,
     undoAddedFeed,
+    addAnotherFeed,
     webFeed,
     resetEditModalForm,
     openEditModal,
@@ -1119,6 +1121,24 @@ export function ReaderApp({
     router.push(qs ? `/?${qs}` : '/', { scroll: false });
   }, [router, searchParams]);
 
+  /** Article footer "Unsubscribe": drop the open article's feed and close it. */
+  const unsubscribeSelectedFeed = async (): Promise<boolean> => {
+    const feedId = selectedEntry?.feed_id;
+    if (feedId == null) return false;
+    const title = feedsById.get(feedId)?.title ?? selectedEntry?.feed?.title;
+    if (!(await deleteFeed(feedId))) return false;
+    toast.success(readerCopy.toasts.unsubscribed(title));
+    if (feedFilterId === feedId) {
+      // In that feed's stack: leave the stack too, it has no posts now.
+      setSelectedEntryId(null);
+      pushedEntryRef.current = false;
+      closeStack();
+    } else {
+      closeEntry();
+    }
+    return true;
+  };
+
   // Back from a stack (×, back, or browser Back): once the feed's list is
   // there again, restore the spot it was left at.
   const prevFeedFilterIdRef = useRef(feedFilterId);
@@ -1602,6 +1622,7 @@ export function ReaderApp({
                 newFeedTagIds,
                 setNewFeedTagIds,
                 discoveredFeeds,
+                feedsSearched,
                 selectedDiscoveredFeedUrl,
                 setSelectedDiscoveredFeedUrl,
                 cancelFeedChoice,
@@ -1610,6 +1631,7 @@ export function ReaderApp({
                 addedFeedSaving,
                 finishAddedFeed,
                 undoAddedFeed,
+                addAnotherFeed,
                 webFeed,
                 addFeedLoading,
                 addFeedError,
@@ -1674,6 +1696,7 @@ export function ReaderApp({
             onSetStatus={(status) => void setSelectedStatus(status)}
             onNavigatePrev={navigateToPrev}
             onNavigateNext={navigateToNext}
+            onUnsubscribe={unsubscribeSelectedFeed}
             hasPrev={hasPrev}
             hasNext={hasNext}
             isTogglingStar={isTogglingStar}

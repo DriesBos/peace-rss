@@ -9,8 +9,13 @@ export const navCopy = {
     label: 'Tags',
     chooseLabel: 'Choose tags',
     heading: 'Tags',
-    addTag: 'Add tag',
+    addTag: 'Add',
+    /** Opens the field that creates a tag (Organize, Add feed, Edit feed). */
     newTag: 'New tag',
+    tagName: 'Tag name',
+    cancel: 'Cancel',
+    createTag: 'Create tag',
+    creating: 'Creating…',
     clear: 'Clear',
     done: 'Done',
   },
@@ -33,17 +38,42 @@ export const navCopy = {
       'A Medium profile or Substack newsletter',
     ],
 
-    // Step 2a: several feeds, or one that doesn't match the address.
+    // Step 2: every real feed on the page and the site, with its activity.
     choose: {
       title: 'Choose a feed',
-      single: 'Is this the right feed?',
-      singleBody: 'No exact match. This is the closest feed on the site.',
-      many: (site: string, count: number) => `${site} has ${count} feeds`,
-      manyBody: 'Pick one to follow.',
+      heading: (site: string, count: number) =>
+        count === 1 ? `1 feed on ${site}` : `${count} feeds on ${site}`,
+      body: 'Pick one to follow.',
+      none: (site: string) => `No RSS feeds on ${site}`,
+      noneBody:
+        'Make a web feed from the page instead: a post for each new item in a list, or each time the page changes.',
+      sectionFound: (path: string) => `RSS for ${path}`,
+      sectionNone: (path: string) => `No RSS feed for ${path}`,
+      sectionNoneBody: 'Make a web feed from that page, or pick one of the site’s feeds below.',
+      makeWebFeedFor: (path: string) => `Create a web feed for ${path}`,
+      otherFeeds: (site: string) => `Other feeds on ${site}`,
+      wholeSite: 'whole site',
       untitled: 'Untitled feed',
+      following: 'Following',
+      more: (count: number) => `More (${count})`,
+      missing: 'Don’t see the feed you want?',
+      makeWebFeed: 'Create a web feed',
+      readingPage: 'Reading page…',
       loading: 'Loading…',
       subscribe: 'Subscribe',
       subscribeTo: (title: string) => `Subscribe to ${title}`,
+    },
+
+    /** A feed's or list's activity before subscribing: "12 posts in the last year · latest 7 Dec 2026". */
+    activity: {
+      postsLastYear: (count: number, capped: boolean) =>
+        count === 0
+          ? 'No posts in the last year'
+          : `${count}${capped ? '+' : ''} ${count === 1 && !capped ? 'post' : 'posts'} in the last year`,
+      latest: (date: string) => `latest ${date}`,
+      Latest: (date: string) => `Latest post ${date}`,
+      unknown: 'Activity unknown: the site didn’t answer',
+      blocked: 'The site blocks feed readers, so subscribing may not work',
     },
 
     // Step 2b: it didn't work.
@@ -63,21 +93,11 @@ export const navCopy = {
       tagsNotSavedBecause: (reason: string) => `Feed added, but tags weren't saved: ${reason}`,
     },
 
-    // Step 2b without a feed anywhere: offer a web feed.
-    noFeed: {
-      title: 'No feed here',
-      heading: (site: string) => `${site} has no feed.`,
-      body: 'Make one from the page: a post for each new item in a list, or each time the page changes.',
-      tryAnother: 'Try another address',
-      readingPage: 'Reading page…',
-      make: 'Make a web feed',
-    },
-
     // Step 2c: what can be followed on a page without a feed.
     webFeed: {
-      title: 'Make a web feed',
+      title: 'Create a web feed',
       whatToFollow: (site: string) => `What to follow on ${site}`,
-      whatToFollowBody: 'Each one becomes a separate feed. You can pick several.',
+      whatToFollowBody: 'Pick one to follow. Each becomes its own feed.',
       scripted: 'This site is built with JavaScript',
       scriptedBody:
         "Its pages load with JavaScript, which Komorebi can't read. Try another page, or ask the site for an RSS feed.",
@@ -88,12 +108,10 @@ export const navCopy = {
       alsoOn: (site: string) => `Also on ${site}`,
       showPage: (page: string) => `Show what to follow on ${page}`,
       watchDetail: 'A new post each time the page’s text changes',
-      listDetail: (count: number) =>
-        `${count} ${count === 1 ? 'item' : 'items'} now · a new post for each new one`,
-      fromSiteData: ' · from the site’s data',
+      itemsOnPage: (count: number) => `${count} ${count === 1 ? 'item' : 'items'} on the page`,
+      fromSiteData: 'From the site’s data',
       loading: 'Loading…',
-      follow: 'Follow',
-      followCount: (count: number) => `Follow ${count}`,
+      subscribe: 'Subscribe',
       readingPage: 'Reading page…',
     },
 
@@ -119,11 +137,7 @@ export const navCopy = {
       },
       addTags: 'Add tags (optional)',
       noTagsHint: 'Use tags like News or Design to filter your list.',
-      newTagLabel: 'New tag',
-      newTagPlaceholder: 'Tag name',
-      cancel: 'Cancel',
-      adding: 'Adding…',
-      addTag: 'Add tag',
+      addAnother: (site: string) => `Add another from ${site}`,
       undo: 'Undo',
       saving: 'Saving…',
       done: 'Done',
@@ -263,10 +277,8 @@ export const navCopy = {
     addFeed: 'Add feed',
     showOnly: (feed: string) => `Show only ${feed}`,
     groupWithTags: 'Group your feeds with tags',
-    newTag: 'New tag',
-    tagName: 'Tag name',
-    adding: 'Adding…',
-    addTag: 'Add tag',
+    groupWithTagsHint:
+      'Create a tag like News or Design, then add feeds to it from a feed’s Edit. Tap tags here to filter your list.',
     untagged: 'Untagged',
     automaticTags: 'Automatic tags',
     inactive: {
@@ -317,12 +329,13 @@ export const navCopy = {
     filters: 'Filters',
     removeFilter: (label: string) => `Remove filter ${label}`,
     clearAllLabel: 'Clear all filters',
-    clear: 'clear',
+    clear: 'Clear',
   },
 
   /** The card under an open article. */
   articleFooter: {
     tags: 'Tags',
+    editTags: 'Edit',
     fetchingSource: 'Fetching source…',
     sourceFetched: 'Source fetched',
     retrySource: 'Retry source',
@@ -330,6 +343,10 @@ export const navCopy = {
     sourceLink: 'Source link',
     markRead: 'Mark as read',
     markUnread: 'Mark as unread',
+    unsubscribe: 'Unsubscribe',
+    unsubscribing: 'Unsubscribing…',
+    confirmUnsubscribe: (title?: string) =>
+      title ? `Unsubscribe from ${title}?` : 'Unsubscribe from this feed?',
     prev: 'Prev',
     next: 'Next',
   },

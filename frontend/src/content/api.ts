@@ -40,11 +40,6 @@ export const apiCopy = {
   /** POST /api/feeds/create: the Add feed panel shows these. */
   addFeed: {
     urlRequired: 'feed_url or selected_feed_url is required',
-    manyFound: 'Several feeds found. Choose one.',
-    noPathMatch: 'No feed at this exact address. Confirm the suggested feed.',
-    noPathMatchSite:
-      'No feed at this exact address. Confirm the suggested site feed.',
-    webPage: 'no feed: the address is a web page',
     thisSite: 'this site',
     failed: (site: string) => `Couldn't add a feed from ${site}. Try again, or paste the feed's address.`,
     alreadySubscribed: "You're already subscribed to this feed.",

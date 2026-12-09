@@ -11,6 +11,17 @@ export type UpdateEntry = {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    date: '09.12.2026',
+    title: 'Clearer Add feed',
+    items: [
+      'Add feed now always shows the site’s RSS feeds before you subscribe, also when you paste a section like /reviews',
+      'Each feed shows how many posts it had in the last year and when it last posted, so quiet feeds are easy to spot',
+      'Only real feeds are listed: addresses that only look like feeds are gone',
+      'Not the feed you want? "Create a web feed" sits right under the list',
+      'Subscribe one feed at a time, then "Add another from …" for more from the same site',
+    ],
+  },
+  {
     date: '08.12.2026',
     title: 'Tags in their own cloud',
     items: [

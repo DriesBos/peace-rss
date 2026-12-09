@@ -4,6 +4,7 @@ import localFont from 'next/font/local';
 import { Instrument_Serif } from 'next/font/google';
 import '@/styles/app.css';
 import { ThemeProvider } from '@/components/ThemeProvider';
+import { Analytics } from '@/components/Analytics/Analytics';
 import { FontFamilyController } from '@/components/FontFamilyController/FontFamilyController';
 import Notifications from '@/components/Notifications/Notifications';
 import { QueryProvider } from '@/components/QueryProvider/QueryProvider';
@@ -152,6 +153,7 @@ export default function RootLayout({
           </QueryProvider>
           <div id="modal-root" />
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );

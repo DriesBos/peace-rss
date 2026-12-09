@@ -9,7 +9,7 @@ import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { CLOSE_LEAD } from './navMorphDom';
 import { pathCover, useCoverReveal } from './coverReveal';
 import { Chip, LabelCount } from './navUi';
-import { TagAddButton, TagCloud, TagDoneButton, TagName } from './TagCloud';
+import { TagCloud, TagCloudActions, TagDoneButton, TagName, TagTextButton } from './TagCloud';
 import { navCopy } from '@/content/nav';
 
 // 40px items with 8px padding to the card edge.
@@ -47,14 +47,14 @@ export function FilterBar({
 }: {
   items: FilterItem[];
   onClearAll: () => void;
-  /** Tags not filtering yet, offered by "Add tag" inside the cloud. */
+  /** Tags not filtering yet, offered by "Add" inside the cloud. */
   addableTags?: { id: number; title: string }[];
   onAddTag?: (tagId: number) => void;
   /** Collapse the list (e.g. while the nav menu is open). */
   forceCollapsed?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  // "Add tag": the cloud lists the tags that aren't on yet, until Done.
+  // "Add": the cloud lists the tags that aren't on yet, until Done.
   const [isAdding, setIsAdding] = useState(false);
   // Opening the nav menu collapses the list, independent of the tap handler.
   if (forceCollapsed && isOpen) setIsOpen(false);
@@ -270,28 +270,27 @@ export function FilterBar({
                       />
                     ))
                   : null}
-                {isAdding ? (
-                  <TagDoneButton onClick={() => setIsAdding(false)} />
-                ) : onAddTag && addableTags.length > 0 ? (
-                  <TagAddButton
-                    label={navCopy.tagCloud.addTag}
-                    onClick={() => setIsAdding(true)}
+                {/* Own row at the end. Inset (pr, pb) so the last button
+                    clears the card's rounded corner: the reveal only shows
+                    a button once the glass fully covers it. */}
+                <TagCloudActions className="pr-2.5 pb-1">
+                  {isAdding ? (
+                    <TagDoneButton onClick={() => setIsAdding(false)} />
+                  ) : onAddTag && addableTags.length > 0 ? (
+                    <TagTextButton
+                      label={navCopy.tagCloud.addTag}
+                      onClick={() => setIsAdding(true)}
+                    />
+                  ) : null}
+                  <TagTextButton
+                    label={navCopy.filterBar.clear}
+                    ariaLabel={navCopy.filterBar.clearAllLabel}
+                    onClick={() => {
+                      onClearAll();
+                      setIsOpen(false);
+                    }}
                   />
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClearAll();
-                    setIsOpen(false);
-                  }}
-                  // Inline after the last chip, not pushed right: alone on a
-                  // last line it sat in the card's rounded corner, where the
-                  // reveal never counts it as covered (empty row, no button).
-                  className="flex h-8 cursor-pointer items-center px-3 text-body/[1.25] underline underline-offset-2"
-                  aria-label={navCopy.filterBar.clearAllLabel}
-                >
-                  {navCopy.filterBar.clear}
-                </button>
+                </TagCloudActions>
               </TagCloud>
             </div>
           </div>

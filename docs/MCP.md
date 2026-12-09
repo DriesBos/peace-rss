@@ -52,8 +52,8 @@ sign-in rather than a pasted token, so they don't work with tokens yet.
 | - | - |
 | `list_feeds` | The user's feeds: id, title, feed URL, site URL, unread count, tag names. |
 | `list_tags` | The user's tags with feed and unread counts (`manual` or `auto`). |
-| `discover_feed` | Finds the feeds behind a site, page, YouTube channel or Medium profile without subscribing; flags ones the user already follows. |
-| `add_feed` | Subscribes to a feed or page URL, optionally with tag names. Returns candidates instead of guessing when a page has several feeds. |
+| `discover_feed` | Finds the real feeds behind a site, page, YouTube channel or Medium profile (the page's and the site's) without subscribing, each with posts in the last year and latest post; flags ones the user already follows. |
+| `add_feed` | Subscribes to a feed or page URL, optionally with tag names. Returns candidates instead of guessing when there are several feeds, and `not_found` when there is no real feed. |
 | `set_feed_tags` | Sets a feed's tags by name (`replace` or `add`). Missing tags are created. |
 | `update_feed` | Changes a feed's title and/or feed URL. |
 | `create_tag` | Creates a tag. |

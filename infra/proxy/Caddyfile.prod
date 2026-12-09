@@ -22,7 +22,9 @@ komorebi-reader.com {
     # https host (feeds); iframes from any https host (YouTube, Vimeo…).
     # Stripe.js (support page and menu) loads from js.stripe.com, talks to
     # api.stripe.com and needs the Payment Request API for Apple Pay.
-    Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com https://*.js.stripe.com https://pay.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https://api.stripe.com https://*.stripe.com https://pay.google.com; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+    # Google Analytics (components/Analytics) loads gtag.js from
+    # googletagmanager.com and sends hits to (*.)google-analytics.com.
+    Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com https://*.js.stripe.com https://pay.google.com https://*.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https://api.stripe.com https://*.stripe.com https://pay.google.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
     -Server
     -X-Powered-By
   }

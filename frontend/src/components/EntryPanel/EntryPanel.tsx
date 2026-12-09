@@ -577,7 +577,7 @@ export type EntryPanelProps = {
   entry: Entry | null;
   feedsById: Map<number, Feed>;
   tags: Tag[];
-  /** Tags a person can put on an article (footer "Add tag"). */
+  /** Tags a person can put on an article (footer "edit"). */
   assignableTags: Tag[];
   onToggleTag: (tagId: number, on: boolean) => void;
   /** Footer tag tap: back to the feed with only that tag on. */
@@ -588,6 +588,8 @@ export type EntryPanelProps = {
   fetchingOriginal: boolean;
   originalFetchStatus?: "success" | "error";
   onSetStatus: (status: "read" | "unread") => void;
+  /** Footer "Unsubscribe": drop the article's feed (after a confirm). */
+  onUnsubscribe: () => Promise<boolean>;
   onNavigatePrev: () => void;
   onNavigateNext: () => void;
   hasPrev: boolean;
@@ -613,6 +615,7 @@ export function EntryPanel({
   onSetStatus,
   onNavigatePrev,
   onNavigateNext,
+  onUnsubscribe,
   hasPrev,
   hasNext,
   isTogglingStar,
@@ -950,6 +953,8 @@ export function EntryPanel({
               onToggleStatus={() =>
                 onSetStatus(currentEntry.status === "unread" ? "read" : "unread")
               }
+              feedTitle={sourceFeedTitle}
+              onUnsubscribe={onUnsubscribe}
               hasPrev={hasPrev}
               hasNext={hasNext}
               onNavigatePrev={onNavigatePrev}

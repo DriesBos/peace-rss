@@ -23,7 +23,7 @@ export const readerCopy = {
     provisioning: "Couldn't set up your account.",
     updateTags: "Couldn't update tags.",
     tagManaged: 'This tag is managed automatically.',
-    addTag: "Couldn't add tag.",
+    createTag: "Couldn't create tag.",
     deleteTag: "Couldn't delete tag.",
     deleteFeed: "Couldn't delete feed.",
     updateTag: "Couldn't update tag.",
@@ -43,7 +43,8 @@ export const readerCopy = {
     feedUpdated: 'Feed updated.',
     tagDeleted: 'Tag deleted.',
     feedDeleted: 'Feed deleted.',
-    tagAdded: 'Tag added.',
+    unsubscribed: (title?: string) => (title ? `Unsubscribed from ${title}.` : 'Unsubscribed.'),
+    tagCreated: 'Tag created.',
     feedAdded: 'Feed added.',
     /** One-time tip once a single source floods the Chronological list. */
     stackedNudge: 'One source has 10+ posts. Switch to Stacked?',

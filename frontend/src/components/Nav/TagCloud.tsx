@@ -3,8 +3,6 @@
 import type { CSSProperties, ReactNode, Ref } from 'react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
-import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
-import { IconPlus } from '@/components/icons/IconPlus';
 import { navCopy } from '@/content/nav';
 import { readerCopy } from '@/content/reader';
 import { NavField, Note, PrimaryButton, QuietButton } from './navUi';
@@ -67,59 +65,73 @@ export function TagCloud({
   );
 }
 
-/** "+ Add tag" / "+ New tag" inside a cloud: same height as a tag chip. */
-export function TagAddButton({
+/**
+ * A cloud's own buttons ("Add", "Edit", "Done", "Clear"): a row of
+ * their own under the chips, at the end. Each button is a reveal item of its
+ * own (`data-reveal-children`, see coverReveal.ts), not the full-width row.
+ */
+export function TagCloudActions({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div data-reveal-children className={cn('flex basis-full items-center justify-end', className)}>
+      {children}
+    </div>
+  );
+}
+
+/** An underlined text button in a cloud ("Edit", "Done"): same height as a chip. */
+export function TagTextButton({
   label,
   onClick,
   disabled,
   className,
+  ariaLabel,
 }: {
   label: string;
   onClick: () => void;
   disabled?: boolean;
   className?: string;
+  ariaLabel?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      aria-label={ariaLabel}
       className={cn(
-        'flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full pr-3 pl-2 text-body/[1.25] text-current',
+        'flex h-8 shrink-0 cursor-pointer items-center rounded-full px-3 text-body/[1.25] text-current underline underline-offset-2',
         'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
         className,
       )}
     >
-      <IconWrapper>
-        <IconPlus />
-      </IconWrapper>
-      <span>{label}</span>
+      {label}
     </button>
   );
 }
 
-/** "Done" closing a cloud's adding mode: an underlined text button. */
+/** "Done" closing a cloud's adding mode. */
 export function TagDoneButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex h-8 shrink-0 cursor-pointer items-center px-3 text-body/[1.25] text-current underline underline-offset-2"
-    >
-      {navCopy.tagCloud.done}
-    </button>
-  );
+  return <TagTextButton label={navCopy.tagCloud.done} onClick={onClick} />;
 }
 
 /**
  * The cloud as a menu section (Add feed, Edit feed): the tinted block holds
- * a small heading (+ optional Clear), an optional hint, and the chips or the
- * inline "New tag" form, so adding a tag never leaves the cloud.
+ * a small heading (+ optional Clear and New tag), an optional hint, and the
+ * chips or the inline "New tag" form, so adding a tag never leaves the cloud.
  */
 export function TagCloudSection({
   heading,
   onClear,
   clearDisabled,
+  onNewTag,
+  newTagDisabled,
+  newTagClassName,
   hint,
   children,
 }: {
@@ -127,9 +139,16 @@ export function TagCloudSection({
   /** Shown as "Clear" at the right of the heading when set. */
   onClear?: () => void;
   clearDisabled?: boolean;
+  /** Shown as "New tag" right of "Clear" when set. */
+  onNewTag?: () => void;
+  newTagDisabled?: boolean;
+  /** Extra classes for "New tag" (the first-tag guide pulse). */
+  newTagClassName?: string;
   hint?: ReactNode;
   children: ReactNode;
 }) {
+  const headerButton =
+    'cursor-pointer rounded-full px-2 text-small text-(--nav-fg) underline underline-offset-2 disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)';
   return (
     <div className="flex flex-col gap-2 rounded-(--nav-radius-item) bg-(--card-fill) px-1 pt-2.5 pb-1.5">
       <div className="flex items-baseline gap-2 pr-1 pl-2.5">
@@ -139,9 +158,19 @@ export function TagCloudSection({
             type="button"
             onClick={onClear}
             disabled={clearDisabled}
-            className="cursor-pointer px-2 text-small text-(--nav-fg) underline underline-offset-2 disabled:cursor-not-allowed"
+            className={headerButton}
           >
             {navCopy.tagCloud.clear}
+          </button>
+        ) : null}
+        {onNewTag ? (
+          <button
+            type="button"
+            onClick={onNewTag}
+            disabled={newTagDisabled}
+            className={cn(headerButton, newTagClassName)}
+          >
+            {navCopy.tagCloud.newTag}
           </button>
         ) : null}
       </div>
@@ -163,7 +192,7 @@ export type NewTagFlow = {
 };
 
 /**
- * Naming a new tag inside a cloud section: field, then Cancel / Add tag.
+ * Naming a new tag inside a cloud section: field, then Cancel / Create tag.
  * Not a <form>, so it can sit inside another form (Edit feed): Enter in the
  * field adds the tag instead of submitting the outer form.
  */
@@ -176,12 +205,12 @@ export function NewTagForm({
   flow: NewTagFlow;
   onClose: () => void;
 }) {
-  const copy = navCopy.addFeed.added;
+  const copy = navCopy.tagCloud;
   const submit = async () => {
     if (flow.loading || !flow.title.trim()) return;
     const ok = await flow.add();
     if (ok) {
-      toast.success(readerCopy.toasts.tagAdded);
+      toast.success(readerCopy.toasts.tagCreated);
       onClose();
     }
   };
@@ -196,10 +225,10 @@ export function NewTagForm({
     >
       <NavField
         id={id}
-        label={copy.newTagLabel}
+        label={copy.newTag}
         value={flow.title}
         onChange={flow.setTitle}
-        placeholder={copy.newTagPlaceholder}
+        placeholder={copy.tagName}
         disabled={flow.loading}
         autoFocus
       />
@@ -211,7 +240,7 @@ export function NewTagForm({
           onClick={() => void submit()}
           disabled={flow.loading || !flow.title.trim()}
         >
-          {flow.loading ? copy.adding : copy.addTag}
+          {flow.loading ? copy.creating : copy.createTag}
         </PrimaryButton>
       </div>
     </div>

@@ -6,16 +6,21 @@ and Miniflux subscribes to `/feeds/web/<token>` like to any other feed.
 
 ## Flow
 
-1. Add feed finds no feed (`/api/feeds/create` answers `can_make_web_feed: true`).
-2. "Make a web feed" calls `POST /api/web-feeds/detect { url }`. It returns options:
+1. Add feed always lists the page's and the site's real RSS feeds first. Under
+   the list (or as the main button when there are none) sits "Create a web
+   feed". Web feeds are only made on request, never after a failed subscribe.
+2. "Create a web feed" calls `POST /api/web-feeds/detect { url }`. It returns options:
    - **list**: a group of links that repeats with the same structure (a blog
      index, a list of works). Stored as a tag/class "signature" path.
    - **script**: for JavaScript-built pages (e.g. sogenhanda.com) the links in
      the site's own scripts (`data.js`), grouped by path shape (`/project-*.html`).
    - **watch**: one post each time the page's main text changes (menus and
      footers skipped); the post shows the new lines.
+   Each list option carries `posts_last_year` and `last_post_at` from the
+   dates on the page; when the page shows none, the newest item's own page is
+   read once for its published date (meta tags, JSON-LD, `<time>`).
    It also returns the site's menu pages (Works, Essays…), which the panel can
-   add below the first page's options.
+   add below the first page's options. One option is followed at a time.
 3. `POST /api/web-feeds { page_url, rule, title }` stores the feed, makes the
    first items, then creates the Miniflux feed at `/feeds/web/<token>`.
 

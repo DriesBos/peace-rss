@@ -13,6 +13,7 @@
 - List layout (Menu > Settings (cog) > List, a two-option toggle in the row, stored per device in `localStorage`): `Stacked` (default) or `Chronological`. Stacked shows one card per source: its newest post that matches the current view, with a `stack (N)` label in the meta line when the source has more than one. N counts unread posts in `Unread` and all posts in `All`. Clicking the card opens that newest post. Clicking the `stack (N)` label opens that source's own list (newest first, `?feed=<id>` in the URL, an × goes back). In `Unread`, after reading a stack's top post the card swaps in place to the source's next unread post when the reader closes; a fully read stack stays, dimmed. Search and `Starred` are always chronological. The API side is `GET /api/entries?stack=feed`, which pages over sources.
 - Opening a post shows it as the page itself (not a panel over the list), so the window scrolls it and on iOS it runs under the status bar like the list does. The list stays mounted but hidden, and closing the post returns to the same spot in it. The open post lives in the URL as `?entry=<id>`: opening adds a history entry, prev/next replace it, and back (the back button, the browser or the iOS back swipe) returns to the list. Escape closes only the menu or a modal, never the post. A link or reload with `?entry=<id>` opens that post, fetched on its own (`GET /api/entries/<id>`) when it isn't in the loaded list; prev/next are then off.
 - Original article fetching is manual. The reader shows Miniflux entry content by default, and `Fetch source` updates the entry through Miniflux when requested.
+- `Unsubscribe` in the article footer deletes the article's feed (same `DELETE /api/feeds/<id>` as Organize > Edit feed) after a browser confirm that names the feed, then closes the article, and also leaves the stack when it was open on that feed.
 
 ## Tags And The Reader Database
 
@@ -32,9 +33,10 @@
 
 ## Feed Discovery
 
-- For a standard website URL, the backend first calls Miniflux discovery (`POST /v1/discover`) to ask Miniflux which RSS/Atom feeds it can detect for that page.
-- In the current add-feed flow, "auto-discover" means this discovery step runs automatically and the first discovered feed URL is used when results are returned.
-- If discovery returns no results or fails, the backend falls back to creating the feed with the original URL directly.
+- A typed address is never subscribed directly. `/api/feeds/create { feed_url }` answers `{ requires_selection: true, subscriptions }` (`discoverFeedChoices` in `lib/feedDiscovery.ts`): Miniflux discovery (`POST /v1/discover`) on the typed page and on the site root, merged.
+- Miniflux guesses common paths (`/rss/`, `/feed.xml`…) and keeps any that load, so every candidate is fetched once (`lib/feedVerify.ts`): web pages are dropped, duplicates merged, and each feed gets `posts_last_year`, `year_capped` (all listed posts are from the last year and there are 10+, so the feed only keeps its newest) and `last_post_at`.
+- Order: feeds matching the typed path first, feeds without posts in the last year last. Feeds the user follows come back with `following: true` and can't be picked.
+- The panel always shows this list (5 rows, then "More"), even for one feed, then subscribes the picked one with `{ selected_feed_url }`. One feed per subscribe. No feeds: the list step offers "Create a web feed" (docs/WEB-FEEDS.md).
 - For `medium.com` URLs, the backend first rewrites page/profile URLs to canonical feed URLs (for example, `https://mres.medium.com/` → `https://mres.medium.com/feed`, `https://medium.com/@name` → `https://medium.com/feed/@name`).
 
 ## Protected Categories

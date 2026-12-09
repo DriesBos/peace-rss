@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireMinifluxToken } from '@/lib/minifluxAuth';
 import { mfFetchUser } from '@/lib/miniflux';
 import { stripTrackingParams } from '@/lib/cleanUrl';
-import { statsFromDates, type FeedStats } from '@/lib/feedStats';
+import { EMPTY_FEED_STATS, statsFromDates, type FeedStats } from '@/lib/feedStats';
 import { ensureAccount } from '@/lib/reader/account';
 import { syncUser } from '@/lib/reader/sync';
 import {
@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
       console.error('[web-feed] mirror failed', mirrorErr);
     }
 
-    let stats: FeedStats = { last_post_at: null, posts_per_week: null };
+    let stats: FeedStats = EMPTY_FEED_STATS;
     try {
       const recent = await mfFetchUser<{ entries?: Array<{ published_at?: string }> }>(
         token,

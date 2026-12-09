@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { cn } from '@/lib/cn';
 import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
 import { IconStar } from '@/components/icons/IconStar';
@@ -14,13 +14,13 @@ import type { Tag } from '@/app/_lib/types';
 import { CLOSE_LEAD } from './navMorphDom';
 import { rectCover, useCoverReveal } from './coverReveal';
 import { Chip, LabelCount } from './navUi';
-import { TagAddButton, TagCloud, TagDoneButton, TagName } from './TagCloud';
+import { TagCloud, TagCloudActions, TagDoneButton, TagName, TagTextButton } from './TagCloud';
 import { navCopy } from '@/content/nav';
 
 export type EntryFooterCardProps = {
   /** The article's own tags (feed tags and automatic ones). */
   entryTags: Tag[];
-  /** Every tag a person can put on an article, for "Add tag". */
+  /** Every tag a person can put on an article, for "Edit". */
   assignableTags: Tag[];
   entryTagIds: number[];
   onToggleTag: (tagId: number, on: boolean) => void;
@@ -37,6 +37,10 @@ export type EntryFooterCardProps = {
   isUnread: boolean;
   isUpdatingStatus: boolean;
   onToggleStatus: () => void;
+  /** The article's feed, named in the unsubscribe confirm. */
+  feedTitle?: string;
+  /** Unsubscribe from the article's feed (asked to confirm first). */
+  onUnsubscribe: () => Promise<boolean>;
   hasPrev: boolean;
   hasNext: boolean;
   onNavigatePrev: () => void;
@@ -60,7 +64,8 @@ const itemClass = cn(
 /**
  * Article footer: one stepped card in the article flow.
  * Row 1: Tags N, Star, Source link. Row 2: fetch source, mark as read.
- * Row 3: Prev and Next. Tags opens a list above row 1, merged with its pill.
+ * Row 3: Unsubscribe (narrow only; wide, it ends row 2). Row 4: Prev and
+ * Next. Tags opens a list above row 1, merged with its pill.
  */
 export function EntryFooterCard(props: EntryFooterCardProps) {
   const {
@@ -80,6 +85,8 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
     isUnread,
     isUpdatingStatus,
     onToggleStatus,
+    feedTitle,
+    onUnsubscribe,
     hasPrev,
     hasNext,
     onNavigatePrev,
@@ -174,7 +181,9 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
       origin: { x: box.left, y: box.top },
     };
   });
-  const height = top + PAD + PITCH * 3;
+  // Narrow: Unsubscribe gets its own indented row under row 2.
+  const extra = isWide ? 0 : PITCH;
+  const height = top + PAD + PITCH * 3 + extra;
 
   const d = useMemo(
     () =>
@@ -183,16 +192,16 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
         [W, 0],
         [W, top + PAD + PITCH], // row 1 ends 8px under its items
         [INDENT_W, top + PAD + PITCH],
-        [INDENT_W, top + PAD + PITCH + ITEM],
-        [W, top + PAD + PITCH + ITEM],
+        [INDENT_W, top + PAD + PITCH + ITEM + extra],
+        [W, top + PAD + PITCH + ITEM + extra],
         [W, height],
         [W - segmentW, height],
-        [W - segmentW, top + PAD + PITCH * 2],
-        [segmentW, top + PAD + PITCH * 2],
+        [W - segmentW, top + PAD + PITCH * 2 + extra],
+        [segmentW, top + PAD + PITCH * 2 + extra],
         [segmentW, height],
         [0, height],
       ]),
-    [height, top, W, INDENT_W, segmentW],
+    [height, top, W, INDENT_W, segmentW, extra],
   );
 
   const fetchLabel = fetchingOriginal
@@ -203,9 +212,20 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
         ? navCopy.articleFooter.retrySource
         : navCopy.articleFooter.fetchSource;
 
+  const [unsubscribing, setUnsubscribing] = useState(false);
+  const unsubscribe = async () => {
+    if (!confirm(navCopy.articleFooter.confirmUnsubscribe(feedTitle))) return;
+    setUnsubscribing(true);
+    try {
+      await onUnsubscribe();
+    } finally {
+      setUnsubscribing(false);
+    }
+  };
+
   const shownTags = tagsMode === 'adding' ? assignableTags : entryTags;
 
-  // The tag cloud's content: tag chips plus "Add tag" / "Done", in the
+  // The tag cloud's content: tag chips plus "Edit" / "Done" (on their own row), in the
   // narrow panel and the wide row 1. Viewing, tags are plain "#name" (the
   // cloud is their background); adding, the ones on this article are filled.
   const hasCloud = shownTags.length > 0 || assignableTags.length > 0;
@@ -230,9 +250,13 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
         ),
       )}
       {tagsMode === 'adding' ? (
-        <TagDoneButton onClick={() => setTagsMode(isWide ? 'closed' : 'open')} />
+        <TagCloudActions>
+          <TagDoneButton onClick={() => setTagsMode(isWide ? 'closed' : 'open')} />
+        </TagCloudActions>
       ) : assignableTags.length > 0 ? (
-        <TagAddButton label={navCopy.tagCloud.addTag} onClick={() => setTagsMode('adding')} />
+        <TagCloudActions>
+          <TagTextButton label={navCopy.articleFooter.editTags} onClick={() => setTagsMode('adding')} />
+        </TagCloudActions>
       ) : null}
     </>
   );
@@ -295,6 +319,20 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
     </button>
   );
 
+  const unsubscribeButton = (className: string, style?: CSSProperties) => (
+    <button
+      type="button"
+      onClick={() => void unsubscribe()}
+      disabled={unsubscribing}
+      className={cn(itemClass, className)}
+      style={style}
+    >
+      <span className="underline underline-offset-2">
+        {unsubscribing ? navCopy.articleFooter.unsubscribing : navCopy.articleFooter.unsubscribe}
+      </span>
+    </button>
+  );
+
   return (
     // Width comes from the article column (720px on landscape/desktop).
     <div ref={wrapRef} className="nav-type w-full">
@@ -348,6 +386,7 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
             {fetchButton}
             {statusButton}
             {sourceLink('static gap-2')}
+            {unsubscribeButton('static')}
           </div>
         </>
       ) : (
@@ -385,16 +424,18 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
             {fetchButton}
             {statusButton}
           </div>
+          {/* Row 3 (narrow) */}
+          {unsubscribeButton('left-2', { top: top + PAD + PITCH * 2 })}
         </>
       )}
 
-      {/* Row 3 */}
+      {/* Last row */}
       <button
         type="button"
         onClick={onNavigatePrev}
         disabled={!hasPrev}
         className={cn(itemClass, 'left-2')}
-        style={{ top: top + PAD + PITCH * 2, width: navItemW }}
+        style={{ top: top + PAD + PITCH * 2 + extra, width: navItemW }}
       >
         <IconWrapper>
           <IconArrowShortLeft />
@@ -406,7 +447,7 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
         onClick={onNavigateNext}
         disabled={!hasNext}
         className={cn(itemClass, 'justify-end')}
-        style={{ top: top + PAD + PITCH * 2, left: W - PAD - navItemW, width: navItemW }}
+        style={{ top: top + PAD + PITCH * 2 + extra, left: W - PAD - navItemW, width: navItemW }}
       >
         <span>{navCopy.articleFooter.next}</span>
         <IconWrapper>

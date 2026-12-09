@@ -124,7 +124,7 @@ export const landingCopy = {
     title: 'Donate',
     lead: 'Komorebi is free, without ads, made by one person. If it brings you calm, you can make a one-time donation.',
     pageLead:
-      'Komorebi has no ads, no tracking and no subscription. It is made by one person and runs on a small server in Frankfurt. If it gives you calmer reading, a one-time donation helps keep it that way.',
+      'Komorebi has no ads, no tracking cookies and no subscription. It is made by one person and runs on a small server in Frankfurt. If it gives you calmer reading, a one-time donation helps keep it that way.',
   },
   backToHome: 'Back to home',
   lastUpdated: (date: string) => `Last updated ${date}`,

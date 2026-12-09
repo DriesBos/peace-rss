@@ -45,7 +45,7 @@ export type NavTagsPanelProps = {
   onDeleteFeed: (feedId: number) => Promise<boolean>;
   /** Called after an action that leaves the menu (opening a feed). */
   onAfterNavigate: () => void;
-  /** Make a tag right here: offered while there are feeds but no tags yet. */
+  /** Create a tag right here: offered while there are feeds but no tags yet. */
   newTag: {
     title: string;
     setTitle: (value: string) => void;
@@ -252,7 +252,7 @@ export function NavTagsPanel({
         <form
           onSubmit={async (event) => {
             const ok = await newTag.add(event);
-            if (ok) toast.success(readerCopy.toasts.tagAdded);
+            if (ok) toast.success(readerCopy.toasts.tagCreated);
           }}
           className="relative isolate flex flex-col gap-2 rounded-(--nav-radius-item) p-1 pt-2 animate-guide-pulse [--guide-pulse-base:transparent] motion-reduce:animate-none"
         >
@@ -263,22 +263,21 @@ export function NavTagsPanel({
           <div className="flex flex-col gap-0.5 px-2.5">
             <span className="text-body/[1.25] text-(--nav-fg)">{navCopy.organize.groupWithTags}</span>
             <span className="text-small text-(--nav-fg-muted)">
-              Make a tag like News or Design, then add feeds to it from a feed&apos;s Edit. Tap
-              tags here to filter your list.
+              {navCopy.organize.groupWithTagsHint}
             </span>
           </div>
           <NavField
             id="nav-organize-first-tag"
-            label={navCopy.organize.newTag}
+            label={navCopy.tagCloud.newTag}
             value={newTag.title}
             onChange={newTag.setTitle}
-            placeholder={navCopy.organize.tagName}
+            placeholder={navCopy.tagCloud.tagName}
             disabled={newTag.loading}
           />
           {newTag.error ? <Note tone="error">{newTag.error}</Note> : null}
           <div className="flex justify-end">
             <PrimaryButton type="submit" disabled={newTag.loading || !newTag.title.trim()}>
-              {newTag.loading ? navCopy.organize.adding : navCopy.organize.addTag}
+              {newTag.loading ? navCopy.tagCloud.creating : navCopy.tagCloud.createTag}
             </PrimaryButton>
           </div>
         </form>

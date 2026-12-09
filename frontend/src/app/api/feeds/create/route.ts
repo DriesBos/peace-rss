@@ -3,21 +3,13 @@ import { apiCopy } from '@/content/api';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { requireMinifluxToken } from '@/lib/minifluxAuth';
-import { PublicApiError, apiErrorStatus } from '@/lib/apiErrors';
+import { apiErrorStatus } from '@/lib/apiErrors';
 import { MinifluxApiError, mfFetchUser } from '@/lib/miniflux';
-import {
-  hasSlugPath,
-  isLikelyInputPathMatch,
-  parseHttpUrl,
-  resolveMediumFeedUrlFromInput,
-  resolveYouTubeFeedUrlFromInput,
-  tryDiscoverFeedsForUrl,
-} from '@/lib/feedDiscovery';
+import { discoverFeedChoices } from '@/lib/feedDiscovery';
 import { stripTrackingParams } from '@/lib/cleanUrl';
-import { checkFeedUrl } from '@/lib/feedVerify';
-import { statsFromDates, type FeedStats } from '@/lib/feedStats';
+import { EMPTY_FEED_STATS, statsFromDates, type FeedStats } from '@/lib/feedStats';
 import { ensureAccount } from '@/lib/reader/account';
-import { setFeedTags } from '@/lib/reader/queries';
+import { listFeeds, setFeedTags } from '@/lib/reader/queries';
 import { syncUser } from '@/lib/reader/sync';
 
 export const runtime = 'nodejs';
@@ -64,27 +56,6 @@ type CreateFeedResponse = {
 export async function POST(request: NextRequest) {
   // "sogenhanda.com", for error messages that name the site.
   let siteName = '';
-  /** A typed address (not a picked feed): a web feed can be offered. */
-  let typedAddress = false;
-  let selectionDebug:
-    | {
-        strategy:
-          | 'medium_url_rewrite'
-          | 'input_slug_or_path_match'
-          | 'input_discovery_first_result'
-          | 'base_discovery_fallback'
-          | 'base_url_direct_fallback'
-          | 'youtube_input_resolved'
-          | 'input_direct_fallback';
-        inputUrl: string;
-        resolvedUrl: string;
-        inputHasSlugPath: boolean;
-        baseUrl: string | null;
-        inputDiscoveryCount: number | null;
-        baseDiscoveryCount: number | null;
-      }
-    | null = null;
-
   try {
     const authResult = await requireMinifluxToken();
     if (!authResult.ok) return authResult.response;
@@ -118,160 +89,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    let feedUrlToCreate = trimmedSelectedFeedUrl || trimmedUrl;
+    const feedUrlToCreate = trimmedSelectedFeedUrl || trimmedUrl;
     siteName = siteNameOf(trimmedSelectedFeedUrl || trimmedUrl);
-    typedAddress = Boolean(trimmedUrl) && !trimmedSelectedFeedUrl;
     console.log('Creating feed with input:', {
       hasUrl: Boolean(trimmedUrl),
       category_id,
     });
 
-    // 4. Resolve the input URL to a feed URL
+    // 4. A typed address is never subscribed blind: list its real feeds
+    // (and the site's) with their activity, and let the user pick one.
     if (!trimmedSelectedFeedUrl) {
-      const resolvedYouTubeFeedUrl = await resolveYouTubeFeedUrlFromInput(trimmedUrl);
-      if (resolvedYouTubeFeedUrl) {
-        feedUrlToCreate = resolvedYouTubeFeedUrl;
-        selectionDebug = {
-          strategy: 'youtube_input_resolved',
-          inputUrl: trimmedUrl,
-          resolvedUrl: feedUrlToCreate,
-          inputHasSlugPath: false,
-          baseUrl: null,
-          inputDiscoveryCount: null,
-          baseDiscoveryCount: null,
-        };
-        console.log(
-          'Resolved YouTube input to feed URL:',
-          selectionDebug,
-        );
-      } else {
-        // Standard URL path: prefer slug-aware discovery, then fallback to base URL
-        const parsedInputUrl = parseHttpUrl(trimmedUrl);
-        const resolvedMediumFeedUrl = resolveMediumFeedUrlFromInput(trimmedUrl);
-        if (resolvedMediumFeedUrl) {
-          feedUrlToCreate = resolvedMediumFeedUrl;
-          selectionDebug = {
-            strategy: 'medium_url_rewrite',
-            inputUrl: trimmedUrl,
-            resolvedUrl: feedUrlToCreate,
-            inputHasSlugPath: Boolean(parsedInputUrl && hasSlugPath(parsedInputUrl)),
-            baseUrl: parsedInputUrl ? `${parsedInputUrl.origin}/` : null,
-            inputDiscoveryCount: null,
-            baseDiscoveryCount: null,
-          };
-          console.log(
-            'Resolved Medium input to canonical feed URL:',
-            selectionDebug,
-          );
-        } else {
-          const inputHasSlugPath = parsedInputUrl ? hasSlugPath(parsedInputUrl) : false;
-          const baseUrl = parsedInputUrl ? `${parsedInputUrl.origin}/` : '';
-          let strategy:
-            | 'input_slug_or_path_match'
-            | 'input_discovery_first_result'
-            | 'base_discovery_fallback'
-            | 'base_url_direct_fallback'
-            | 'input_direct_fallback' = 'input_direct_fallback';
-          let inputDiscoveryCount: number | null = null;
-          let baseDiscoveryCount: number | null = null;
-
-          const discoveredFromInput = await tryDiscoverFeedsForUrl(
-            token,
-            trimmedUrl,
-            'input URL'
-          );
-          inputDiscoveryCount = discoveredFromInput ? discoveredFromInput.length : null;
-
-          let shouldFallbackToBase = false;
-          if (discoveredFromInput && discoveredFromInput.length > 0) {
-            if (discoveredFromInput.length > 1) {
-              return NextResponse.json({
-                requires_selection: true,
-                subscriptions: discoveredFromInput,
-                source: 'input_url',
-                notice: apiCopy.addFeed.manyFound,
-              });
-            }
-
-            const singleDiscovered = discoveredFromInput[0];
-            if (
-              parsedInputUrl &&
-              inputHasSlugPath &&
-              singleDiscovered &&
-              !isLikelyInputPathMatch(parsedInputUrl, singleDiscovered.url)
-            ) {
-              return NextResponse.json({
-                requires_selection: true,
-                subscriptions: discoveredFromInput,
-                source: 'input_url',
-                notice: apiCopy.addFeed.noPathMatch,
-              });
-            }
-
-            // length is exactly 1 here, so singleDiscovered is set.
-            feedUrlToCreate = singleDiscovered?.url ?? trimmedUrl;
-            strategy = inputHasSlugPath
-              ? 'input_slug_or_path_match'
-              : 'input_discovery_first_result';
-            console.log(
-              `Discovered ${discoveredFromInput.length} feed(s) for input URL, using:`,
-              feedUrlToCreate
-            );
-          } else {
-            shouldFallbackToBase = Boolean(baseUrl && inputHasSlugPath);
-            if (!shouldFallbackToBase) {
-              console.log('No feeds discovered for input URL, will try direct URL');
-            }
-          }
-
-          if (shouldFallbackToBase && baseUrl) {
-            const discoveredFromBase = await tryDiscoverFeedsForUrl(
-              token,
-              baseUrl,
-              'base URL'
-            );
-            baseDiscoveryCount = discoveredFromBase ? discoveredFromBase.length : null;
-            if (discoveredFromBase && discoveredFromBase.length > 0) {
-              // Don't silently downgrade a path-specific URL to a site-wide feed.
-              // Require an explicit user choice, even when only one fallback feed exists.
-              return NextResponse.json({
-                requires_selection: true,
-                subscriptions: discoveredFromBase,
-                source: 'base_url',
-                notice: apiCopy.addFeed.noPathMatchSite,
-              });
-            } else {
-              feedUrlToCreate = baseUrl;
-              strategy = 'base_url_direct_fallback';
-              console.log('No base URL feeds discovered, falling back to base URL');
-            }
-          }
-
-          selectionDebug = {
-            strategy,
-            inputUrl: trimmedUrl,
-            resolvedUrl: feedUrlToCreate,
-            inputHasSlugPath,
-            baseUrl: baseUrl || null,
-            inputDiscoveryCount,
-            baseDiscoveryCount,
-          };
-          console.log('Feed selection debug:', selectionDebug);
-        }
-      }
-    }
-
-    // Nothing was discovered, so Miniflux would be asked to subscribe to the
-    // page itself. If we can load it and it's a web page, say "no feed"
-    // instead of passing on Miniflux's fetch error (which can read as "the
-    // site is down" when it only blocks Miniflux).
-    if (
-      selectionDebug?.strategy === 'input_direct_fallback' ||
-      selectionDebug?.strategy === 'base_url_direct_fallback'
-    ) {
-      if ((await checkFeedUrl(feedUrlToCreate)) === 'not_feed') {
-        throw new PublicApiError(apiCopy.addFeed.webPage, 422);
-      }
+      const followed = (await listFeeds(userId).catch(() => [])).map((feed) => feed.feed_url);
+      const subscriptions = await discoverFeedChoices(token, trimmedUrl, followed);
+      return NextResponse.json({ requires_selection: true, subscriptions });
     }
 
     // 5. Create feed using the discovered or resolved URL
@@ -329,7 +159,7 @@ export async function POST(request: NextRequest) {
     }
 
     // How active it is, for the success step (the first fetch just ran).
-    let stats: FeedStats = { last_post_at: null, posts_per_week: null };
+    let stats: FeedStats = EMPTY_FEED_STATS;
     if (Number.isInteger(newFeedId)) {
       try {
         const recent = await mfFetchUser<{ entries?: Array<{ published_at?: string }> }>(
@@ -366,14 +196,8 @@ export async function POST(request: NextRequest) {
     const reason = privateMessage.toLowerCase();
     const site = siteName || apiCopy.addFeed.thisSite;
     let errorMessage = apiCopy.addFeed.failed(site);
-    // No feed Komorebi can read: the Add feed panel offers to make a web feed
-    // instead. Also when Miniflux couldn't fetch the site: our own page reader
-    // (lib/webFeed) may still get through, and says so itself if it can't.
-    let canMakeWebFeed = typedAddress;
-
     if (reason.includes('already exists')) {
       errorMessage = apiCopy.addFeed.alreadySubscribed;
-      canMakeWebFeed = false;
     } else if (
       reason.includes('feed format') ||
       reason.includes('not detected') ||
@@ -393,10 +217,7 @@ export async function POST(request: NextRequest) {
       errorMessage = apiCopy.addFeed.unreachable(capitalize(site));
     }
 
-    return NextResponse.json(
-      canMakeWebFeed ? { error: errorMessage, can_make_web_feed: true } : { error: errorMessage },
-      { status },
-    );
+    return NextResponse.json({ error: errorMessage }, { status });
   }
 }
 

@@ -17,8 +17,10 @@ export const tipsCopy: TipSection[] = [
   {
     title: 'Sites without a feed',
     tips: [
-      'No feed? In Add feed, tap "Make a web feed" and follow a list on the page (like Blog or Works) or changes to the page.',
-      'Use the + chips to add more pages of the same site.',
+      'Add feed lists every RSS feed of the page and its site, each with its posts in the last year and latest post. Feeds you already follow are marked.',
+      'Not the feed you want (say, only Reviews)? Tap "Create a web feed" under the list and follow a list on the page (like Blog or Works) or changes to the page.',
+      'Use the + chips to see more pages of the same site.',
+      'After subscribing, "Add another from …" takes you back to the site\'s list.',
       'Web feeds are checked every few hours, so new items can arrive later.',
       'A red "!" in Organize marks a feed with no new posts for over a month. Tap it to open the site or delete the feed.',
     ],
@@ -45,6 +47,7 @@ export const tipsCopy: TipSection[] = [
       'Chronological shows every post, newest first.',
       'Stacked (Settings > Feed) shows one card per source, newest post on top, so busy sites don’t bury quiet ones.',
       'Tap "stack (N)" to see all posts from that source.',
+      'Done with a source? Tap "Unsubscribe" at the bottom of one of its articles.',
     ],
   },
   {

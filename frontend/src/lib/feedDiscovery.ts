@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { mfFetchUser } from '@/lib/miniflux';
+import { MinifluxApiError, mfFetchUser } from '@/lib/miniflux';
 import { isYouTubeFeedUrl } from '@/lib/youtube';
 import { verifyDiscoveredFeeds } from '@/lib/feedVerify';
 
@@ -23,6 +23,14 @@ export type DiscoveredFeed = {
   /** From our feed check, when it could read the feed. */
   last_post_at?: string | null;
   posts_per_week?: number | null;
+  posts_last_year?: number | null;
+  year_capped?: boolean;
+  /** The user already follows this feed. */
+  following?: boolean;
+  /** The site refused our check (bot wall): subscribing may fail too. */
+  blocked?: boolean;
+  /** Set when a section was typed (lwlies.com/reviews): this feed is for it. */
+  matches_path?: boolean;
 };
 
 export type DiscoverResponse = DiscoveredFeed[];
@@ -329,30 +337,84 @@ export function isLikelyInputPathMatch(inputUrl: URL, candidateFeedUrl: string):
   return termsToMatch.every((term) => haystack.includes(term));
 }
 
-export async function discoverFeedsForUrl(
-  token: string,
-  url: string
-): Promise<DiscoverResponse> {
-  const found = await mfFetchUser<DiscoverResponse>(token, '/v1/discover', {
-    method: 'POST',
-    body: JSON.stringify({ url }),
-  });
-  // Miniflux guesses common feed paths and lists any that answer, so a site
-  // that serves HTML on every path looks like it has many feeds. Keep only
-  // real, distinct feeds.
-  return verifyDiscoveredFeeds(Array.isArray(found) ? found : []);
+/** Loose key for "is this the same feed URL": no scheme, www, or trailing slash. */
+export function feedUrlKey(url: string): string {
+  const parsed = parseHttpUrl(url.trim());
+  if (!parsed) return url.trim().toLowerCase();
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+  const path = parsed.pathname.replace(/\/+$/, '');
+  return `${host}${path}${parsed.search}`;
 }
 
-export async function tryDiscoverFeedsForUrl(
-  token: string,
-  url: string,
-  label: string
-): Promise<DiscoverResponse | null> {
+/** Miniflux's raw discovery; nothing found (4xx) is an empty list. */
+async function minifluxDiscover(token: string, url: string): Promise<DiscoveredFeed[]> {
   try {
-    console.log(`Attempting feed discovery for ${label}...`);
-    return await discoverFeedsForUrl(token, url);
-  } catch (discoverErr) {
-    console.log(`Feed discovery failed for ${label}:`, discoverErr);
-    return null;
+    const found = await mfFetchUser<DiscoverResponse>(token, '/v1/discover', {
+      method: 'POST',
+      body: JSON.stringify({ url }),
+    });
+    return Array.isArray(found) ? found : [];
+  } catch (err) {
+    if (err instanceof MinifluxApiError && err.publicStatus < 500) return [];
+    console.log(`Feed discovery failed for ${url}:`, err);
+    return [];
   }
+}
+
+/**
+ * Every real feed for what was typed, to pick from before subscribing:
+ * - YouTube and Medium addresses become their feed;
+ * - otherwise Miniflux discovery on the typed page and on the site root, so
+ *   the site's own feeds always show, even for a section page;
+ * - each one checked (web pages Miniflux guessed are dropped) and given its
+ *   activity (posts in the last year, latest post);
+ * - feeds matching the typed path first, feeds without posts in the last
+ *   year last; `following` marks the ones in `followedUrls`.
+ */
+export async function discoverFeedChoices(
+  token: string,
+  input: string,
+  followedUrls: string[] = [],
+): Promise<DiscoveredFeed[]> {
+  const special =
+    (await resolveYouTubeFeedUrlFromInput(input)) ?? resolveMediumFeedUrlFromInput(input);
+
+  let candidates: DiscoveredFeed[];
+  const parsed = parseHttpUrl(input);
+  if (special) {
+    candidates = [{ url: special, title: '', type: 'rss' }];
+  } else {
+    const root = parsed ? `${parsed.origin}/` : null;
+    const lists = await Promise.all([
+      minifluxDiscover(token, input),
+      root && root !== parsed?.href ? minifluxDiscover(token, root) : Promise.resolve([]),
+    ]);
+    const seen = new Set<string>();
+    candidates = [];
+    for (const feed of lists.flat()) {
+      const key = feedUrlKey(feed.url);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      candidates.push(feed);
+    }
+  }
+
+  const verified = await verifyDiscoveredFeeds(candidates);
+  const followed = new Set(followedUrls.map(feedUrlKey));
+  const deepPath = parsed && hasSlugPath(parsed) ? parsed : null;
+  const matches = (feed: DiscoveredFeed) =>
+    Boolean(deepPath && isLikelyInputPathMatch(deepPath, feed.url));
+  const rank = (feed: DiscoveredFeed) =>
+    (matches(feed) ? 0 : 2) + (feed.posts_last_year === 0 ? 1 : 0);
+  return verified
+    .map((feed, index) => ({
+      feed: {
+        ...feed,
+        following: followed.has(feedUrlKey(feed.url)),
+        ...(deepPath ? { matches_path: matches(feed) } : {}),
+      },
+      index,
+    }))
+    .sort((a, b) => rank(a.feed) - rank(b.feed) || a.index - b.index)
+    .map(({ feed }) => feed);
 }

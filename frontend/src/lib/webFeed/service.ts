@@ -27,6 +27,7 @@ import {
   WEB_PAGE_CACHE_TABLE_SQL,
 } from './fetchPage';
 import { htmlParagraphs, renderAtom, type AtomItem } from './atom';
+import { statsFromDates } from '@/lib/feedStats';
 
 /**
  * Web feeds: a feed we serve for a web page that has none. Each one is a
@@ -101,6 +102,12 @@ export type WebFeedOption = {
   label: string;
   count: number;
   preview: Array<Pick<WebFeedItem, 'title' | 'link' | 'image' | 'publishedAt'>>;
+  /** Items dated in the last 365 days, or null when unknown. */
+  posts_last_year: number | null;
+  /** The page may list more than it shows (pagination): "10+". */
+  year_capped: boolean;
+  /** Newest item's date: from the page, else from the newest item's own page. */
+  last_post_at: string | null;
 };
 
 export type WebFeedDetection = {
@@ -130,6 +137,69 @@ function pluralLabel(label: string): string {
   return /s$/i.test(label) ? label : `${label}s`;
 }
 
+/** How active a list is, from the dates its items show on the page. */
+function activityOf(
+  items: WebFeedItem[],
+): Pick<WebFeedOption, 'posts_last_year' | 'last_post_at' | 'year_capped'> {
+  const stats = statsFromDates(items.map((item) => item.publishedAt));
+  return {
+    posts_last_year: stats.posts_last_year,
+    last_post_at: stats.last_post_at,
+    year_capped: stats.posts_last_year !== null && stats.posts_last_year === items.length && items.length >= 10,
+  };
+}
+
+/**
+ * A list without dates (lwlies.com/reviews): read the newest and the oldest
+ * item's own pages for when they were published. Newest = latest post; if
+ * the oldest is from the last year, every listed item is ("10+": the site
+ * may have more on its next page).
+ */
+async function activityFromItemPages(
+  items: WebFeedItem[],
+): Promise<Pick<WebFeedOption, 'posts_last_year' | 'last_post_at' | 'year_capped'>> {
+  const newest = items[0]?.link;
+  const oldest = items.length > 1 ? items[items.length - 1]?.link : undefined;
+  const [newestAt, oldestAt] = await Promise.all([
+    newest ? publishedDateOf(newest) : null,
+    oldest ? publishedDateOf(oldest) : null,
+  ]);
+  const yearAgo = Date.now() - 365 * 86_400_000;
+  const allInYear = oldestAt !== null && Date.parse(oldestAt) >= yearAgo;
+  return {
+    last_post_at: newestAt,
+    posts_last_year: allInYear ? items.length : null,
+    year_capped: allInYear && items.length >= 10,
+  };
+}
+
+const PUBLISHED_META =
+  /<meta[^>]+(?:property|name|itemprop)=["'](?:article:published_time|og:published_time|datePublished|date|dc\.date|pubdate)["'][^>]*>/gi;
+
+/** When a single post says it was published, from its page's meta tags or first <time>. */
+async function publishedDateOf(url: string): Promise<string | null> {
+  try {
+    const page = await fetchPage(url, DETECT_MAX_AGE_MS);
+    const head = page.body.slice(0, 200_000);
+    const candidates: string[] = [];
+    for (const tag of head.match(PUBLISHED_META) ?? []) {
+      const content = tag.match(/content=["']([^"']+)["']/i)?.[1];
+      if (content) candidates.push(content);
+    }
+    const jsonLd = head.match(/"datePublished"\s*:\s*"([^"]+)"/)?.[1];
+    if (jsonLd) candidates.push(jsonLd);
+    const time = head.match(/<time[^>]+datetime=["']([^"']+)["']/i)?.[1];
+    if (time) candidates.push(time);
+    for (const value of candidates) {
+      const at = Date.parse(value);
+      if (Number.isFinite(at) && at <= Date.now() + 86_400_000) return new Date(at).toISOString();
+    }
+  } catch {
+    // No date is fine: the row says so.
+  }
+  return null;
+}
+
 export async function detectWebFeed(rawUrl: string): Promise<WebFeedDetection> {
   if (await isDisallowedByRobots(rawUrl)) {
     throw new WebFeedError(apiCopy.webFeeds.robots);
@@ -150,36 +220,66 @@ export async function detectWebFeed(rawUrl: string): Promise<WebFeedDetection> {
   }
 
   const found = detect(page.body, page.finalUrl);
-  const options: WebFeedOption[] = found.candidates.map((c) => ({
-    kind: 'list',
-    rule: c.rule,
-    label: c.label,
-    count: c.count,
-    preview: c.preview.map(({ title, link, image, publishedAt }) => ({ title, link, image, publishedAt })),
-  }));
+  // Every item of each option, for its activity (not sent to the client).
+  const itemsOf = new Map<WebFeedOption, WebFeedItem[]>();
+  const options: WebFeedOption[] = found.candidates.map((c) => {
+    const items = extractItems(page.body, page.finalUrl, c.rule);
+    const option: WebFeedOption = {
+      kind: 'list',
+      rule: c.rule,
+      label: c.label,
+      count: c.count,
+      preview: c.preview.map(({ title, link, image, publishedAt }) => ({ title, link, image, publishedAt })),
+      ...activityOf(items),
+    };
+    itemsOf.set(option, items);
+    return option;
+  });
 
   // JavaScript-built pages: the list often still sits in the site's scripts.
   if (options.length === 0 || found.looksScripted) {
     const texts = await scriptTexts(page.body, page.finalUrl, DETECT_MAX_AGE_MS);
     for (const c of detectFromScripts(texts, page.finalUrl)) {
-      options.push({
+      const items = extractFromScripts(texts, page.finalUrl, c.rule);
+      const option: WebFeedOption = {
         kind: 'script',
         rule: c.rule,
         label: pluralLabel(c.label),
         count: c.count,
         preview: c.preview.map(({ title, link, image, publishedAt }) => ({ title, link, image, publishedAt })),
-      });
+        ...activityOf(items),
+      };
+      itemsOf.set(option, items);
+      options.push(option);
     }
   }
 
   if (found.canWatch && !found.looksScripted) {
-    options.push({ kind: 'watch', rule: { mode: 'watch' }, label: apiCopy.webFeeds.changesLabel, count: 0, preview: [] });
+    options.push({
+      kind: 'watch',
+      rule: { mode: 'watch' },
+      label: apiCopy.webFeeds.changesLabel,
+      count: 0,
+      preview: [],
+      posts_last_year: null,
+      last_post_at: null,
+      year_capped: false,
+    });
   }
+
+  const shown = options.slice(0, 5);
+  await Promise.all(
+    shown.map(async (option) => {
+      const items = itemsOf.get(option);
+      if (option.kind === 'watch' || option.last_post_at || !items?.length) return;
+      Object.assign(option, await activityFromItemPages(items));
+    }),
+  );
 
   return {
     pageUrl: page.finalUrl,
     pageTitle: found.pageTitle,
-    options: options.slice(0, 5),
+    options: shown,
     pages: found.pages,
     scripted: options.length === 0 && found.looksScripted,
   };

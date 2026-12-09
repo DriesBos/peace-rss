@@ -300,17 +300,10 @@ function commonAncestor(nodes: HtmlNode[]): HtmlNode | null {
   return null;
 }
 
-function humanize(name: string): string {
-  const words = name
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/[-_]+/g, ' ')
-    .replace(/\b(?:list|grid|wrap|wrapper|container|inner|items?|col|row|section|block|module|component)\b/gi, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return words ? words[0]!.toUpperCase() + words.slice(1) : '';
-}
-
-/** A name for a group: the heading just before it, else its class or id. */
+/**
+ * A name for a group: the heading just before it, else the page's own name
+ * (class names like "gap-x-12" read as nonsense).
+ */
 function labelFor(anchors: HtmlNode[], fallback: string): string {
   const box = commonAncestor(anchors);
   if (!box) return fallback;
@@ -330,8 +323,6 @@ function labelFor(anchors: HtmlNode[], fallback: string): string {
       const text = textOf(own);
       if (text && text.length <= 60) return text;
     }
-    const named = humanize(n.attrs.id || stableClasses(n)[0] || '');
-    if (named && named.length <= 40) return named;
   }
   return fallback;
 }
@@ -421,6 +412,32 @@ function isChromeOwn(node: HtmlNode): boolean {
   return node.attrs.role === 'navigation' || CHROME_WORD.test(`${node.attrs.id ?? ''} ${node.attrs.class ?? ''}`);
 }
 
+/**
+ * "Reviews" for lwlies.com/reviews: the page title without the site's name
+ * ("Reviews | Little White Lies"), else the last path segment, else the title.
+ */
+function pageNameOf(doc: HtmlNode, pageTitle: string, pageUrl: string): string {
+  const siteName = findFirst(doc, (n) => n.tag === 'meta' && n.attrs.property === 'og:site_name')
+    ?.attrs.content?.trim()
+    .toLowerCase();
+  const parts = pageTitle.split(/\s[|·–—:-]\s/).map((p) => p.trim()).filter(Boolean);
+  if (parts.length > 1) {
+    const own = parts.filter((p) => p.toLowerCase() !== siteName);
+    const name = (own.length < parts.length ? own[0] : parts[0]) ?? '';
+    if (name && name.length <= 40) return name;
+  }
+  try {
+    const segment = new URL(pageUrl).pathname.split('/').filter(Boolean).pop();
+    if (segment && !/^\d+$/.test(segment)) {
+      const words = decodeURIComponent(segment).replace(/\.[a-z]+$/i, '').replace(/[-_]+/g, ' ').trim();
+      if (words) return words[0]!.toUpperCase() + words.slice(1);
+    }
+  } catch {
+    // Fall through to the title.
+  }
+  return pageTitle;
+}
+
 export function detect(html: string, pageUrl: string): Detection {
   const doc = parseHtml(html);
   const base = baseUrlOf(doc, pageUrl);
@@ -448,7 +465,7 @@ export function detect(html: string, pageUrl: string): Detection {
     const score = scoreGroup(distinct, items, pageUrl);
     scored.push({
       rule,
-      label: labelFor(distinct, pageTitle || apiCopy.webFeeds.linksLabel),
+      label: labelFor(distinct, pageNameOf(doc, pageTitle, pageUrl) || apiCopy.webFeeds.linksLabel),
       count: items.length,
       preview: items.slice(0, 3),
       score,

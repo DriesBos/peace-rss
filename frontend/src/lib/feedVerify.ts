@@ -27,9 +27,10 @@ const USER_AGENT =
 type Candidate = { url: string; title: string; type: string };
 
 type Verdict =
-  | { kind: 'feed'; finalUrl: string; fingerprint: string; stats: FeedStats }
+  | { kind: 'feed'; finalUrl: string; fingerprint: string; stats: FeedStats; title: string }
   | { kind: 'not_feed' }
-  | { kind: 'unknown' };
+  /** `blocked`: the site answered 401/403/429/503, as bot walls do. */
+  | { kind: 'unknown'; blocked?: boolean };
 
 function isPrivateAddress(address: string): boolean {
   const v4 = address.startsWith('::ffff:') ? address.slice(7) : address;
@@ -107,6 +108,21 @@ export function looksLikeFeed(body: string): boolean {
   return root === 'rss' || root === 'feed' || root === 'rdf:rdf' || root.endsWith(':rdf');
 }
 
+/** The feed's own name (its first <title>, or JSON Feed "title"), for feeds Miniflux didn't name. */
+function feedTitleOf(body: string): string {
+  const text = body.trimStart();
+  const raw = text.startsWith('{')
+    ? text.match(/"title"\s*:\s*"([^"]{1,200})"/)?.[1]
+    : text.match(/<title[^>]*>\s*(?:<!\[CDATA\[)?([\s\S]{0,300}?)(?:\]\]>)?\s*<\/title>/i)?.[1];
+  return (raw ?? '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .trim();
+}
+
 async function verifyCandidate(rawUrl: string): Promise<Verdict> {
   let url: URL;
   try {
@@ -142,7 +158,7 @@ async function verifyCandidate(rawUrl: string): Promise<Verdict> {
         // 5xx): we can't tell, keep it.
         return res.status === 404 || res.status === 410
           ? { kind: 'not_feed' }
-          : { kind: 'unknown' };
+          : { kind: 'unknown', blocked: [401, 403, 429, 503].includes(res.status) };
       }
       const body = await readHead(res);
       if (!looksLikeFeed(body)) return { kind: 'not_feed' };
@@ -151,6 +167,7 @@ async function verifyCandidate(rawUrl: string): Promise<Verdict> {
         finalUrl: url.toString(),
         fingerprint: createHash('sha1').update(body).digest('hex'),
         stats: statsFromDates(postDatesFromFeedText(body)),
+        title: feedTitleOf(body),
       };
     }
     return { kind: 'unknown' };
@@ -162,26 +179,18 @@ async function verifyCandidate(rawUrl: string): Promise<Verdict> {
 }
 
 /**
- * Is this address a feed? `not_feed` = we loaded it and it's a web page (or
- * gone); `unknown` = we couldn't tell (blocked, timeout, private address).
- */
-export async function checkFeedUrl(url: string): Promise<'feed' | 'not_feed' | 'unknown'> {
-  return (await verifyCandidate(url)).kind;
-}
-
-/**
  * Keeps the candidates that really are feeds, without duplicates, in
  * Miniflux's order (of two copies of the same feed, the first is kept).
  */
 export async function verifyDiscoveredFeeds<T extends Candidate>(
   candidates: T[],
-): Promise<Array<T & Partial<FeedStats>>> {
+): Promise<Array<T & Partial<FeedStats> & { blocked?: boolean }>> {
   if (candidates.length === 0) return candidates;
   const verdicts = await Promise.all(candidates.map((c) => verifyCandidate(c.url)));
 
   const seenFinal = new Set<string>();
   const seenFingerprint = new Set<string>();
-  const kept: Array<T & Partial<FeedStats>> = [];
+  const kept: Array<T & Partial<FeedStats> & { blocked?: boolean }> = [];
   candidates.forEach((candidate, index) => {
     const verdict = verdicts[index];
     if (!verdict || verdict.kind === 'not_feed') return;
@@ -189,10 +198,10 @@ export async function verifyDiscoveredFeeds<T extends Candidate>(
       if (seenFinal.has(verdict.finalUrl) || seenFingerprint.has(verdict.fingerprint)) return;
       seenFinal.add(verdict.finalUrl);
       seenFingerprint.add(verdict.fingerprint);
-      kept.push({ ...candidate, ...verdict.stats });
+      kept.push({ ...candidate, ...verdict.stats, title: candidate.title || verdict.title });
       return;
     }
-    kept.push(candidate);
+    kept.push(verdict.blocked ? { ...candidate, blocked: true } : candidate);
   });
   return kept;
 }

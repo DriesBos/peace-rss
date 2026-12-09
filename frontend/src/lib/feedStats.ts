@@ -7,6 +7,20 @@ export type FeedStats = {
   last_post_at: string | null;
   /** Average posts per week over the dated posts, or null with fewer than 2. */
   posts_per_week: number | null;
+  /** Dated posts from the last 365 days, or null when no dates were found. */
+  posts_last_year: number | null;
+  /**
+   * Every post the feed lists is from the last year and it lists 10 or more:
+   * the feed only keeps its newest posts, so the real count may be higher.
+   */
+  year_capped: boolean;
+};
+
+export const EMPTY_FEED_STATS: FeedStats = {
+  last_post_at: null,
+  posts_per_week: null,
+  posts_last_year: null,
+  year_capped: false,
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -19,13 +33,17 @@ export function statsFromDates(dates: Array<string | Date | null | undefined>): 
   const newest = times[0];
   const oldest = times[times.length - 1];
   if (newest === undefined || oldest === undefined) {
-    return { last_post_at: null, posts_per_week: null };
+    return EMPTY_FEED_STATS;
   }
+  const yearAgo = Date.now() - 365 * DAY_MS;
+  const lastYear = times.filter((time) => time >= yearAgo).length;
   // Spread over at least a day, so a burst of posts on one day isn't "infinite".
   const spanDays = Math.max((newest - oldest) / DAY_MS, 1);
   return {
     last_post_at: new Date(newest).toISOString(),
     posts_per_week: times.length >= 2 ? ((times.length - 1) / spanDays) * 7 : null,
+    posts_last_year: lastYear,
+    year_capped: lastYear === times.length && times.length >= 10,
   };
 }
 

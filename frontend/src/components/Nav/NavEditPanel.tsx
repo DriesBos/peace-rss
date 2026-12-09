@@ -13,7 +13,7 @@ import {
   PrimaryButton,
   QuietButton,
 } from './navUi';
-import { NewTagForm, TagAddButton, TagCloud, TagCloudSection, TagName, type NewTagFlow } from './TagCloud';
+import { NewTagForm, TagCloud, TagCloudSection, TagName, type NewTagFlow } from './TagCloud';
 
 export type NavEditPanelProps = {
   onBack: () => void;
@@ -111,6 +111,8 @@ export function NavEditPanel({
               editTagIds.length > 0 && !isNamingTag ? () => onChangeTagIds([]) : undefined
             }
             clearDisabled={editLoading}
+            onNewTag={isNamingTag ? undefined : () => setIsNamingTag(true)}
+            newTagDisabled={editLoading}
           >
             {isNamingTag ? (
               <NewTagForm
@@ -118,7 +120,7 @@ export function NavEditPanel({
                 flow={newTag}
                 onClose={() => setIsNamingTag(false)}
               />
-            ) : (
+            ) : tags.length > 0 ? (
               <TagCloud bare className="text-(--nav-fg)">
                 {tags.map((tag) => {
                   const isOn = editTagIds.includes(tag.id);
@@ -138,13 +140,8 @@ export function NavEditPanel({
                     />
                   );
                 })}
-                <TagAddButton
-                  label={navCopy.tagCloud.newTag}
-                  onClick={() => setIsNamingTag(true)}
-                  disabled={editLoading}
-                />
               </TagCloud>
-            )}
+            ) : null}
           </TagCloudSection>
         </>
       ) : null}

@@ -41,6 +41,15 @@ export type DiscoveredFeed = {
   /** How active the feed is, when the server could read it. */
   last_post_at?: string | null;
   posts_per_week?: number | null;
+  /** Posts dated in the last 365 days; `year_capped` = the feed only keeps its newest. */
+  posts_last_year?: number | null;
+  year_capped?: boolean;
+  /** Already followed: shown, but can't be picked. */
+  following?: boolean;
+  /** The site refused our check (bot wall): subscribing may fail too. */
+  blocked?: boolean;
+  /** A section was typed (lwlies.com/reviews): this feed is for it. */
+  matches_path?: boolean;
 };
 
 export type Feed = {

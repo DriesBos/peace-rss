@@ -23,7 +23,8 @@ export type CoverTest = (box: CoverBox) => boolean;
 /**
  * The items to reveal inside `group`: every `[data-reveal]` element when
  * there are any, else the group's children, stepping through wrappers that
- * hold a single element (a panel's lone flex column).
+ * hold a single element (a panel's lone flex column) and into
+ * `[data-reveal-children]` rows.
  */
 export function revealItems(group: Element | null): HTMLElement[] {
   if (!group) return [];
@@ -33,9 +34,13 @@ export function revealItems(group: Element | null): HTMLElement[] {
   while (node.children.length === 1 && node.firstElementChild) {
     node = node.firstElementChild;
   }
-  return Array.from(node.children).filter(
-    (child): child is HTMLElement => child instanceof HTMLElement,
-  );
+  // A `[data-reveal-children]` row (a cloud's action buttons) counts as its
+  // buttons, so a full-width row in a rounded corner never stays hidden.
+  return Array.from(node.children)
+    .flatMap((child) =>
+      child.hasAttribute('data-reveal-children') ? Array.from(child.children) : [child],
+    )
+    .filter((child): child is HTMLElement => child instanceof HTMLElement);
 }
 
 /** Tests nine points (corners, edge middles, centre) with a margin. */
