@@ -136,6 +136,17 @@ export function LandingPage() {
 
   const setMode = useCallback((mode: AuthMode) => setModal((current) => ({ ...current, mode })), []);
 
+  // Links from other pages (like the 404's "Sign in") open the modal with /?mode=signin or signup.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get('mode');
+    if (mode !== 'signin' && mode !== 'signup') return;
+    window.history.replaceState(null, '', '/');
+    // Reads the address bar (outside React) once on load.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    openModal(mode);
+  }, [openModal]);
+
   return (
     <div data-landing className="relative isolate flex min-h-lvh flex-col bg-[#cdd1d5] text-[#232323]">
       <KomorebiLight />

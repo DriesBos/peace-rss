@@ -13,11 +13,13 @@ import { IconArrowLeft } from '@/components/icons/IconArrowLeft';
 import {
   closedParams,
   DOCK_WIDTH,
-  dockCutParams,
   MORPH_ROW,
   MORPH_WIDTH,
   NAV_MORPH_DURATION,
+  NECK_LAG,
   morphPath,
+  navMorphEase,
+  thinNeckParams,
   type MorphParams,
 } from '@/lib/nav/menuMorph';
 import { GlassShape, iconButtonClass, MenuToggleIcon, pillClass } from './navUi';
@@ -121,10 +123,14 @@ export function MorphingBackDock({
       // Hiding: the arrow fades out first, then the lobe melts away.
       const lead = duration > 0 && !showBack ? CLOSE_LEAD : 0;
       const cut = ['themeW', 'gapH', 'waistH', 'slant', 'notchR'] as const;
-      // A lobe growing out of the circle starts with the neck's shape.
-      if (showBack) Object.assign(params.current, dockCutParams());
-      const keys = (Object.keys(target) as (keyof MorphParams)[]).filter(
-        (key) => showBack || !(cut as readonly string[]).includes(key),
+      // A lobe growing out of the circle starts with a thin neck, which
+      // thickens to the dock's waist once the lobe has mostly arrived.
+      if (showBack) Object.assign(params.current, thinNeckParams());
+      const neck = ['gapH', 'waistH'] as const;
+      const keys = (Object.keys(target) as (keyof MorphParams)[]).filter((key) =>
+        showBack
+          ? !(neck as readonly string[]).includes(key)
+          : !(cut as readonly string[]).includes(key),
       );
       const tl = gsap.timeline({ onUpdate: draw, onComplete: draw });
       tl.to(
@@ -132,10 +138,22 @@ export function MorphingBackDock({
         {
           ...Object.fromEntries(keys.map((key) => [key, target[key]])),
           duration,
-          ease: 'expo.out',
+          ease: navMorphEase,
         },
         lead,
       );
+      if (showBack) {
+        tl.to(
+          params.current,
+          {
+            gapH: target.gapH,
+            waistH: target.waistH,
+            duration: duration * NECK_LAG.duration,
+            ease: navMorphEase,
+          },
+          lead + duration * NECK_LAG.delay,
+        );
+      }
       // A melting lobe keeps the neck's shape until it is gone.
       if (!showBack) {
         tl.set(

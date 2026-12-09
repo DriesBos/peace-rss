@@ -10,7 +10,10 @@ import {
   dockCutParams,
   MORPH_WIDTH,
   NAV_MORPH_DURATION,
+  NECK_LAG,
   morphPath,
+  navMorphEase,
+  thinNeckParams,
   type MorphParams,
 } from '@/lib/nav/menuMorph';
 import { BACK_FADE_IN, CLOSE_LEAD, reveal } from '@/components/Nav/navMorphDom';
@@ -93,18 +96,31 @@ export function LandingAuthDock({
     const target = show ? SHOWN : HIDDEN;
     const duration = reducedMotion ? 0 : NAV_MORPH_DURATION;
     const lead = duration > 0 && !show ? CLOSE_LEAD : 0;
-    // A lobe growing out of Sign up starts with the neck's shape.
-    if (show) Object.assign(params.current, dockCutParams());
-    const keys = (Object.keys(target) as (keyof MorphParams)[]).filter(
-      (key) => show || !(CUT as readonly string[]).includes(key),
+    // A lobe growing out of Sign up starts with a thin neck, which thickens
+    // to the dock's waist once the lobe has mostly arrived.
+    if (show) Object.assign(params.current, thinNeckParams());
+    const keys = (Object.keys(target) as (keyof MorphParams)[]).filter((key) =>
+      show ? key !== 'gapH' && key !== 'waistH' : !(CUT as readonly string[]).includes(key),
     );
     gsap.killTweensOf(params.current);
     const tl = gsap.timeline({ onUpdate: draw, onComplete: draw });
     tl.to(
       params.current,
-      { ...Object.fromEntries(keys.map((key) => [key, target[key]])), duration, ease: 'expo.out' },
+      { ...Object.fromEntries(keys.map((key) => [key, target[key]])), duration, ease: navMorphEase },
       lead,
     );
+    if (show) {
+      tl.to(
+        params.current,
+        {
+          gapH: target.gapH,
+          waistH: target.waistH,
+          duration: duration * NECK_LAG.duration,
+          ease: navMorphEase,
+        },
+        lead + duration * NECK_LAG.delay,
+      );
+    }
     // A melting lobe keeps the neck's shape until it is gone.
     if (!show) tl.set(params.current, Object.fromEntries(CUT.map((key) => [key, target[key]])), lead + duration);
     return () => {
@@ -179,9 +195,11 @@ export function LandingAuthDock({
         style={{ width: SIGN_UP_W }}
         {...pointer}
       >
-        {/* Sized inline: the pill must never shrink to its label (it did on iOS). */}
+        {/* Sized inline: the pill must never shrink to its label (it did on iOS).
+            text-[14px] again: the base layer sizes every span to --text-body, and
+            this pill must match Sign in and the page's other buttons (h-10, px-5, 14px). */}
         <span
-          className="flex shrink-0 items-center justify-center rounded-full bg-[#1f2124] text-[#fff]"
+          className="flex shrink-0 items-center justify-center rounded-full bg-[#1f2124] text-[14px] text-[#fff]"
           style={{ width: SIGN_UP_W - 16, height: 40 }}
         >
           {landingCopy.authDock.signUp}

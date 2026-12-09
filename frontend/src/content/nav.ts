@@ -27,7 +27,10 @@ export const navCopy = {
 
     // Step 1: the address.
     title: 'Add feed',
-    fieldLabel: 'Website, feed or YouTube channel',
+    fieldLabel: 'Address',
+    /** The help mark after the field label; the card lists `hints` under `helpText`. */
+    helpLabel: 'What can I add?',
+    helpText: 'A website, a feed link or a YouTube channel.',
     placeholder: 'example.com',
     searching: 'Searching…',
     continue: 'Continue',
@@ -218,12 +221,16 @@ export const navCopy = {
     accent: 'Accent',
     accentLabel: 'Accent colour',
     backup: 'Backup',
+    backupHelpLabel: 'About Backup',
+    backupHelp:
+      'Your feed list as an OPML file.\n\nExport saves it. Import adds the feeds from an .opml file, also one from another reader.',
     import: 'Import',
     importing: 'Importing…',
     export: 'Export',
     exporting: 'Exporting…',
     mcp: 'MCP',
     account: 'Account',
+    devTools: 'Dev tools',
     chooseBackupFile: 'Choose a feed backup file (.opml)',
     email: 'Email',
     signOut: 'Sign out',

@@ -81,6 +81,7 @@ export function NavSettingsPanel({
     useState<FontFamilyPreference>(getAppliedFontFamily);
   const [navStyle, setNavStyleChoice] = useState<NavStyle>(getAppliedNavStyle);
 
+  const router = useRouter();
   const opmlInputRef = useRef<HTMLInputElement | null>(null);
   const opml = useOpml(() => opmlInputRef.current?.click());
   const back = () => setView(null);
@@ -133,6 +134,7 @@ export function NavSettingsPanel({
       <GroupDivider />
       <NavActionsRow
         label={navCopy.settings.backup}
+        help={{ label: navCopy.settings.backupHelpLabel, text: navCopy.settings.backupHelp }}
         actions={[
           {
             key: 'import',
@@ -151,6 +153,10 @@ export function NavSettingsPanel({
       <NavLinkRow label={navCopy.settings.mcp} onClick={() => setView('mcp')} />
       <GroupDivider />
       <NavLinkRow label={navCopy.settings.account} onClick={() => setView('account')} />
+      {/* Development only: the /dev pages return 404 in production. */}
+      {process.env.NODE_ENV !== 'production' ? (
+        <NavLinkRow label={navCopy.settings.devTools} onClick={() => router.push('/dev')} />
+      ) : null}
       <input
         ref={opmlInputRef}
         type="file"

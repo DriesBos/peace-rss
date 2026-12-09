@@ -84,6 +84,15 @@ export const landingCopy = {
     title: 'Enjoy reading in light.',
     cta: 'Start reading',
   },
+  /** The not-found page (any unknown URL), signed in or out. */
+  notFound: {
+    metaTitle: 'Page not found · Komorebi Reader',
+    title: '404',
+    lead: 'This page doesn’t exist. It may have moved, or the link is wrong.',
+    home: 'Go home',
+    back: 'Back to reading',
+    signIn: 'Sign in',
+  },
   authDock: {
     signIn: 'Sign in',
     signUp: 'Sign up',

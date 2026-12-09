@@ -7,7 +7,7 @@ import { ArticleScreen, type ArticleFormat } from './ArticleScreen';
 import { FeedScreen } from './FeedScreen';
 import { MOCK_SOURCES, type MockSourceId } from './mockFeed';
 import { Phone } from './Phone';
-import { SlidingPill, useSlidingPill } from '../Nav/SlidingPill';
+import { FormatSwitch } from './FormatSwitch';
 
 /* Nav-style glass, as in the reader's menu. */
 const glassPanel =
@@ -214,7 +214,7 @@ function SourcesFeature() {
       title={landingCopy.features.sources.title}
       text={landingCopy.features.sources.text}
       controls={
-        <ul className={`${glassPanel} flex w-[248px] flex-col`}>
+        <ul className={`${glassPanel} flex w-[248px] flex-col gap-1`}>
           {MOCK_SOURCES.map((source) => {
             const on = enabled[source.id];
             return (
@@ -271,8 +271,6 @@ function FormatsFeature() {
   const lastTouch = useRef(0);
   const listening = useRef(false);
   const formatRef = useRef(format);
-  // One dark pill that slides to the picked format, as in the app's menu.
-  const { groupRef: pillGroupRef, box: pillBox } = useSlidingPill<HTMLDivElement>(format);
 
   useEffect(() => {
     formatRef.current = format;
@@ -327,31 +325,15 @@ function FormatsFeature() {
       title={landingCopy.features.formats.title}
       text={landingCopy.features.formats.text}
       controls={
-        <div
-          ref={pillGroupRef}
-          role="group"
-          aria-label={landingCopy.features.formats.pickerLabel}
-          className={`${glassPanel} relative inline-flex gap-1 rounded-full`}
-        >
-          <SlidingPill box={pillBox} className="bg-[#1f2124]" />
-          {FORMATS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={format === option}
-              data-pill-active={format === option || undefined}
-              onClick={() => {
-                lastTouch.current = Date.now();
-                setFormat(option);
-              }}
-              className={`${row} relative cursor-pointer px-4 motion-safe:transition-colors motion-safe:duration-(--duration-base) ${
-                format === option ? 'text-[#fff]' : ''
-              }`}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
+        <FormatSwitch
+          options={FORMATS}
+          value={format}
+          label={landingCopy.features.formats.pickerLabel}
+          onChange={(option) => {
+            lastTouch.current = Date.now();
+            setFormat(option);
+          }}
+        />
       }
       phone={
         <Phone>

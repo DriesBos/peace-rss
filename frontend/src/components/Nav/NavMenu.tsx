@@ -28,7 +28,6 @@ import { readerCopy } from '@/content/reader';
 import {
   closedParams,
   DOCK_WIDTH,
-  dockCutParams,
   MORPH_PAD,
   MORPH_ROW,
   MORPH_TOP_BASE,
@@ -37,6 +36,9 @@ import {
   NAV_MORPH_DURATION,
   morphPath,
   openParams,
+  NECK_LAG,
+  navMorphEase,
+  thinNeckParams,
   type MorphParams,
 } from '@/lib/nav/menuMorph';
 import type { Entry } from '@/app/_lib/types';
@@ -712,9 +714,12 @@ export function NavMenu({
       panelFrame.current = moving
         ? Math.max(params.current.topH, target.topH) - MORPH_TOP_BASE
         : 0;
-      // A back lobe growing out of the circle starts with the dock's neck
-      // (drawn at zero size, so nothing shows until the lobe widens).
-      if (docking && hasBack) Object.assign(params.current, dockCutParams());
+      // A back lobe growing out of the circle starts with a thin neck
+      // (drawn at zero size, so nothing shows until the lobe widens), which
+      // thickens to the dock's waist once the lobe has mostly arrived.
+      delete params.current.neckMin;
+      const growLobe = docking && hasBack;
+      if (growLobe) Object.assign(params.current, thinNeckParams());
       const tl = gsap.timeline({
         onUpdate: () => {
           if (shrinkAsOne) params.current.tabW = params.current.botW - tabInset.value;
@@ -740,14 +745,27 @@ export function NavMenu({
       // the two lobes slide together into a pill, then the circle.
       if (docking && !hasBack) skip.push('themeW', 'gapH', 'waistH', 'slant', 'notchR');
       if (opening && animate) skip.push('waistH');
+      if (growLobe) skip.push('gapH', 'waistH');
       const cutKeys = ['gapH', 'slant', 'notchR'] as const;
       if (fromDock && animate) skip.push(...cutKeys);
       bands.forEach((keys) => {
         const vars = Object.fromEntries(
           keys.filter((key) => !skip.includes(key)).map((key) => [key, target[key]]),
         );
-        tl.to(params.current, { ...vars, duration, ease: 'expo.out' }, lead);
+        tl.to(params.current, { ...vars, duration, ease: navMorphEase }, lead);
       });
+      if (growLobe) {
+        tl.to(
+          params.current,
+          {
+            gapH: target.gapH,
+            waistH: target.waistH,
+            duration: duration * NECK_LAG.duration,
+            ease: navMorphEase,
+          },
+          lead + duration * NECK_LAG.delay,
+        );
+      }
       if (opening && animate) {
         // The waist fills in first, before the tab row grows over it.
         tl.to(
@@ -762,7 +780,7 @@ export function NavMenu({
           {
             ...Object.fromEntries(cutKeys.map((key) => [key, target[key]])),
             duration: duration * 0.85,
-            ease: 'expo.out',
+            ease: navMorphEase,
           },
           duration * 0.15,
         );

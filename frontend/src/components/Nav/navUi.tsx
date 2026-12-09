@@ -10,6 +10,7 @@ import { IconEdit } from '@/components/icons/IconEdit';
 import { IconMoreVertical } from '@/components/icons/IconMoreVertical';
 import { IconArrowShortRight } from '@/components/icons/IconArrowShortRight';
 import { SlidingPill, useSlidingPill } from './SlidingPill';
+import { HelpIcon } from '@/components/HelpIcon/HelpIcon';
 
 /*
  * Building blocks of the floating nav (Figma: "Nav system" page).
@@ -114,6 +115,10 @@ export function NavRow({
     <div
       className={cn(
         'flex h-10 shrink-0 items-center rounded-(--nav-radius-item) border border-transparent',
+        // The ⋮ pill is see-through glass: hide the row's other actions
+        // (chevron, marks) while it is open so they don't show through it.
+        '[&>:not([data-row-label],[data-row-more])]:transition-opacity [&>:not([data-row-label],[data-row-more])]:duration-150',
+        '[&:has([data-row-more-open])>:not([data-row-label],[data-row-more])]:pointer-events-none [&:has([data-row-more-open])>:not([data-row-label],[data-row-more])]:opacity-0',
         // Active = one surface layer up, not an outline.
         selected && 'bg-(--nav-selected)',
         indent ? 'pl-4' : lead ? 'pl-1' : 'pl-0',
@@ -122,6 +127,7 @@ export function NavRow({
       {lead}
       <button
         type="button"
+        data-row-label
         className={cn(
           'flex h-full min-w-0 flex-1 cursor-pointer items-center px-2.5 text-left text-body/[1.25]',
           'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
@@ -184,7 +190,7 @@ export function RowMoreMenu({ label, onEdit }: { label: string; onEdit: () => vo
   }, [open]);
 
   return (
-    <div ref={ref} className="relative shrink-0">
+    <div ref={ref} data-row-more data-row-more-open={open || undefined} className="relative shrink-0">
       <RowIconButton
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="menu"
@@ -291,9 +297,12 @@ export function NavToggleRow<T extends string>({
 /** Settings row with one-shot actions as small pills on the right (e.g. Backup: Import · Export). */
 export function NavActionsRow({
   label,
+  help,
   actions,
 }: {
   label: ReactNode;
+  /** A help mark after the label. */
+  help?: { label: string; text: string };
   actions: readonly {
     key: string;
     label: ReactNode;
@@ -306,9 +315,10 @@ export function NavActionsRow({
       role="group"
       className="flex h-10 shrink-0 items-center gap-1 rounded-(--nav-radius-item) pr-1"
     >
-      <span className="min-w-0 flex-1 truncate px-2.5 text-body/[1.25] text-(--nav-fg)">
-        {label}
-      </span>
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 px-2.5">
+        <span className="truncate text-body/[1.25] text-(--nav-fg)">{label}</span>
+        {help ? <HelpIcon tone="nav" label={help.label} text={help.text} /> : null}
+      </div>
       {actions.map((action) => (
         <button
           key={action.key}
@@ -440,9 +450,12 @@ export function NavField({
   autoFocus,
   type = 'text',
   inputMode,
+  help,
 }: {
   id: string;
   label: string;
+  /** A help mark after the label: what the field takes, with examples. */
+  help?: { label: string; text: string };
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -455,9 +468,15 @@ export function NavField({
 }) {
   const isAddress = inputMode === 'url' || inputMode === 'email';
   return (
-    <label htmlFor={id} className="flex w-full flex-col gap-1">
-      <span className="pl-3.5 text-small text-(--nav-fg-muted)">{label}</span>
-      <span
+    <div className="flex w-full flex-col gap-1">
+      <div className="flex items-center gap-1.5 pl-3.5">
+        <label htmlFor={id} className="text-small text-(--nav-fg-muted)">
+          {label}
+        </label>
+        {help ? <HelpIcon tone="nav" label={help.label} text={help.text} /> : null}
+      </div>
+      <label
+        htmlFor={id}
         className={cn(
           'field-ring flex h-10 w-full items-center rounded-(--nav-radius-item) border border-transparent bg-(--nav-selected) px-3.5',
           disabled && 'opacity-(--opacity-disabled)',
@@ -477,8 +496,8 @@ export function NavField({
           autoFocus={autoFocus}
           className="h-full w-full min-w-0 bg-transparent text-body/[1.25] text-(--nav-fg) placeholder:text-(--nav-fg-muted)"
         />
-      </span>
-    </label>
+      </label>
+    </div>
   );
 }
 

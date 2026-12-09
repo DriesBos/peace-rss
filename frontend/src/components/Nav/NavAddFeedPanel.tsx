@@ -436,8 +436,11 @@ export function NavAddFeedPanel({
           disabled={busy}
           inputMode="url"
           autoFocus
+          help={{
+            label: navCopy.addFeed.helpLabel,
+            text: [navCopy.addFeed.helpText, '', ...navCopy.addFeed.hints].join('\n'),
+          }}
         />
-        <AddressHints />
         <div className="flex items-center justify-end gap-2 pt-1">
           <PrimaryButton type="submit" disabled={busy || !newFeedUrl.trim()}>
             {addFeedLoading ? navCopy.addFeed.searching : navCopy.addFeed.continue}
@@ -493,7 +496,7 @@ function choiceActivity(
   return fallback;
 }
 
-/** What can go in the field: shown on the address and failure steps. */
+/** What can go in the field: shown on the failure step (the address step has it under the help mark). */
 function AddressHints() {
   return (
     <ul className="flex flex-col gap-0.5 px-3.5 text-small text-(--nav-fg-muted)">

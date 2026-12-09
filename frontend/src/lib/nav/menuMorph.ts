@@ -26,6 +26,19 @@ import { NAV_RADIUS, NAV_NOTCH, roundedPolygonPath, type CornerPoint } from './s
  */
 export const NAV_MORPH_DURATION = 0.6 / 0.66;
 
+/**
+ * Ease of every nav shape morph: as quick off the mark as expo.out, then a
+ * very small spring: it passes the target by about 1.3% halfway and settles.
+ * Pass it to GSAP as `ease`.
+ */
+export const navMorphEase = (t: number): number => {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  const raw = (x: number) => 1 - Math.exp(-7 * x) * Math.cos(4 * x);
+  // raw(1) is within 0.001 of 1; spread that over the move so it ends on 1.
+  return raw(t) + t * (1 - raw(1));
+};
+
 export const MORPH_PAD = 8;
 export const MORPH_ITEM = 40;
 /** A lone item with its padding: the dock circle and the close button. */
@@ -69,6 +82,11 @@ export type MorphParams = {
   slant: number;
   /** Radius of the cuts' inner corners. */
   notchR: number;
+  /**
+   * Thinnest the neck between the two cuts may get. Left out, it is the
+   * dock's waist; a growing back lobe sets it lower while its neck is thin.
+   */
+  neckMin?: number;
 };
 
 /**
@@ -117,6 +135,25 @@ export const dockCutParams = (): Pick<MorphParams, 'gapH' | 'waistH' | 'slant' |
   slant: dockNeck.slant,
   notchR: dockNeck.R,
 });
+
+/**
+ * A back lobe growing out of the circle: its neck starts thinner than the
+ * dock's (deeper cuts) and thickens to the dock's waist once the lobe has
+ * mostly arrived, like a drop that is still being pulled out.
+ */
+const NECK_THIN = 12;
+export const NECK_LAG = { delay: 0.22, duration: 0.78 } as const;
+export const thinNeckParams = (): Pick<MorphParams, 'gapH' | 'waistH' | 'slant' | 'notchR' | 'neckMin'> => {
+  // Each cut's visible depth grows by half of what the waist loses; the
+  // apex depth grows by the same amount.
+  const extra = (DOCK_WAIST - NECK_THIN) / 2;
+  return {
+    ...dockCutParams(),
+    gapH: dockNeck.depth + extra,
+    waistH: dockNeck.depth + extra,
+    neckMin: NECK_THIN - 0.5,
+  };
+};
 
 /** Collapsed: the burger circle, or the back dock when there's a back button. */
 export const closedParams = (withBack = false): MorphParams =>
@@ -272,6 +309,11 @@ export function morphPath(input: MorphParams, offsetY = 0, offsetX = 0): string 
   const tabH = p.tabH < SLIVER ? 0 : p.tabH;
   const themeW = p.themeW < SLIVER ? 0 : p.themeW;
   const W = MORPH_WIDTH;
+  // The spring carries sizes a little past their targets: keep them inside
+  // the frame (it clips) and above zero.
+  const frameW = W + Math.min(0, offsetX); // a dock's frame is narrower
+  for (const key of ['topW', 'tabW', 'botW'] as const) p[key] = Math.max(0, Math.min(frameW, p[key]));
+  for (const key of ['botH', 'closeW', 'gapH', 'waistH', 'slant'] as const) p[key] = Math.max(0, p[key]);
   const h = snap(topH + tabH + p.botH);
   const tabTop = topH;
   const tabBottom = snap(topH + tabH);
@@ -293,7 +335,7 @@ export function morphPath(input: MorphParams, offsetY = 0, offsetX = 0): string 
   // the gap (while one fills in and the other deepens).
   const alone = topH === 0 && tabH === 0;
   const waistRight = alone ? cutRight : Math.min(cutRight, W - tabW);
-  const room = p.botH - NECK - visibleDepth(gapCut, p.notchR);
+  const room = p.botH - (p.neckMin ?? NECK) - visibleDepth(gapCut, p.notchR);
   let waistH = p.waistH;
   if (visibleDepth(cutShape(cutLeft, waistRight, waistH, p.slant, p.notchR), p.notchR) > room) {
     let lo = 0;

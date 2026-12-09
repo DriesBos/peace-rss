@@ -6,6 +6,7 @@ import { landingCopy } from '@/content/landing';
 import { emailCopy } from '@/content/emails';
 import { tipsCopy } from '@/content/tips';
 import { apiCopy } from '@/content/api';
+import { tsunagiCopy } from '@/content/tsunagi';
 import { textPage } from '@/lib/textPage';
 import { PageShell } from '@/components/PageShell/PageShell';
 import { EscapeToHome } from '@/components/EscapeToHome/EscapeToHome';
@@ -24,6 +25,7 @@ const SOURCES = [
   { file: 'content/emails.ts', name: 'emailCopy', copy: emailCopy },
   { file: 'content/tips.ts', name: 'tipsCopy', copy: tipsCopy },
   { file: 'content/api.ts', name: 'apiCopy', copy: apiCopy },
+  { file: 'content/tsunagi.ts', name: 'tsunagiCopy', copy: tsunagiCopy },
 ] as const;
 
 type Row = { key: string; text: string; template: boolean };

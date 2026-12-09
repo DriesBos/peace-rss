@@ -174,10 +174,6 @@ function fmt(value: number) {
   return Number(value.toFixed(2)).toString();
 }
 
-/** Diagonal neck from the theme circle (bottom left) up to the tab row corner. 56 x 57. */
-export const DIAGONAL_NECK_PATH =
-  'M 26.24 0.15 L 26.24 4.15 C 26.24 17.41 36.98 28.15 50.24 28.15 L 55.16 28.15 C 53.54 28.5 51.78 28.81 49.99 29.13 C 48.06 29.48 46.1 29.85 44.23 30.31 C 40.45 31.23 37.15 32.49 35.23 34.58 C 33.32 36.67 32.35 40.06 31.77 43.89 C 31.47 45.8 31.28 47.79 31.1 49.74 C 30.92 51.69 30.75 53.61 30.52 55.35 L 30.4 56.3 L 29.95 55.89 C 30.14 54.67 30.24 53.43 30.24 52.15 C 30.24 38.9 19.49 28.15 6.24 28.15 C 4.24 28.15 2.31 28.4 0.46 28.86 L 0 28.44 L 0.94 28.23 C 2.66 27.85 4.56 27.52 6.48 27.17 C 8.41 26.82 10.37 26.46 12.25 26 C 16.02 25.09 19.32 23.83 21.24 21.74 C 23.15 19.64 24.12 16.25 24.71 12.41 C 25 10.51 25.19 8.52 25.37 6.57 C 25.55 4.62 25.72 2.7 25.95 0.95 L 26.08 0 L 26.24 0.15 Z';
-
 /** Shift an absolute-command path (M, L, C, A, Z) by dx, dy. */
 export function translatePath(d: string, dx: number, dy: number): string {
   return mapPath(d, (x) => x + dx, (y) => y + dy);

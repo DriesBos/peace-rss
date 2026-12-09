@@ -6,6 +6,8 @@ import gsap from 'gsap';
 import { Flip } from 'gsap/Flip';
 import { IconArrowShortRight } from '@/components/icons/IconArrowShortRight';
 import { MOCK_SOURCES, type MockSourceId } from './mockFeed';
+import { GlassShape } from './GlassShape';
+import { roundedPolygonPath } from '@/lib/nav/shapePath';
 
 gsap.registerPlugin(Flip);
 
@@ -417,6 +419,54 @@ function chatAt(time: number) {
   return { sent, typing };
 }
 
+/** Messages take 7 of 8 columns, the input all 8. */
+const INDENT_COLUMNS = 1 / 8;
+/** Outer corners, as the box had; the inner one is larger so the step reads as one S-curve. */
+const OUTER_RADIUS = 24;
+const NECK_RADIUS = 40;
+
+/**
+ * The prompt box's glass outline: full width around the input, one column
+ * narrower (from the left) around the messages, joined by a soft neck.
+ * Follows the box as it grows for a two-line prompt.
+ */
+function useSoftNeck() {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLDivElement>(null);
+  const [shape, setShape] = useState<{ d: string; indent: number } | null>(null);
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const input = inputRef.current;
+    if (!box || !input) return;
+    const measure = () => {
+      const w = box.offsetWidth;
+      const h = box.offsetHeight;
+      const s = w * INDENT_COLUMNS;
+      // The input's lobe: the input plus the box padding around it.
+      const step = input.offsetTop - (h - input.offsetTop - input.offsetHeight);
+      const d = roundedPolygonPath(
+        [
+          [s, 0],
+          [w, 0],
+          [w, h],
+          [0, h],
+          [0, step, OUTER_RADIUS],
+          [s, step, NECK_RADIUS],
+        ],
+        OUTER_RADIUS,
+        NECK_RADIUS,
+      );
+      setShape({ d, indent: s });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    observer.observe(input);
+    return () => observer.disconnect();
+  }, []);
+  return { boxRef, inputRef, shape };
+}
+
 /**
  * A chat, as in an agent app: sent prompts stack above the input. Each new
  * one opens its space under the others and pushes them up, past the top.
@@ -426,23 +476,29 @@ export function AgentPrompt({ session }: { session: AgentSession }) {
   const busy = typing.length > 0;
   // Just before a long prompt reaches the edge, the box opens a second line.
   const twoLines = typing.length > WRAP_AT;
+  const { boxRef, inputRef, shape } = useSoftNeck();
   return (
-    <div
-      aria-hidden="true"
-      className="flex w-full max-w-[380px] flex-col gap-2 rounded-[24px] border border-[rgb(255_255_255/0.6)] bg-[rgb(255_255_255/0.62)] p-2 backdrop-blur-[24px]"
-    >
-      <div className="flex h-[72px] flex-col justify-end overflow-hidden min-[880px]:h-[96px] [mask-image:linear-gradient(to_bottom,transparent,#000_36px)]">
+    <div ref={boxRef} aria-hidden="true" className="relative flex w-full max-w-[380px] flex-col gap-2 p-2">
+      {shape ? (
+        <GlassShape d={shape.d} />
+      ) : (
+        <span className="absolute inset-0 rounded-[24px] border border-[rgb(255_255_255/0.6)] bg-[rgb(255_255_255/0.62)]" />
+      )}
+      <div
+        className="relative flex h-[72px] flex-col justify-end overflow-hidden min-[880px]:h-[96px] [mask-image:linear-gradient(to_bottom,transparent,#000_36px)]"
+        style={{ marginLeft: shape ? shape.indent : '12.5%' }}
+      >
         {sent.map((bubble) => (
           <Reveal key={bubble.key} open>
             <div className="flex justify-end pt-2">
-              <p className="max-w-[85%] rounded-[18px] bg-[rgb(255_255_255/0.95)] px-3.5 py-2.5 text-[14px]/[1.3] text-[#1f2124]">
+              <p className="max-w-full rounded-[18px] bg-[rgb(255_255_255/0.95)] px-3.5 py-2.5 text-[14px]/[1.3] text-[#1f2124]">
                 {bubble.text}
               </p>
             </div>
           </Reveal>
         ))}
       </div>
-      <div className="flex items-end gap-2 rounded-[20px] bg-[rgb(255_255_255/0.55)] py-1 pr-1 pl-3.5">
+      <div ref={inputRef} className="relative flex items-end gap-2 rounded-[20px] bg-[rgb(255_255_255/0.55)] py-1 pr-1 pl-3.5">
         {/* Typed from the left; a long prompt wraps to a second line and the box grows. */}
         <p
           className={`min-w-0 flex-1 py-1.5 text-[14px]/[20px] motion-safe:transition-[min-height] motion-safe:duration-300 ${
