@@ -12,6 +12,16 @@ export type UpdateEntry = {
 export const UPDATES: UpdateEntry[] = [
   {
     date: '09.12.2026',
+    title: 'Tidier menu panels',
+    items: [
+      'In Organize the views and buttons stay put while only your feeds and tags scroll',
+      'Filtering by tags? "Clear" next to Feeds shows every feed again',
+      'Panel buttons are a little larger and easier to tap',
+      'A small "?" next to MCP and Donate explains what they do',
+    ],
+  },
+  {
+    date: '09.12.2026',
     title: 'Clearer Add feed',
     items: [
       'Add feed now always shows the site’s RSS feeds before you subscribe, also when you paste a section like /reviews',
