@@ -32,6 +32,10 @@ and Miniflux subscribes to `/feeds/web/<token>` like to any other feed.
 - Our Atom answers carry an ETag, so Miniflux's hourly checks are cheap.
 - Max 20 web feeds per user, 20 detections per 10 minutes, 2 MB per page,
   robots.txt respected, only public hosts (same SSRF guard as feed discovery).
+- The SSRF guard lives in `lib/publicFetch.ts`: `isPublicHttpUrl` checks the
+  URL before every request and redirect hop (private, reserved and
+  IPv4-mapped IPv6 ranges), and `publicFetch` checks the address again when
+  the socket connects, so DNS rebinding can't reach our containers either.
 - After 3 failed checks in a row the feed gets one post saying Komorebi can't
   read the page anymore. Organize also marks feeds without posts for a month.
 

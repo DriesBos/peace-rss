@@ -1,8 +1,7 @@
 import 'server-only';
 
 import { createHash } from 'node:crypto';
-import { lookup } from 'node:dns/promises';
-import { isIP } from 'node:net';
+import { isPublicHttpUrl, publicFetch, type PublicResponse } from '@/lib/publicFetch';
 import { postDatesFromFeedText, statsFromDates, type FeedStats } from '@/lib/feedStats';
 
 /**
@@ -32,48 +31,7 @@ type Verdict =
   /** `blocked`: the site answered 401/403/429/503, as bot walls do. */
   | { kind: 'unknown'; blocked?: boolean };
 
-function isPrivateAddress(address: string): boolean {
-  const v4 = address.startsWith('::ffff:') ? address.slice(7) : address;
-  if (isIP(v4) === 4) {
-    const [a = 0, b = 0] = v4.split('.').map(Number);
-    return (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      a >= 224
-    );
-  }
-  const v6 = address.toLowerCase();
-  return (
-    v6 === '::' ||
-    v6 === '::1' ||
-    v6.startsWith('fc') ||
-    v6.startsWith('fd') ||
-    v6.startsWith('fe8') ||
-    v6.startsWith('fe9') ||
-    v6.startsWith('fea') ||
-    v6.startsWith('feb')
-  );
-}
-
-/** Only public http(s) hosts: never our own containers or the LAN. */
-export async function isPublicHttpUrl(url: URL): Promise<boolean> {
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
-  const host = url.hostname.replace(/^\[|\]$/g, '');
-  if (!host.includes('.') && isIP(host) === 0) return false;
-  try {
-    const addresses = isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
-    return addresses.length > 0 && addresses.every(({ address }) => !isPrivateAddress(address));
-  } catch {
-    return false;
-  }
-}
-
-async function readHead(res: Response): Promise<string> {
+async function readHead(res: PublicResponse): Promise<string> {
   if (!res.body) return '';
   const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -136,14 +94,13 @@ async function verifyCandidate(rawUrl: string): Promise<Verdict> {
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
       if (!(await isPublicHttpUrl(url))) return { kind: 'unknown' };
-      const res = await fetch(url, {
+      const res = await publicFetch(url, {
         headers: {
           'User-Agent': USER_AGENT,
           Accept:
             'application/rss+xml, application/atom+xml, application/feed+json, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5',
         },
         redirect: 'manual',
-        cache: 'no-store',
         signal: controller.signal,
       });
       const location = res.headers.get('location');

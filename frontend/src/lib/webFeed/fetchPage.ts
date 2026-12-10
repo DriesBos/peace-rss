@@ -2,7 +2,7 @@ import 'server-only';
 import { apiCopy } from '@/content/api';
 
 import { authPool } from '@/lib/authDb';
-import { isPublicHttpUrl } from '@/lib/feedVerify';
+import { isPublicHttpUrl, publicFetch, type PublicResponse } from '@/lib/publicFetch';
 
 /**
  * Fetches pages for Web feeds, politely and once for everyone:
@@ -51,7 +51,7 @@ export class PageFetchError extends Error {
   }
 }
 
-async function readBody(res: Response): Promise<string> {
+async function readBody(res: PublicResponse): Promise<string> {
   if (!res.body) return '';
   const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -108,10 +108,9 @@ async function fetchLive(
       };
       if (conditional?.etag) headers['If-None-Match'] = conditional.etag;
       if (conditional?.lastModified) headers['If-Modified-Since'] = conditional.lastModified;
-      const res = await fetch(url, {
+      const res = await publicFetch(url, {
         headers,
         redirect: 'manual',
-        cache: 'no-store',
         signal: controller.signal,
       });
       const location = res.headers.get('location');
