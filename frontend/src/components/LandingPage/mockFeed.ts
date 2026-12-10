@@ -6,11 +6,11 @@
 export type MockSourceId = 'friend' | 'podcast' | 'letter' | 'science' | 'doc';
 
 export const MOCK_SOURCES: { id: MockSourceId; name: string }[] = [
-  { id: 'friend', name: 'A friend’s blog' },
-  { id: 'podcast', name: 'A design podcast' },
-  { id: 'letter', name: 'A weekly newsletter' },
-  { id: 'science', name: 'A slow science journal' },
-  { id: 'doc', name: 'A YouTube documentary' },
+  { id: 'friend', name: 'Friend’s blog' },
+  { id: 'podcast', name: 'Design podcast' },
+  { id: 'letter', name: 'Weekly newsletter' },
+  { id: 'science', name: 'Slow science journal' },
+  { id: 'doc', name: 'YouTube documentary' },
 ];
 
 export type MockPost = {

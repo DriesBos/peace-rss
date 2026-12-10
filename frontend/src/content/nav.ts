@@ -373,9 +373,8 @@ export const navCopy = {
 
   /** Support form labels (messages are under `support`). */
   supportForm: {
-    helpLabel: 'About donating',
     intro:
-      'Komorebi is free, ad-free and made by one person. Make a one-time donation. No account or subscription.',
+      'Komorebi is a work in progress that is built by one person. It’s free and ad-free. If you enjoy reading here, support it with a donation.',
     amount: 'Amount',
     other: 'Other',
     amountInEuro: (min: number, max: number) => `Amount in euro, €${min} to €${max}`,

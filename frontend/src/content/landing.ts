@@ -46,6 +46,7 @@ export const landingCopy = {
   },
 
   feedback: {
+    intro: 'Komorebi is a work in progress, so your feedback helps a lot. Be as detailed as you can.',
     emailLabel: 'Your email',
     messageLabel: 'Message',
     messagePlaceholder: 'An idea, a bug, a feed that won’t load…',
@@ -77,11 +78,11 @@ export const landingCopy = {
   /** The landing page (signed out). */
   hero: {
     title: 'Komorebi',
-    lead: 'A calm reader for the blogs, newsletters, podcasts and channels you chose. No algorithm, just light through the leaves.',
+    lead: 'A joyful reader that brings the blogs, newsletters, podcasts and channels you curate into a comfy nook, free of ads and trackers.',
     cta: 'Start reading',
   },
   closing: {
-    title: 'Enjoy reading in light.',
+    title: 'Enjoy your reading.',
     cta: 'Start reading',
   },
   /** The not-found page (any unknown URL), signed in or out. */
@@ -99,17 +100,17 @@ export const landingCopy = {
   },
   features: {
     sources: {
-      title: 'No algorithm. Just the dots you pick.',
-      text: 'Follow blogs, websites, podcasts and YouTube, not just RSS. Switch sources on and off. The list only ever shows what you chose, newest first.',
+      title: 'No algorithm. Just the feed you build.',
+      text: 'Follow blogs, websites, podcasts and YouTube, not just RSS. Switch sources on and off.',
     },
     formats: {
-      title: 'Build the feed that inspires you.',
-      text: 'Create attention for blogs, websites, newsletters, podcasts and videos that give you focus and energy.',
+      title: 'A comfy nook to read in.',
+      text: 'Ditch ads and trackers for a private space that gives energy, and builds focus.',
       pickerLabel: 'Show the page for',
     },
     agent: {
       title: 'Curate by hand or let your agent do the work.',
-      text: 'Add journalists you admire, or give your agent a list of favorites.',
+      text: 'Add people you admire, or give your agent a list of favorites.',
     },
   },
   footer: {
@@ -130,10 +131,10 @@ export const landingCopy = {
   /** Donate link, modal and /support page. Payment copy says donation (Dries's decision, Dec 8). */
   tip: {
     link: 'Donate',
-    title: 'Donate',
-    lead: 'Komorebi is free, without ads, made by one person. If it brings you calm, you can make a one-time donation.',
+    title: 'Made by hand',
+    lead: 'Komorebi is a work in progress that is built by one person. It’s free and ad-free. If you enjoy reading here, support it with a donation.',
     pageLead:
-      'Komorebi has no ads, no tracking cookies and no subscription. It is made by one person and runs on a small server in Frankfurt. If it gives you calmer reading, a one-time donation helps keep it that way.',
+      'Komorebi is a work in progress that is built by one person. It’s free and ad-free. If you enjoy reading here, support it with a donation.',
   },
   backToHome: 'Back to home',
   lastUpdated: (date: string) => `Last updated ${date}`,
@@ -151,7 +152,7 @@ export const landingCopy = {
         sortTags: 'Show my most used tags first',
         travel: 'Tag everything about Japan as Travel.',
         writers: 'Follow these three journalists and group them under Writers.',
-        rename: 'Rename Reading to Next reads, and A friend’s blog to Sarah’s journey.',
+        rename: 'Rename Reading to Next reads, and Friend’s blog to Sarah’s journey.',
       },
     },
     read: {
@@ -166,7 +167,7 @@ export const landingCopy = {
     },
     listen: {
       title: '41. The long middle',
-      source: 'A design podcast',
+      source: 'Design podcast',
       episode: 'The long middle',
       paragraphs: [
         'Most projects start with energy and end with relief. It’s the middle that nobody talks about, the long stretch where the idea is no longer new and not yet finished.',
@@ -183,7 +184,7 @@ export const landingCopy = {
     },
     watch: {
       title: 'First snow at the Golden Pavilion',
-      source: 'A YouTube documentary',
+      source: 'YouTube documentary',
       paragraphs: [
         'Seven quiet minutes at Kinkaku-ji on the morning of the first snow. No music, no voice, just the pond, the pavilion and the snow coming down.',
         'Filmed in one take from the far side of the water. The camera never moves; only the snow does, and now and then a crow crosses the frame.',

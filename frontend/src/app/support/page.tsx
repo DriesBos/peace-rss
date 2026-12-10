@@ -6,7 +6,7 @@ import { BackButton } from '@/components/BackButton/BackButton';
 import { PageShell } from '@/components/PageShell/PageShell';
 import { SupportForm } from '@/components/Support/SupportForm';
 
-export const metadata: Metadata = { title: landingCopy.tip.title };
+export const metadata: Metadata = { title: landingCopy.tip.link };
 
 /**
  * Public support page: linked from the sign-in page and About. A wallet

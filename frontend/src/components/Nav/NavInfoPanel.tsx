@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { navCopy } from '@/content/nav';
+import { landingCopy } from '@/content/landing';
 import Link from 'next/link';
 import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
 import { IconArrowShortRight } from '@/components/icons/IconArrowShortRight';
@@ -10,7 +11,7 @@ import { SupportForm } from '@/components/Support/SupportForm';
 import { FeedbackForm } from '@/components/Feedback/FeedbackForm';
 import { authClient } from '@/lib/authClient';
 import { lastUpdateLabel } from '@/lib/updates';
-import { LabelCount, NavLinkRow, NotchDivider, PanelHeader } from './navUi';
+import { LabelCount, NavLinkRow, NotchDivider, Note, PanelHeader } from './navUi';
 
 const rowClass =
   'flex h-10 w-full shrink-0 items-center justify-between gap-2 rounded-(--nav-radius-item) pr-3 pl-2.5 text-body/[1.25] text-(--nav-fg)';
@@ -73,11 +74,9 @@ export function NavInfoPanel() {
     // Extra bottom padding (8px with the panel's 4px) shows the panel ends here.
     return (
       <div className="flex flex-col gap-1 pb-1">
-        <PanelHeader
-          title={navCopy.info.donate}
-          onBack={() => setPushed(null)}
-          help={{ label: navCopy.supportForm.helpLabel, text: navCopy.supportForm.intro }}
-        />
+        <PanelHeader title={navCopy.info.donate} onBack={() => setPushed(null)} />
+        <Note>{navCopy.supportForm.intro}</Note>
+        <NotchDivider />
         <SupportForm variant="nav" />
       </div>
     );
@@ -86,6 +85,12 @@ export function NavInfoPanel() {
     return (
       <div className="nav-type flex flex-col gap-1 pb-1">
         <PanelHeader title={feedbackSent ? navCopy.info.feedbackSent : navCopy.info.feedback} onBack={() => setPushed(null)} />
+        {feedbackSent ? null : (
+          <>
+            <Note>{landingCopy.feedback.intro}</Note>
+            <NotchDivider />
+          </>
+        )}
         {/* The account's email, still editable (replies may go elsewhere).
             Once sent, it returns to the Info list after 5 seconds. */}
         <FeedbackForm

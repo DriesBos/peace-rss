@@ -28,14 +28,17 @@ export function FeedbackModal({ open, onClose }: { open: boolean; onClose: () =>
       {/* Mounted only while open, so each opening starts empty; the email
           used to sign in on this device is filled in. */}
       {open ? (
-        <FeedbackForm
-          variant="landing"
-          source="landing"
-          defaultEmail={storedEmail()}
-          emailRef={emailRef}
-          onSent={() => setSent(true)}
-          onDone={close}
-        />
+        <div className="-mt-2 flex flex-col gap-6">
+          {sent ? null : <p className="text-[15px]/[1.45] text-[#4b4f54]">{landingCopy.feedback.intro}</p>}
+          <FeedbackForm
+            variant="landing"
+            source="landing"
+            defaultEmail={storedEmail()}
+            emailRef={emailRef}
+            onSent={() => setSent(true)}
+            onDone={close}
+          />
+        </div>
       ) : null}
     </LandingModal>
   );
