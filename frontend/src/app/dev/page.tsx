@@ -18,6 +18,11 @@ const TOOLS = [
     about: 'Draw shapes on a grid, round the corners, connect diagonals, export SVG.',
   },
   {
+    href: '/dev/feed',
+    name: 'Landing feed posts',
+    about: 'Feature 1 phone as one long screen, every source on.',
+  },
+  {
     href: '/dev/copy',
     name: 'Copy',
     about: 'Every string in src/content on one page.',
