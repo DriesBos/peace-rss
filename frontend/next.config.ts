@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // Don't advertise the framework in an X-Powered-By header.
   poweredByHeader: false,
+  // undici (lib/publicFetch.ts) is plain Node code: load it from
+  // node_modules instead of bundling it, which keeps the VPS build in memory.
+  serverExternalPackages: ["undici"],
   // The Docker build on the VPS skips the type check: CI (check.yml) runs
   // `tsc --noEmit` before every deploy, and the check alone runs the small
   // server out of memory.
