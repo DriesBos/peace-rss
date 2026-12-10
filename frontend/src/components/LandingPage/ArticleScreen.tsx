@@ -65,8 +65,8 @@ function ReadPage() {
       <p className={body}>{landingCopy.demo.read.paragraphs[0]}</p>
       <figure className="flex flex-col gap-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/landing/article/lead.webp" alt="" width={374} height={280} loading="lazy" className="w-full" />
-        <figcaption className={`text-[14px]/[1.25] ${muted}`}>{landingCopy.demo.read.caption}</figcaption>
+        <img src="/landing/article/read-full.webp" alt="" width={748} height={1123} loading="lazy" className="h-auto w-full" />
+        <figcaption className={`truncate text-[14px]/[1.25] ${muted}`}>{landingCopy.demo.read.caption}</figcaption>
       </figure>
       {landingCopy.demo.read.paragraphs.slice(1).map((text) => (
         <p key={text} className={body}>
@@ -273,6 +273,11 @@ function ListenPage({ active, ...callbacks }: PlayerCallbacks & { active: boolea
   );
 }
 
+/** The Watch clip on Mux (asset 01pBe501JBM8a9lOnTDGm9sFLJd1Ovs3vm13Q2101HqnqA): a static MP4, 12 s, black and white. */
+const WATCH_PLAYBACK_ID = 'Vz6ibAAmhABMkXkT6DRBnM001BGGZU4xYruNiFPAgTsQ';
+const WATCH_MP4 = `https://stream.mux.com/${WATCH_PLAYBACK_ID}/highest.mp4`;
+const WATCH_POSTER = `https://image.mux.com/${WATCH_PLAYBACK_ID}/thumbnail.webp?time=0`;
+
 function WatchPage({ active }: { active: boolean }) {
   const reduced = useReducedMotion();
   const [ref, inView] = useInView<HTMLVideoElement>();
@@ -296,13 +301,12 @@ function WatchPage({ active }: { active: boolean }) {
           loop
           playsInline
           preload="metadata"
-          poster="/landing/article/kinkakuji-poster.webp"
+          poster={WATCH_POSTER}
           width={374}
           height={280}
           className="block aspect-4/3 w-full bg-[#eee] object-cover"
         >
-          <source src="/landing/article/kinkakuji.webm" type="video/webm" />
-          <source src="/landing/article/kinkakuji.mp4" type="video/mp4" />
+          <source src={WATCH_MP4} type="video/mp4" />
         </video>
         <button
           type="button"
