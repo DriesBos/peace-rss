@@ -5,7 +5,7 @@ import { landingCopy } from '@/content/landing';
 import gsap from 'gsap';
 import { Flip } from 'gsap/Flip';
 import { IconArrowShortRight } from '@/components/icons/IconArrowShortRight';
-import { MOCK_SOURCES, type MockSourceId } from './mockFeed';
+import { MOCK_POSTS, sourceName } from './mockFeed';
 import { GlassShape } from './GlassShape';
 import { roundedPolygonPath } from '@/lib/nav/shapePath';
 
@@ -15,60 +15,56 @@ gsap.registerPlugin(Flip);
 /* The session: four prompts on a loop that never starts over.         */
 /* ------------------------------------------------------------------ */
 
-type Feed = { id: string; name: string };
+/** A post in a tag: one of feature 1's posts, with its thumbnail. */
+type Feed = { id: string; name: string; source: string; image: string };
 type Tag = { id: string; name: string; feeds: Feed[] };
 type ListState = Tag[];
 
-const sourceName = (id: MockSourceId) => MOCK_SOURCES.find((source) => source.id === id)?.name ?? '';
-
-const feed = (name: string): Feed => ({ id: name, name });
-
-/** The rename prompt's two edits, undone out of view before the next round. */
-const RENAME = {
-  tag: { from: 'Reading', to: 'Next reads' },
-  feed: { id: 'friend', from: sourceName('friend'), to: 'Sarah’s journey' },
+/** Feature 1's post with this title; `source` overrides who it's from. */
+const feed = (title: string, source?: string): Feed => {
+  const found = MOCK_POSTS.find((entry) => entry.title === title);
+  return { id: title, name: title, source: source ?? (found ? sourceName(found.source) : ''), image: found?.image ?? '' };
 };
+
+/** The rename prompt's edit, undone out of view before the next round. */
+const RENAME = { tag: { from: 'Reading', to: 'Next reads' } };
 
 const READING: Tag = {
   id: 'reading',
   name: RENAME.tag.from,
-  feeds: [
-    { id: RENAME.feed.id, name: RENAME.feed.from },
-    feed(sourceName('letter')),
-    feed(sourceName('science')),
-    feed('A city walks blog'),
-  ],
+  feeds: [feed('Small rituals'), feed('On keeping a commonplace book')],
 };
-const LISTENING: Tag = { id: 'listening', name: 'Listening', feeds: [feed(sourceName('podcast')), feed('A radio essay')] };
-const WATCHING: Tag = { id: 'watching', name: 'Watching', feeds: [feed(sourceName('doc'))] };
+const LISTENING: Tag = { id: 'listening', name: 'Listening', feeds: [feed('A return to focus'), feed('Designing for quiet')] };
+const WATCHING: Tag = { id: 'watching', name: 'Watching', feeds: [feed('Studies on color')] };
 
 /**
- * Two sets of invented sites and writers, used in turn, so each round adds
- * something new. The first two favorites of each set are about Japan.
+ * Two sets of sites and writers, used in turn, so each round adds something
+ * new. Each brings in its newest post from feature 1. The first two
+ * favorites of each set are about Japan.
  */
 const ROUNDS = {
   a: {
     favorites: [
-      { name: 'A garden in Kyoto', url: 'https://kyoto-garden.journal' },
-      { name: 'Notes from Tokyo', url: 'https://tokyo-notes.blog' },
-      { name: 'A bookbinder’s notes', url: 'https://notes.bookbinder.blog' },
+      { title: 'Tokyo finds', url: 'https://tokyo-finds.film' },
+      { title: 'Three days in Kinosaki Onsen', url: 'https://sarahs.journey.blog' },
+      { title: 'A day in Jimbocho', url: 'https://design.podcast' },
     ],
     writers: [
-      { name: 'Ada Wren', url: 'https://adawren.news' },
-      { name: 'Theo Lindqvist', url: 'https://lindqvist.letter' },
-      { name: 'Noor Halabi', url: 'https://noorhalabi.blog' },
+      { name: 'Ada Wren', url: 'https://adawren.news', title: 'Technology looking inward' },
+      { name: 'Theo Lindqvist', url: 'https://lindqvist.letter', title: 'The case for fewer tabs' },
+      { name: 'Noor Halabi', url: 'https://noorhalabi.blog', title: 'How moss survives a dry summer' },
     ],
   },
   b: {
     favorites: [
-      { name: 'A walk in Nara', url: 'https://nara-walks.blog' },
-      { name: 'An Osaka kitchen', url: 'https://osaka-kitchen.journal' },
-      { name: 'A letterpress studio', url: 'https://letterpress.studio' },
+      { title: 'The quiet mountain of Osorezan', url: 'https://osorezan.film' },
+      { title: 'Walking the Kamo River', url: 'https://kyoto-walks.blog' },
+      { title: 'Repairing with gold', url: 'https://kintsugi.podcast' },
     ],
     writers: [
-      { name: 'Mila Ferro', url: 'https://milaferro.news' },
-      { name: 'Sam Okoye', url: 'https://samokoye.letter' },
-      { name: 'Ruth Calder', url: 'https://ruthcalder.blog' },
+      { name: 'Mila Ferro', url: 'https://milaferro.news', title: 'The colour of fog' },
+      { name: 'Sam Okoye', url: 'https://samokoye.letter', title: 'Notes from an old kissaten' },
+      { name: 'Ruth Calder', url: 'https://ruthcalder.blog', title: 'Counting Hawks' },
     ],
   },
 } as const;
@@ -76,19 +72,18 @@ type Round = keyof typeof ROUNDS;
 
 const renameTag = (id: string, name: string) => (state: ListState) =>
   state.map((tag) => (tag.id === id ? { ...tag, name } : tag));
-const renameFeed = (id: string, name: string) => (state: ListState) =>
-  state.map((tag) => ({ ...tag, feeds: tag.feeds.map((entry) => (entry.id === id ? { ...entry, name } : entry)) }));
 
-/** Where the loop starts: last round's Writers and Travel on top, last round's renames done. */
-const START: ListState = [
-  { id: 'writers-b', name: 'Writers', feeds: ROUNDS.b.writers.map((w) => feed(w.name)) },
-  { id: 'travel-b', name: 'Travel', feeds: ROUNDS.b.favorites.slice(0, 2).map((f) => feed(f.name)) },
-  renameFeed(RENAME.feed.id, RENAME.feed.to)(renameTag(READING.id, RENAME.tag.to)([READING]))[0] ?? READING,
-  LISTENING,
-  WATCHING,
-];
+/** Each round starts from this list: it fades in, then the agent builds under Reading. */
+const BASE: ListState = [READING, LISTENING, WATCHING];
+const START = BASE;
+/** Rows of the base list: they fade in with the list, without opening one by one. */
+const BASE_IDS = new Set(BASE.flatMap((tag) => [tag.id, ...tag.feeds.map((entry) => `${tag.id}/${entry.id}`)]));
 
-const withoutTag = (id: string) => (state: ListState) => state.filter((tag) => tag.id !== id);
+/** A new tag goes in right under `after`, so the list grows in the middle of the screen. */
+const insertAfter = (after: string, tag: Tag) => (state: ListState) => {
+  const at = state.findIndex((entry) => entry.id === after);
+  return [...state.slice(0, at + 1), tag, ...state.slice(at + 1)];
+};
 const editTag = (id: string, edit: (tag: Tag) => Tag) => (state: ListState) =>
   state.map((tag) => (tag.id === id ? edit(tag) : tag));
 
@@ -97,13 +92,13 @@ type CodeLine = { key: string; text: string };
 /** The list as a small source file. */
 function codeLines(state: ListState): CodeLine[] {
   const lines: CodeLine[] = [
-    { key: 'import', text: 'import { tag, feed } from "komorebi";' },
+    { key: 'import', text: 'import { tag, post } from "komorebi";' },
     { key: 'gap-1', text: '' },
     { key: 'open', text: 'export const tags = [' },
   ];
   state.forEach((tag) => {
     lines.push({ key: `${tag.id}-open`, text: `  tag("${tag.name}", [` });
-    tag.feeds.forEach((entry) => lines.push({ key: `feed-${entry.id}`, text: `    feed("${entry.name}"),` }));
+    tag.feeds.forEach((entry) => lines.push({ key: `feed-${entry.id}`, text: `    post("${entry.name}"),` }));
     lines.push({ key: `${tag.id}-close`, text: '  ]),' });
   });
   lines.push({ key: 'close', text: '];' }, { key: 'gap-2', text: '' }, { key: 'export', text: 'export default tags;' });
@@ -111,8 +106,12 @@ function codeLines(state: ListState): CodeLine[] {
 }
 
 type Step = {
-  /** `quiet` steps tidy up what has scrolled out of view: no time, no marks. */
+  /** `quiet` steps change the list without a prompt or call: a reset, a hold or the fade-out. */
   kind: 'prompt' | 'call' | 'quiet';
+  /** A quiet step's length in ms (default 1). */
+  hold?: number;
+  /** While this step runs, the list is faded out. */
+  hidden?: boolean;
   text: string;
   apply?: (state: ListState) => ListState;
   /** The row the call works on: it turns active in the list. */
@@ -121,91 +120,69 @@ type Step = {
   rename?: { from: string; to: string };
 };
 
-/** Most feeds first; ties keep their order. */
-const byCount = (state: ListState) =>
-  state
-    .map((tag, index) => ({ tag, index }))
-    .sort((a, b) => b.tag.feeds.length - a.tag.feeds.length || a.index - b.index)
-    .map(({ tag }) => tag);
-
 /**
- * One round of the four prompts. New tags open at the top and push the rest
- * down; whatever is pushed below the fold is tidied away there, so the next
- * round can add it again. Run with set `a`, then `b`, and the list is back
- * where it began.
+ * One round: the base list fades in, then the agent adds Favorites under
+ * Reading, Travel under Favorites and Writers under Travel, and renames
+ * Reading. The round holds, fades out, and the next one starts fresh, so
+ * nothing ever travels far across the screen.
  */
 function round(set: Round): Step[] {
-  const other: Round = set === 'a' ? 'b' : 'a';
   const { favorites, writers } = ROUNDS[set];
   const fav = `fav-${set}`;
   const travel = `travel-${set}`;
   const team = `writers-${set}`;
   return [
+    { kind: 'quiet', text: '', apply: () => BASE, hold: 900 },
     { kind: 'prompt', text: landingCopy.demo.agent.prompts.favorites },
     {
       kind: 'call',
       text: 'create_tag({name: "Favorites"})',
-      apply: (state) => [{ id: fav, name: 'Favorites', feeds: [] }, ...state],
+      apply: insertAfter(READING.id, { id: fav, name: 'Favorites', feeds: [] }),
       target: `tag:${fav}`,
     },
     ...favorites.map(
-      (feed): Step => ({
+      (site): Step => ({
         kind: 'call',
-        text: `add_feed({url: "${feed.url}"})`,
-        apply: editTag(fav, (tag) => ({ ...tag, feeds: [...tag.feeds, { id: feed.name, name: feed.name }] })),
-        target: `feed:${feed.name}`,
+        text: `add_feed({url: "${site.url}"})`,
+        apply: editTag(fav, (tag) => ({ ...tag, feeds: [...tag.feeds, feed(site.title)] })),
+        target: `feed:${site.title}`,
       }),
     ),
-
-    // The list is pushed down: undo last round's renames out of view.
-    {
-      kind: 'quiet',
-      text: '',
-      apply: (state) => renameFeed(RENAME.feed.id, RENAME.feed.from)(renameTag(READING.id, RENAME.tag.from)(state)),
-    },
-
-    { kind: 'prompt', text: landingCopy.demo.agent.prompts.sortTags },
-    { kind: 'call', text: 'list_tags()', target: 'tag:reading' },
-    { kind: 'call', text: 'sort_tags({by: "feeds"})', apply: byCount, target: 'tag:reading' },
-    // Last round's Travel is now well below the fold.
-    { kind: 'quiet', text: '', apply: withoutTag(`travel-${other}`) },
 
     { kind: 'prompt', text: landingCopy.demo.agent.prompts.travel },
     {
       kind: 'call',
       text: 'create_tag({name: "Travel"})',
-      apply: (state) => [{ id: travel, name: 'Travel', feeds: [] }, ...state],
+      apply: insertAfter(fav, { id: travel, name: 'Travel', feeds: [] }),
       target: `tag:${travel}`,
     },
     ...favorites.slice(0, 2).map(
-      (feed): Step => ({
+      (site): Step => ({
         kind: 'call',
-        text: `move_feed({feed: "${feed.name}", tag: "Travel"})`,
+        text: `move_post({post: "${site.title}", tag: "Travel"})`,
         apply: (state) =>
-          editTag(travel, (tag) => ({ ...tag, feeds: [...tag.feeds, { id: feed.name, name: feed.name }] }))(
-            editTag(fav, (tag) => ({ ...tag, feeds: tag.feeds.filter((entry) => entry.id !== feed.name) }))(state),
+          editTag(travel, (tag) => ({ ...tag, feeds: [...tag.feeds, feed(site.title)] }))(
+            editTag(fav, (tag) => ({ ...tag, feeds: tag.feeds.filter((entry) => entry.id !== site.title) }))(state),
           ),
-        target: `feed:${feed.name}`,
+        target: `feed:${site.title}`,
       }),
     ),
-    { kind: 'quiet', text: '', apply: withoutTag(`writers-${other}`) },
 
     { kind: 'prompt', text: landingCopy.demo.agent.prompts.writers },
     {
       kind: 'call',
       text: 'create_tag({name: "Writers"})',
-      apply: (state) => [{ id: team, name: 'Writers', feeds: [] }, ...state],
+      apply: insertAfter(travel, { id: team, name: 'Writers', feeds: [] }),
       target: `tag:${team}`,
     },
     ...writers.map(
       (writer): Step => ({
         kind: 'call',
         text: `add_feed({url: "${writer.url}"})`,
-        apply: editTag(team, (tag) => ({ ...tag, feeds: [...tag.feeds, feed(writer.name)] })),
-        target: `feed:${writer.name}`,
+        apply: editTag(team, (tag) => ({ ...tag, feeds: [...tag.feeds, feed(writer.title, writer.name)] })),
+        target: `feed:${writer.title}`,
       }),
     ),
-    { kind: 'quiet', text: '', apply: withoutTag(fav) },
 
     { kind: 'prompt', text: landingCopy.demo.agent.prompts.rename },
     {
@@ -215,15 +192,13 @@ function round(set: Round): Step[] {
       target: `tag:${READING.id}`,
       rename: RENAME.tag,
     },
-    {
-      kind: 'call',
-      text: `rename_feed({feed: "${RENAME.feed.from}", name: "${RENAME.feed.to}"})`,
-      apply: renameFeed(RENAME.feed.id, RENAME.feed.to),
-      target: `feed:${RENAME.feed.id}`,
-      rename: RENAME.feed,
-    },
+    { kind: 'quiet', text: '', hold: 2500 },
+    { kind: 'quiet', text: '', hold: 800, hidden: true },
   ];
 }
+
+/** Steps in one round (both sets have the same shape). */
+const ROUND_LENGTH = round('a').length;
 
 const SCRIPT: Step[] = [...round('a'), ...round('b')];
 
@@ -288,7 +263,7 @@ const PAUSE_TYPED_MS = { prompt: 450, call: 300, quiet: 0 };
 const PAUSE_AFTER_MS = { prompt: 450, call: 900, quiet: 1 };
 
 const DURATIONS = SCRIPT.map((step, i) => {
-  if (step.kind === 'quiet') return { mark: 0, typed: 0, done: 0, total: 1 };
+  if (step.kind === 'quiet') return { mark: 0, typed: 0, done: 0, total: step.hold ?? 1 };
   let mark = 0;
   let typed = step.text.length * CHAR_MS.prompt;
   if (step.kind === 'call') {
@@ -306,7 +281,7 @@ const DURATIONS = SCRIPT.map((step, i) => {
 const OFFSETS = DURATIONS.reduce<number[]>((list, d, i) => [...list, (list[i] ?? 0) + d.total], [0]);
 const CYCLE = OFFSETS[SCRIPT.length] ?? 1;
 /** With reduced motion: round `a` done, everything in view. */
-const FINAL_TIME = (OFFSETS[round('a').length - 1] ?? 0) + CYCLE * 2;
+const FINAL_TIME = (OFFSETS[ROUND_LENGTH - 2] ?? 0) + CYCLE * 2;
 
 /** Where the session is at `time`: the running step (counted from the start) and its progress. */
 function position(time: number) {
@@ -568,19 +543,19 @@ function highlight(code: string): ReactNode[] {
  * Opens its space first, then fades in; going, fades first, then closes.
  * Mounted open, it does the same from nothing (via @starting-style).
  */
-function Reveal({ open, children }: { open: boolean; children: ReactNode }) {
+function Reveal({ open, appear = true, children }: { open: boolean; appear?: boolean; children: ReactNode }) {
   return (
     <div
       className={`grid ${
         open
-          ? 'grid-rows-[1fr] motion-safe:[transition:grid-template-rows_450ms_cubic-bezier(0.22,1,0.36,1)] motion-safe:starting:grid-rows-[0fr]'
+          ? `grid-rows-[1fr] motion-safe:[transition:grid-template-rows_450ms_cubic-bezier(0.22,1,0.36,1)] ${appear ? 'motion-safe:starting:grid-rows-[0fr]' : ''}`
           : 'grid-rows-[0fr] motion-safe:[transition:grid-template-rows_450ms_cubic-bezier(0.22,1,0.36,1)_300ms]'
       }`}
     >
       <div
         className={`overflow-hidden ${
           open
-            ? 'translate-y-0 opacity-100 motion-safe:[transition:opacity_500ms_ease-out_400ms,translate_600ms_cubic-bezier(0.22,1,0.36,1)_400ms] motion-safe:starting:translate-y-1 motion-safe:starting:opacity-0'
+            ? `translate-y-0 opacity-100 motion-safe:[transition:opacity_500ms_ease-out_400ms,translate_600ms_cubic-bezier(0.22,1,0.36,1)_400ms] ${appear ? 'motion-safe:starting:translate-y-1 motion-safe:starting:opacity-0' : ''}`
             : 'translate-y-1 opacity-0 motion-safe:[transition:opacity_300ms_ease-in,translate_300ms_ease-in]'
         }`}
       >
@@ -619,6 +594,24 @@ function TagRow({
         {count !== undefined ? (
           <span className="-mt-0.5 shrink-0 text-[10px]/[1] text-[rgb(0_0_0/0.58)] tabular-nums">{count}</span>
         ) : null}
+      </span>
+    </div>
+  );
+}
+
+/** A post under a tag: thumbnail, title and who it's from, as in feature 1. */
+function PostRow({ entry, active }: { entry: Feed; active: boolean }) {
+  return (
+    <div
+      className={`ml-4 flex items-center gap-2.5 rounded-[12px] p-1 motion-safe:transition-colors motion-safe:duration-500 ${
+        active ? 'bg-[rgb(255_255_255/0.95)]' : ''
+      }`}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={entry.image} alt="" width={48} height={36} className="aspect-4/3 w-12 shrink-0 rounded-[4px] object-cover" />
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-[14px]/[1.3] text-[hsl(0_0%_7%)]">{entry.name}</span>
+        <span className="truncate text-[12px]/[1.3] text-[rgb(0_0_0/0.5)]">{entry.source}</span>
       </span>
     </div>
   );
@@ -672,21 +665,29 @@ export function AgentScreen({ session }: { session: AgentSession }) {
   const { ref: rootRef, time } = session;
 
   const target = useMemo(() => stateAt(time), [time]);
-  const [view, setView] = useState(() => ({ state: target, shown: shownList([], target) }));
+  const now = position(time);
+  const roundIndex = Math.floor(now.step / ROUND_LENGTH);
+  const hidden = Boolean(SCRIPT[now.index]?.hidden);
+  const [view, setView] = useState(() => ({ round: roundIndex, state: target, shown: shownList([], target) }));
   const flipState = useRef<Flip.FlipState | null>(null);
 
   // When a call lands: if the same tags only change order, note where they
   // are; then draw the new list...
   useEffect(() => {
+    // A new round starts from scratch: the list is drawn whole and fades in as one.
+    if (roundIndex !== view.round) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setView({ round: roundIndex, state: target, shown: shownList([], target) });
+      return;
+    }
     if (JSON.stringify(target) === JSON.stringify(view.state)) return;
     const list = listRef.current;
     const before = view.state.map((tag) => tag.id);
     const after = target.map((tag) => tag.id);
     const reordered = before.join() !== after.join() && [...before].sort().join() === [...after].sort().join();
     if (list && reordered) flipState.current = Flip.getState(list.querySelectorAll('[data-flip-id]'));
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setView((current) => ({ state: target, shown: shownList(current.shown, target) }));
-  }, [target, view.state]);
+    setView((current) => ({ ...current, state: target, shown: shownList(current.shown, target) }));
+  }, [target, view.state, view.round, roundIndex]);
 
   // ...and move them from their old places to the new ones.
   useLayoutEffect(() => {
@@ -697,7 +698,6 @@ export function AgentScreen({ session }: { session: AgentSession }) {
     Flip.from(saved, { targets: list.querySelectorAll('[data-flip-id]'), duration: 0.8, ease: 'power2.inOut' });
   }, [view]);
 
-  const now = position(time);
   const current = SCRIPT[now.index];
   const timing = DURATIONS[now.index];
   const active = activeAt(now.index);
@@ -739,12 +739,18 @@ export function AgentScreen({ session }: { session: AgentSession }) {
 
   return (
     <div ref={rootRef} className="flex h-full flex-col">
-      <div className="h-[60%] overflow-clip bg-[#f2f2f1] px-3 pt-9">
-        <div ref={listRef} className="flex flex-col">
-          <h3 className="px-2.5 pb-2 text-[12px]/[1] tracking-[0.06em] text-[rgb(0_0_0/0.42)]">{landingCopy.demo.agent.tags}</h3>
+      {/* No heading: the list starts just above the top edge and runs past the bottom. */}
+      <div className="h-[60%] overflow-clip bg-[#f2f2f1] px-3">
+        <div
+          key={view.round}
+          ref={listRef}
+          className={`-mt-3 flex flex-col motion-safe:transition-opacity motion-safe:duration-700 motion-safe:starting:opacity-0 ${
+            hidden ? 'opacity-0' : 'opacity-100'
+          }`}
+        >
           {view.shown.map((tag) => (
             <div key={tag.id} data-flip-id={tag.id}>
-              <Reveal open={tag.open}>
+              <Reveal open={tag.open} appear={!BASE_IDS.has(tag.id)}>
                 <div className="flex flex-col pb-4">
                   <TagRow
                     label={label(`tag:${tag.id}`, tag.name)}
@@ -753,14 +759,9 @@ export function AgentScreen({ session }: { session: AgentSession }) {
                     active={active.has(`tag:${tag.id}`)}
                   />
                   {tag.feeds.map((entry) => (
-                    <Reveal key={entry.id} open={entry.open}>
+                    <Reveal key={entry.id} open={entry.open} appear={!BASE_IDS.has(`${tag.id}/${entry.id}`)}>
                       <div className="pt-1">
-                        <TagRow
-                          indent
-                          label={label(`feed:${entry.id}`, entry.name)}
-                          caret={renaming?.target === `feed:${entry.id}`}
-                          active={active.has(`feed:${entry.id}`)}
-                        />
+                        <PostRow entry={entry} active={active.has(`feed:${entry.id}`)} />
                       </div>
                     </Reveal>
                   ))}
