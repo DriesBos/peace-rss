@@ -15,7 +15,7 @@
         "list": [
           "**Your email address**, to sign you in with an emailed link (there are no passwords) and to write to you about your account. Basis: running the service you signed up for.",
           "**Sign-in sessions**: one per device, with that device’s IP address and browser name, kept for up to 90 days so you stay signed in and so we can spot misuse. Basis: running the service, and our interest in keeping accounts safe.",
-          "**Your reader**: the feeds you follow, your tags, what you have read and starred, and the articles fetched for you. Basis: running the service.",
+          "**Your reader**: the feeds you follow, your tags, what you have read and saved, and the articles fetched for you. Basis: running the service.",
           "**Security counters**: IP addresses are counted for a few minutes to limit how many sign-in links and requests can be sent. Basis: our interest in keeping the service safe.",
           "**An MCP token**, only if you connect an AI agent. It is stored hashed and encrypted, and making a new one cuts off the old one. Basis: running the service.",
           "**Newsletter sign-up**: only if you tick the box, your email address, the date you signed up and the date you confirmed it by signing in. Basis: your consent, which you can withdraw at any time.",

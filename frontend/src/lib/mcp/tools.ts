@@ -12,7 +12,7 @@ import {
   agentListTags,
   agentRenameTag,
   agentSetFeedTags,
-  agentSetStar,
+  agentSetSaved,
   agentUpdateFeed,
 } from '@/lib/agentApi';
 import type { ReaderContext } from '@/lib/reader/account';
@@ -215,13 +215,13 @@ const TOOLS: McpTool[] = [
     name: 'find_posts',
     title: 'Find posts',
     description:
-      'Find posts (titles and links, newest first) by text, feed or starred, so they can be starred or unstarred. Returns at most 50.',
+      'Find posts (titles and links, newest first) by text, feed or saved, so they can be saved or unsaved. Returns at most 50.',
     inputSchema: {
       type: 'object',
       properties: {
         search: { type: 'string', description: 'Words in the title or text.' },
         feed_id: { type: 'integer', minimum: 1, description: 'Only posts from this feed.' },
-        starred: { type: 'boolean', description: 'true = only starred posts.' },
+        saved: { type: 'boolean', description: 'true = only saved posts.' },
         limit: { type: 'integer', minimum: 1, maximum: 50, default: 20 },
       },
       additionalProperties: false,
@@ -231,27 +231,27 @@ const TOOLS: McpTool[] = [
       agentFindEntries(ctx.userId, {
         search: optionalString(args, 'search'),
         feed_id: args.feed_id === undefined ? undefined : idArg(args, 'feed_id'),
-        starred: args.starred === true,
+        saved: args.saved === true,
         limit: typeof args.limit === 'number' ? args.limit : undefined,
       }),
   },
   {
-    name: 'set_post_star',
-    title: 'Star or unstar a post',
-    description: 'Star (starred: true) or unstar (starred: false) one post, by id from find_posts.',
+    name: 'set_post_saved',
+    title: 'Save or unsave a post',
+    description: 'Save (saved: true) or unsave (saved: false) one post, by id from find_posts.',
     inputSchema: {
       type: 'object',
       properties: {
         post_id: { type: 'integer', minimum: 1 },
-        starred: { type: 'boolean' },
+        saved: { type: 'boolean' },
       },
-      required: ['post_id', 'starred'],
+      required: ['post_id', 'saved'],
       additionalProperties: false,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: async (ctx, args) => {
-      if (typeof args.starred !== 'boolean') throw new PublicApiError(apiCopy.mcp.starredBoolean, 400);
-      return { post: await agentSetStar(ctx, idArg(args, 'post_id'), args.starred) };
+      if (typeof args.saved !== 'boolean') throw new PublicApiError(apiCopy.mcp.savedBoolean, 400);
+      return { post: await agentSetSaved(ctx, idArg(args, 'post_id'), args.saved) };
     },
   },
   {

@@ -11,6 +11,16 @@ export type UpdateEntry = {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    date: '10.12.2026',
+    title: 'Star is now Save',
+    items: [
+      'Starred posts are now called Saved, with a bookmark icon in the article footer',
+      'The bookmark fills in once a post is saved; tap it again to unsave',
+      'Find them under Organize > Saved',
+      'Press "s" to save or unsave the open post',
+    ],
+  },
+  {
     date: '09.12.2026',
     title: 'Tidier menu panels',
     items: [

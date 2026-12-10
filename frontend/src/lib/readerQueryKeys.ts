@@ -2,7 +2,7 @@ export type EntriesQueryParams = {
   pageSize: number;
   searchMode: boolean;
   searchQuery: string;
-  isStarredView: boolean;
+  isSavedView: boolean;
   selectedTagIds: number[];
   statusFilter: 'unread' | 'all';
   stacked: boolean;

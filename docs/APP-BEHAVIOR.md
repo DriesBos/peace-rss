@@ -10,7 +10,7 @@
 ## Entry Loading
 
 - Lists are read from our own `reader` tables (see Tags And The Reader Database). Feeds with `hide_globally=true` stay out of `Unread` and `All` until a tag is selected.
-- List layout (Menu > Settings (cog) > List, a two-option toggle in the row, stored per device in `localStorage`): `Stacked` (default) or `Chronological`. Stacked shows one card per source: its newest post that matches the current view, with a `stack (N)` label in the meta line when the source has more than one. N counts unread posts in `Unread` and all posts in `All`. Clicking the card opens that newest post. Clicking the `stack (N)` label opens that source's own list (newest first, `?feed=<id>` in the URL, an × goes back). In `Unread`, after reading a stack's top post the card swaps in place to the source's next unread post when the reader closes; a fully read stack stays, dimmed. Search and `Starred` are always chronological. The API side is `GET /api/entries?stack=feed`, which pages over sources.
+- List layout (Menu > Settings (cog) > List, a two-option toggle in the row, stored per device in `localStorage`): `Stacked` (default) or `Chronological`. Stacked shows one card per source: its newest post that matches the current view, with a `stack (N)` label in the meta line when the source has more than one. N counts unread posts in `Unread` and all posts in `All`. Clicking the card opens that newest post. Clicking the `stack (N)` label opens that source's own list (newest first, `?feed=<id>` in the URL, an × goes back). In `Unread`, after reading a stack's top post the card swaps in place to the source's next unread post when the reader closes; a fully read stack stays, dimmed. Search and `Saved` are always chronological. The API side is `GET /api/entries?stack=feed`, which pages over sources.
 - Opening a post shows it as the page itself (not a panel over the list), so the window scrolls it and on iOS it runs under the status bar like the list does. The list stays mounted but hidden, and closing the post returns to the same spot in it. The open post lives in the URL as `?entry=<id>`: opening adds a history entry, prev/next replace it, and back (the back button, the browser or the iOS back swipe) returns to the list. Escape closes only the menu or a modal, never the post. A link or reload with `?entry=<id>` opens that post, fetched on its own (`GET /api/entries/<id>`) when it isn't in the loaded list; prev/next are then off.
 - Original article fetching is manual. The reader shows Miniflux entry content by default, and `Fetch source` updates the entry through Miniflux when requested.
 - `Unsubscribe` in the article footer deletes the article's feed (same `DELETE /api/feeds/<id>` as Organize > Edit feed) after a browser confirm that names the feed, then closes the article, and also leaves the stack when it was open on that feed.
@@ -19,13 +19,13 @@
 
 - Miniflux only fetches feeds. The app copies feeds and posts into its own Postgres schema `reader` (created and migrated on start, `READER_DATABASE_URL`) and reads lists, counts and search from there.
 - Sync runs inside the Next.js server every `READER_SYNC_INTERVAL_SECONDS` (default 60), on refresh (`POST /api/sync`) and after adding feeds. `GET /api/sync` compares mirror and Miniflux counts.
-- Read and star changes go to Miniflux first, then to the mirror.
+- Read and save changes (Save = Miniflux "starred") go to Miniflux first, then to the mirror.
 - Tags replace categories in the UI. On first sync every Miniflux category becomes a tag on its feeds.
 - Feeds carry tags; a post has its feed's tags plus its own. Tags can be switched on or off per post in the entry panel.
 - Auto tags are set per post when it is synced: `Video`, `Audio`, `Images` (3+ images and under 150 words) and `Long-form` (10+ minutes reading time). An auto tag removed by hand stays removed.
-- The menu's Organize tab shows `All`, `Unread`, `Starred` and all tags. Tags are toggles: several can be on at once and the list shows posts that have any of them (OR). The selection lives in the URL as `?tags=slug,slug`.
+- The menu's Organize tab shows `All`, `Unread`, `Saved` and all tags. Tags are toggles: several can be on at once and the list shows posts that have any of them (OR). The selection lives in the URL as `?tags=slug,slug`.
 - Naming: **Organize** is the menu tab where feeds, tags and views are set up; **Filters** is the home bar showing what narrows the list right now; **Tags** always means the tags on a thing (the article footer's Tags button). Keep each word to its one job.
-- Posts older than `READER_RETENTION_DAYS` (default 180) are dropped from the mirror unless starred or tagged by hand.
+- Posts older than `READER_RETENTION_DAYS` (default 180) are dropped from the mirror unless saved or tagged by hand.
 
 ## Hidden Global Feeds
 

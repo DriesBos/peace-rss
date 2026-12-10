@@ -51,7 +51,7 @@ export const buttonVariants = cva(
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'category' | 'nav' | 'icon';
-  icon?: 'plus' | 'menu' | 'search' | 'close' | 'star' | 'categories';
+  icon?: 'plus' | 'menu' | 'search' | 'close' | 'bookmark' | 'categories';
   children: React.ReactNode;
   active?: boolean;
   className?: string;

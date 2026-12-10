@@ -6,7 +6,7 @@ type EntriesQueryOptions = {
   order?: string;
   direction?: 'asc' | 'desc';
   searchQuery?: string;
-  isStarredView?: boolean;
+  isSavedView?: boolean;
   /** Posts need any one of these tags. */
   selectedTagIds?: number[];
   status?: 'read' | 'unread' | 'all' | null;
@@ -25,7 +25,7 @@ export function buildEntriesUrl({
   order = 'published_at',
   direction = 'desc',
   searchQuery,
-  isStarredView = false,
+  isSavedView = false,
   selectedTagIds = [],
   status = 'unread',
   globallyVisible = false,
@@ -44,7 +44,7 @@ export function buildEntriesUrl({
   const trimmedQuery = searchQuery?.trim();
   if (trimmedQuery) {
     qs.set('search', trimmedQuery);
-  } else if (isStarredView) {
+  } else if (isSavedView) {
     qs.set('starred', 'true');
   } else if (status) {
     qs.set('status', status);
@@ -58,7 +58,7 @@ export function buildEntriesUrl({
     qs.set('feed', String(feedId));
   }
 
-  if (stacked && !trimmedQuery && !isStarredView) {
+  if (stacked && !trimmedQuery && !isSavedView) {
     qs.set('stack', 'feed');
   }
 

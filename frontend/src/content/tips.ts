@@ -37,7 +37,7 @@ export const tipsCopy: TipSection[] = [
     tips: [
       'Connect Claude Code, Cursor, Codex or another MCP client in Settings > MCP.',
       'Ask it to find, add and tag feeds, e.g. "Find 10 type design blogs and tag the ones I pick Type."',
-      'Agents can add, edit and tag feeds, find and star posts, and export a backup. They can’t delete anything, read full posts or change your settings.',
+      'Agents can add, edit and tag feeds, find and save posts, and export a backup. They can’t delete anything, read full posts or change your settings.',
       'Regenerate the token to disconnect your agents.',
     ],
   },
@@ -68,7 +68,7 @@ export const tipsCopy: TipSection[] = [
       '"k / p / ↑" — previous article',
       '"← →" — previous/next article (while reading)',
       '"m" — toggle the open article read/unread',
-      '"f" — star or unstar the open article',
+      '"s" — save or unsave the open article',
       '"d" — fetch the full text of the open article',
       '"esc" — go back one step: clear search, leave a panel or field, close the menu or filter list. On pages, return to the reader.',
     ],

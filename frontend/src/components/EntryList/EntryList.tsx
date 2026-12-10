@@ -49,7 +49,7 @@ export type EntryListProps = {
   onLoadMore: () => void;
   searchMode: boolean;
   isAllEntriesView: boolean;
-  isStarredView: boolean;
+  isSavedView: boolean;
   /** The account has no feeds yet: show the welcome text instead. */
   isEmptyAccount?: boolean;
   /** Stacked layout: open one source's posts from its stack label. */
@@ -68,7 +68,7 @@ export function EntryList({
   onLoadMore,
   searchMode,
   isAllEntriesView,
-  isStarredView,
+  isSavedView,
   isEmptyAccount = false,
   onStackOpen,
   paused = false,
@@ -143,8 +143,8 @@ export function EntryList({
     ? readerCopy.list.noResults
     : isAllEntriesView
     ? readerCopy.list.noEntries
-    : isStarredView
-    ? readerCopy.list.noStarred
+    : isSavedView
+    ? readerCopy.list.noSaved
     : readerCopy.list.allCaughtUp;
 
   return (

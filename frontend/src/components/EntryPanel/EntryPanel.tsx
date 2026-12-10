@@ -582,7 +582,7 @@ export type EntryPanelProps = {
   onToggleTag: (tagId: number, on: boolean) => void;
   /** Footer tag tap: back to the feed with only that tag on. */
   onFilterByTag: (tagId: number) => void;
-  onToggleStar: () => void;
+  onToggleSave: () => void;
   onOpenExternalLink: () => void;
   onFetchOriginal: () => void;
   fetchingOriginal: boolean;
@@ -594,7 +594,7 @@ export type EntryPanelProps = {
   onNavigateNext: () => void;
   hasPrev: boolean;
   hasNext: boolean;
-  isTogglingStar: boolean;
+  isTogglingSave: boolean;
   isUpdatingStatus: boolean;
   phase: ArticlePhase;
   onPhaseChange: (phase: ArticlePhase) => void;
@@ -607,7 +607,7 @@ export function EntryPanel({
   assignableTags,
   onToggleTag,
   onFilterByTag,
-  onToggleStar,
+  onToggleSave,
   onOpenExternalLink,
   onFetchOriginal,
   fetchingOriginal,
@@ -618,7 +618,7 @@ export function EntryPanel({
   onUnsubscribe,
   hasPrev,
   hasNext,
-  isTogglingStar,
+  isTogglingSave,
   isUpdatingStatus,
   phase,
   onPhaseChange,
@@ -631,7 +631,7 @@ export function EntryPanel({
   const currentEntry = entry ?? displayEntry;
   const entryId = currentEntry?.id ?? null;
   const lazy = useLazyEntryContent(currentEntry?.content, currentEntry?.url);
-  const selectedIsStarred = Boolean(currentEntry?.starred);
+  const selectedIsSaved = Boolean(currentEntry?.starred);
   const [pinnedLeadImage, setPinnedLeadImage] = useState<LeadImageData | null>(
     null,
   );
@@ -940,9 +940,9 @@ export function EntryPanel({
               entryTagIds={currentEntry.tag_ids ?? []}
               onToggleTag={onToggleTag}
               onFilterByTag={onFilterByTag}
-              isStarred={selectedIsStarred}
-              isTogglingStar={isTogglingStar}
-              onToggleStar={onToggleStar}
+              isSaved={selectedIsSaved}
+              isTogglingSave={isTogglingSave}
+              onToggleSave={onToggleSave}
               url={currentEntry.url}
               onOpenExternalLink={onOpenExternalLink}
               fetchingOriginal={fetchingOriginal}

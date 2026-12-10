@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { cn } from '@/lib/cn';
 import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
-import { IconStar } from '@/components/icons/IconStar';
+import { IconBookmark } from '@/components/icons/IconBookmark';
 import { IconArrowShortUpRight } from '@/components/icons/IconArrowShortUpRight';
 import { IconArrowShortLeft } from '@/components/icons/IconArrowShortLeft';
 import { IconArrowShortRight } from '@/components/icons/IconArrowShortRight';
@@ -26,9 +26,9 @@ export type EntryFooterCardProps = {
   onToggleTag: (tagId: number, on: boolean) => void;
   /** Tapping a tag: back to the feed with only that tag on. */
   onFilterByTag: (tagId: number) => void;
-  isStarred: boolean;
-  isTogglingStar: boolean;
-  onToggleStar: () => void;
+  isSaved: boolean;
+  isTogglingSave: boolean;
+  onToggleSave: () => void;
   url: string;
   onOpenExternalLink: () => void;
   fetchingOriginal: boolean;
@@ -63,7 +63,7 @@ const itemClass = cn(
 
 /**
  * Article footer: one stepped card in the article flow.
- * Row 1: Tags N, Star, Source link. Row 2: fetch source, mark as read.
+ * Row 1: Tags N, Save, Source link. Row 2: fetch source, mark as read.
  * Row 3: Unsubscribe (narrow only; wide, it ends row 2). Row 4: Prev and
  * Next. Tags opens a list above row 1, merged with its pill.
  */
@@ -74,9 +74,9 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
     entryTagIds,
     onToggleTag,
     onFilterByTag,
-    isStarred,
-    isTogglingStar,
-    onToggleStar,
+    isSaved,
+    isTogglingSave,
+    onToggleSave,
     url,
     onOpenExternalLink,
     fetchingOriginal,
@@ -261,19 +261,19 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
     </>
   );
 
-  const starButton = (className: string) => (
+  const saveButton = (className: string) => (
     <button
       type="button"
-      onClick={onToggleStar}
-      disabled={isTogglingStar}
-      aria-pressed={isStarred}
+      onClick={onToggleSave}
+      disabled={isTogglingSave}
+      aria-pressed={isSaved}
       className={cn(itemClass, className)}
       style={isWide ? undefined : { top: top + PAD }}
     >
       <IconWrapper>
-        <IconStar />
+        <IconBookmark filled={isSaved} />
       </IconWrapper>
-      <span className="underline underline-offset-2">{isStarred ? 'Unstar' : 'Star'}</span>
+      <span className="underline underline-offset-2">{isSaved ? navCopy.articleFooter.saved : navCopy.articleFooter.save}</span>
     </button>
   );
   const sourceLink = (className: string) => (
@@ -382,7 +382,7 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
             className="absolute left-2 flex h-10 items-center justify-start gap-2"
             style={{ top: top + PAD + PITCH, width: INDENT_W - PAD * 2 }}
           >
-            {starButton('static')}
+            {saveButton('static')}
             {fetchButton}
             {statusButton}
             {sourceLink('static gap-2')}
@@ -410,7 +410,7 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
               </span>
             ) : null}
           </button>
-          {starButton('left-24 w-[84px]')}
+          {saveButton('left-24 w-[84px]')}
           {sourceLink('w-32 justify-between')}
 
           {/*

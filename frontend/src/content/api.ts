@@ -137,6 +137,6 @@ export const apiCopy = {
     mustBeText: (key: string) => `${key} must be text`,
     feedIdInvalid: 'feed_id must be a feed id',
     tagsRequired: 'tags is required',
-    starredBoolean: 'starred must be true or false',
+    savedBoolean: 'saved must be true or false',
   },
 } as const;

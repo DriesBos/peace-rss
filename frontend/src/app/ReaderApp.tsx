@@ -146,12 +146,12 @@ export function ReaderApp({
     const id = Number(urlParams.get('feed'));
     return Number.isInteger(id) && id > 0 ? id : null;
   }, [urlParams]);
-  const [isStarredView, setIsStarredView] = useState(false);
+  const [isSavedView, setIsSavedView] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeSearchQuery, setActiveSearchQuery] = useState('');
   const [searchMode, setSearchMode] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isTogglingStar, setIsTogglingStar] = useState(false);
+  const [isTogglingSave, setIsTogglingSave] = useState(false);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [isProvisioned, setIsProvisioned] = useState(initialProvisioned);
   const [provisionError, setProvisionError] = useState<string | null>(null);
@@ -210,7 +210,7 @@ export function ReaderApp({
     () => ({
       searchMode,
       searchQuery: activeSearchQuery,
-      isStarredView,
+      isSavedView,
       selectedTagIds,
       statusFilter,
       // A single source's list is always chronological.
@@ -221,7 +221,7 @@ export function ReaderApp({
       feedFilterId,
       searchMode,
       activeSearchQuery,
-      isStarredView,
+      isSavedView,
       selectedTagIds,
       statusFilter,
       listLayout,
@@ -523,7 +523,7 @@ export function ReaderApp({
         view.stacked &&
         view.statusFilter === 'unread' &&
         !view.searchMode &&
-        !view.isStarredView &&
+        !view.isSavedView &&
         (current.stack_count ?? 0) > 0
       ) {
         stacksToAdvanceRef.current.add(current.feed_id);
@@ -565,7 +565,7 @@ export function ReaderApp({
   }, [invalidateReaderData, markEntryStatusKeepalive]);
 
   const markCurrentScopeAsRead = useCallback(async () => {
-    if (searchMode || isStarredView) {
+    if (searchMode || isSavedView) {
       const unreadEntryIds = entriesRef.current
         .filter((entry) => (entry.status ?? 'unread') === 'unread')
         .map((entry) => entry.id);
@@ -582,7 +582,7 @@ export function ReaderApp({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ tag_ids: selectedTagIds }),
     });
-  }, [isStarredView, markEntryStatus, searchMode, selectedTagIds]);
+  }, [isSavedView, markEntryStatus, searchMode, selectedTagIds]);
 
   const setEntryStatusById = useCallback(
     async (entryId: number, status: 'read' | 'unread'): Promise<boolean> => {
@@ -625,12 +625,12 @@ export function ReaderApp({
     }
   }, [invalidateReaderData, markCurrentScopeAsRead, setError]);
 
-  async function toggleSelectedStar() {
+  async function toggleSelectedSave() {
     const current = selectedEntryRef.current;
     if (!current) return;
-    if (isTogglingStar) return;
+    if (isTogglingSave) return;
 
-    setIsTogglingStar(true);
+    setIsTogglingSave(true);
     setError(null);
 
     try {
@@ -639,9 +639,9 @@ export function ReaderApp({
       });
       await invalidateReaderData();
     } catch (e) {
-      setError(e instanceof Error ? e.message : readerCopy.errors.toggleStar);
+      setError(e instanceof Error ? e.message : readerCopy.errors.toggleSave);
     } finally {
-      setIsTogglingStar(false);
+      setIsTogglingSave(false);
     }
   }
 
@@ -690,27 +690,27 @@ export function ReaderApp({
   // Unread and All switch the status and keep the selected tags.
   const handleSelectUnread = useCallback(() => {
     closeSearch();
-    setIsStarredView(false);
+    setIsSavedView(false);
     setStatusFilter('unread');
   }, [closeSearch]);
 
   const handleSelectAll = useCallback(() => {
     closeSearch();
-    setIsStarredView(false);
+    setIsSavedView(false);
     setStatusFilter('all');
   }, [closeSearch]);
 
-  const handleSelectStarred = useCallback(() => {
-    // Starred view is exclusive from search/tag filters.
+  const handleSelectSaved = useCallback(() => {
+    // Saved view is exclusive from search/tag filters.
     closeSearch();
     setSelectedTagIds([]);
-    setIsStarredView(true);
+    setIsSavedView(true);
   }, [closeSearch]);
 
   // Tags are toggles: several can be on at once and widen the list
   // to posts that have any of them.
   const handleToggleTag = useCallback((tagId: number) => {
-    setIsStarredView(false);
+    setIsSavedView(false);
     setSelectedTagIds((prev) =>
       prev.includes(tagId)
         ? prev.filter((id) => id !== tagId)
@@ -766,7 +766,7 @@ export function ReaderApp({
     if (!win) return;
     const timeoutId = win.setTimeout(() => {
       setSearchMode(true);
-      setIsStarredView(false);
+      setIsSavedView(false);
       setSelectedEntryId(null);
       setActiveSearchQuery(trimmedQuery);
     }, SEARCH_DEBOUNCE_MS);
@@ -1011,7 +1011,7 @@ export function ReaderApp({
     activeSearchQuery,
     selectedTagIds,
     statusFilter,
-    isStarredView,
+    isSavedView,
     searchMode,
     readerDataEnabled,
     readerPreferences.entries_per_page,
@@ -1173,7 +1173,7 @@ export function ReaderApp({
   const filterByTag = useCallback(
     (tagId: number) => {
       closeSearch();
-      setIsStarredView(false);
+      setIsSavedView(false);
       setSelectedTagIds([tagId]);
       setSelectedEntryId(null);
       dropEntryParam();
@@ -1280,10 +1280,10 @@ export function ReaderApp({
         return;
       }
 
-      if (e.key === 'f' || e.key === 'F') {
+      if (e.key === 's' || e.key === 'S') {
         if (!selectedEntryRef.current) return;
         e.preventDefault();
-        void toggleSelectedStar();
+        void toggleSelectedSave();
         return;
       }
 
@@ -1334,12 +1334,12 @@ export function ReaderApp({
   );
 
   // A new filter is a new list: it reads from the top. Tags, Unread/All,
-  // Starred, search and Stacked/Chronological. If an article is open, the
+  // Saved, search and Stacked/Chronological. If an article is open, the
   // feed goes to the top once it's back (after the article's own restore).
   const filterKey = [
     searchMode,
     activeSearchQuery,
-    isStarredView,
+    isSavedView,
     selectedTagIds.join(','),
     statusFilter,
     listLayout,
@@ -1393,7 +1393,7 @@ export function ReaderApp({
     };
   }, [articlePhase, appRef, reducedMotion]);
 
-  const isAllMode = !searchMode && !isStarredView && statusFilter === 'all';
+  const isAllMode = !searchMode && !isSavedView && statusFilter === 'all';
   const canLoadMore = total > entries.length;
   // The dock's back lobe hides while reading down, and comes back on scroll
   // up, at the top and at the article footer.
@@ -1491,9 +1491,9 @@ export function ReaderApp({
 
             <FilterBar
               items={[
-                // A stack opened from its label (?feed=<id>). Starred and
+                // A stack opened from its label (?feed=<id>). Saved and
                 // search ignore the source, so it only shows outside them.
-                ...(feedFilterId !== null && !searchMode && !isStarredView
+                ...(feedFilterId !== null && !searchMode && !isSavedView
                   ? [
                       {
                         key: `feed-${feedFilterId}`,
@@ -1502,12 +1502,12 @@ export function ReaderApp({
                       },
                     ]
                   : []),
-                ...(isStarredView
+                ...(isSavedView
                   ? [
                       {
-                        key: 'starred',
-                        label: readerCopy.app.filterStarred,
-                        onRemove: () => setIsStarredView(false),
+                        key: 'saved',
+                        label: readerCopy.app.filterSaved,
+                        onRemove: () => setIsSavedView(false),
                       },
                     ]
                   : []),
@@ -1521,7 +1521,7 @@ export function ReaderApp({
               addableTags={headerTags.filter((tag) => !selectedTagIds.includes(tag.id))}
               onAddTag={handleToggleTag}
               onClearAll={() => {
-                setIsStarredView(false);
+                setIsSavedView(false);
                 setSelectedTagIds([]);
                 if (feedFilterId !== null) closeStack();
               }}
@@ -1538,7 +1538,7 @@ export function ReaderApp({
               onLoadMore={handleLoadMore}
               searchMode={searchMode}
               isAllEntriesView={isAllMode}
-              isStarredView={isStarredView}
+              isSavedView={isSavedView}
               onStackOpen={openStack}
               paused={articlePhase !== 'closed'}
               isEmptyAccount={isEmptyAccount}
@@ -1574,17 +1574,17 @@ export function ReaderApp({
                 feeds,
                 tagCount: headerTags.length,
                 selectedTagIds,
-                view: isStarredView ? 'starred' : statusFilter,
+                view: isSavedView ? 'starred' : statusFilter,
                 counts,
                 isLoading,
                 onSelectView: (next) => {
-                  if (next === 'starred') handleSelectStarred();
+                  if (next === 'starred') handleSelectSaved();
                   else if (next === 'all') handleSelectAll();
                   else handleSelectUnread();
                 },
                 onToggleTag: handleToggleTag,
                 onClearTags: () => {
-                  setIsStarredView(false);
+                  setIsSavedView(false);
                   setSelectedTagIds([]);
                 },
                 onOpenFeed: openStack,
@@ -1681,7 +1681,7 @@ export function ReaderApp({
               if (!selectedEntry) return;
               void handleToggleEntryTag(selectedEntry.id, tagId, on);
             }}
-            onToggleStar={() => void toggleSelectedStar()}
+            onToggleSave={() => void toggleSelectedSave()}
             onOpenExternalLink={markSelectedEntryReadForExternalLink}
             onFetchOriginal={() =>
               void fetchOriginalArticle(undefined, { force: true })
@@ -1699,7 +1699,7 @@ export function ReaderApp({
             onUnsubscribe={unsubscribeSelectedFeed}
             hasPrev={hasPrev}
             hasNext={hasNext}
-            isTogglingStar={isTogglingStar}
+            isTogglingSave={isTogglingSave}
             isUpdatingStatus={isUpdatingStatus}
             phase={articlePhase}
             onPhaseChange={setArticlePhase}

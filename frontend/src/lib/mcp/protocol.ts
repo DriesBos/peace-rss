@@ -19,7 +19,7 @@ const SERVER_INFO = { name: 'komorebi-reader', title: 'Komorebi Reader', version
 export const MCP_INSTRUCTIONS =
   "Komorebi Reader is the user's RSS reader. These tools organise it: " +
   'list_feeds and list_tags first to see what they follow; discover_feed and add_feed to find and subscribe; ' +
-  'update_feed, set_feed_tags, create_tag and rename_tag to organise; find_posts and set_post_star to star posts; ' +
+  'update_feed, set_feed_tags, create_tag and rename_tag to organise; find_posts and set_post_saved to save posts; ' +
   'export_opml for a backup. Nothing can be deleted. Prefer one well-chosen feed per source over near-duplicates.';
 
 const META_VERSION = 'io.modelcontextprotocol/protocolVersion';

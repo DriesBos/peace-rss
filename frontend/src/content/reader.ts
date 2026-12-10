@@ -10,7 +10,7 @@ export const readerCopy = {
       'Add sites, blogs, podcasts or YouTube channels from the menu. Their new posts appear here.',
     noResults: 'No results.',
     noEntries: 'No posts.',
-    noStarred: 'No starred posts.',
+    noSaved: 'No saved posts.',
     allCaughtUp: 'All caught up.',
   },
 
@@ -19,7 +19,7 @@ export const readerCopy = {
     loadMore: "Couldn't load more posts.",
     updateStatus: "Couldn't update read status.",
     markPageRead: "Couldn't mark posts as read.",
-    toggleStar: "Couldn't update star.",
+    toggleSave: "Couldn't update saved post.",
     provisioning: "Couldn't set up your account.",
     updateTags: "Couldn't update tags.",
     tagManaged: 'This tag is managed automatically.',
@@ -32,8 +32,8 @@ export const readerCopy = {
 
   toasts: {
     themeChanged: (label: string) => `${label} theme set.`,
-    starRemoved: 'Removed from starred.',
-    starRemoveError: "Couldn't update star.",
+    saveRemoved: 'Removed from saved.',
+    saveRemoveError: "Couldn't update saved post.",
     feedRefreshing: 'Refreshing feeds…',
     feedRefreshed: 'Feeds refreshed.',
     feedRefreshFailed: "Couldn't refresh feeds.",
@@ -93,7 +93,7 @@ export const readerCopy = {
     refreshing: 'Refreshing feeds…',
     offline: 'Offline',
     filterSource: 'Source',
-    filterStarred: 'Starred',
+    filterSaved: 'Saved',
     filterTag: 'Tag',
     backToList: 'Back to list',
     backToStacks: 'Back to all stacks',
@@ -102,7 +102,7 @@ export const readerCopy = {
   /** A row in the post list (EntryItem). */
   entry: {
     read: ', read',
-    starred: ', starred',
+    saved: ', saved',
     by: 'By:',
     stack: (count: number) => `stack (${count})`,
     stackLabel: (count: number, source: string) => `stack (${count}), show all posts from ${source}`,

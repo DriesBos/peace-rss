@@ -84,7 +84,7 @@ const sortBy = <T extends { id: number; title: string }>(list: T[], order: SortO
   );
 
 /**
- * Organize tab, three zones: All / Unread / Starred fixed on top; between
+ * Organize tab, three zones: All / Unread / Saved fixed on top; between
  * two notches the scrolling list ("Feeds" with Clear + sort, then every
  * tag); "Add feed" fixed at the bottom.
  * Tapping a tag filters the feed (several combine); the caret (right, before

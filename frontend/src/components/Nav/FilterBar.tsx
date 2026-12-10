@@ -29,7 +29,7 @@ export type FilterItem = {
   key: string;
   label: string;
   onRemove: () => void;
-  /** A tag (shown as "#name"); Starred and a stack's source are not. */
+  /** A tag (shown as "#name"); Saved and a stack's source are not. */
   isTag?: boolean;
 };
 

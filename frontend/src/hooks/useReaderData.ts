@@ -28,7 +28,7 @@ import { readerQueryKeys, type EntriesQueryParams } from '@/lib/readerQueryKeys'
 export type ReaderView = {
   searchMode: boolean;
   searchQuery: string;
-  isStarredView: boolean;
+  isSavedView: boolean;
   /** Posts need any one of these tags. */
   selectedTagIds: number[];
   statusFilter: 'unread' | 'all';
@@ -101,18 +101,18 @@ export function useReaderData({
       pageSize,
       searchMode: view.searchMode,
       searchQuery: view.searchMode ? view.searchQuery.trim() : '',
-      isStarredView: view.searchMode ? false : view.isStarredView,
-      selectedTagIds: view.isStarredView ? [] : view.selectedTagIds,
+      isSavedView: view.searchMode ? false : view.isSavedView,
+      selectedTagIds: view.isSavedView ? [] : view.selectedTagIds,
       statusFilter:
-        view.searchMode || view.isStarredView ? 'all' : view.statusFilter,
-      stacked: view.stacked && !view.searchMode && !view.isStarredView,
-      feedId: view.searchMode || view.isStarredView ? null : view.feedId,
+        view.searchMode || view.isSavedView ? 'all' : view.statusFilter,
+      stacked: view.stacked && !view.searchMode && !view.isSavedView,
+      feedId: view.searchMode || view.isSavedView ? null : view.feedId,
     }),
     [
       view.stacked,
       view.feedId,
       pageSize,
-      view.isStarredView,
+      view.isSavedView,
       view.searchMode,
       view.searchQuery,
       view.selectedTagIds,
@@ -140,14 +140,14 @@ export function useReaderData({
     initialPageParam: 0,
     queryFn: ({ pageParam, signal }) => {
       const effectiveStatus =
-        entriesParams.searchMode || entriesParams.isStarredView
+        entriesParams.searchMode || entriesParams.isSavedView
           ? null
           : entriesParams.statusFilter;
       const url = buildEntriesUrl({
         limit: entriesParams.pageSize,
         offset: pageParam,
         searchQuery: entriesParams.searchQuery,
-        isStarredView: entriesParams.isStarredView,
+        isSavedView: entriesParams.isSavedView,
         selectedTagIds: entriesParams.selectedTagIds,
         status: effectiveStatus,
         stacked: entriesParams.stacked,
@@ -156,7 +156,7 @@ export function useReaderData({
         // up once a tag is selected, in search or when starred.
         globallyVisible:
           !entriesParams.searchMode &&
-          !entriesParams.isStarredView &&
+          !entriesParams.isSavedView &&
           entriesParams.selectedTagIds.length === 0,
       });
       return fetchEntries(url, { signal });
@@ -197,28 +197,28 @@ export function useReaderData({
       } = options;
       const effectiveStatus =
         status ??
-        (view.searchMode || view.isStarredView ? null : view.statusFilter);
+        (view.searchMode || view.isSavedView ? null : view.statusFilter);
       const url = buildEntriesUrl({
         limit,
         offset,
         searchQuery: view.searchMode ? view.searchQuery : '',
-        isStarredView: view.searchMode ? false : view.isStarredView,
-        selectedTagIds: view.isStarredView ? [] : view.selectedTagIds,
+        isSavedView: view.searchMode ? false : view.isSavedView,
+        selectedTagIds: view.isSavedView ? [] : view.selectedTagIds,
         status: effectiveStatus,
         globallyVisible:
           !view.searchMode &&
-          !view.isStarredView &&
+          !view.isSavedView &&
           view.selectedTagIds.length === 0,
         changedAfter,
         publishedAfter: publishedAfterOverride,
         stacked:
           (stackedOverride ?? view.stacked) &&
           !view.searchMode &&
-          !view.isStarredView,
+          !view.isSavedView,
         feedId:
           feedIdOverride !== undefined
             ? feedIdOverride
-            : view.searchMode || view.isStarredView
+            : view.searchMode || view.isSavedView
               ? null
               : view.feedId,
       });

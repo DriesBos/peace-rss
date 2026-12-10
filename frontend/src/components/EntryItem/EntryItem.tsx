@@ -68,7 +68,7 @@ export function EntryItem({
   const hasMetaPrefix = Boolean(publishedAt);
   const hasSourceMeta = Boolean(author || feedTitle);
   const isStack = typeof stackCount === "number" && stackCount > 1;
-  // Read and not starred: dim the card.
+  // Read and not saved: dim the card.
   const dimmed = marked && !starred;
 
   return (
@@ -98,7 +98,7 @@ export function EntryItem({
             >
               {title}
               {marked ? <span className="sr-only">{readerCopy.entry.read}</span> : null}
-              {starred ? <span className="sr-only">{readerCopy.entry.starred}</span> : null}
+              {starred ? <span className="sr-only">{readerCopy.entry.saved}</span> : null}
             </button>
           </h2>
           <div

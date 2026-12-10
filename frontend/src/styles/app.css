@@ -280,21 +280,21 @@
     --z-nav: 700;
     --nav-blur: 24px;
     --nav-radius-item: 16px;
-    --nav-glass: rgb(236 236 234 / 0.62);
+    --nav-glass: rgb(222 222 219 / 0.72);
     /* Layers on the glass darken in light (black tints), mirroring how they
        lighten in dark, so every stacked layer adds contrast. */
-    --nav-panel: rgb(0 0 0 / 0.05);
-    --nav-tab: rgb(0 0 0 / 0.03);
-    --nav-selected: rgb(0 0 0 / 0.08);
+    --nav-panel: rgb(0 0 0 / 0.06);
+    --nav-tab: rgb(0 0 0 / 0.04);
+    --nav-selected: rgb(0 0 0 / 0.1);
     /* Layer 4: chips, fields and buttons inside a layer-3 section (nav-section). */
-    --nav-raised: rgb(0 0 0 / 0.12);
+    --nav-raised: rgb(0 0 0 / 0.14);
     --nav-fg: hsl(0 0% 7%);
     --nav-fg-muted: rgb(0 0 0 / 0.58);
     --nav-on-fg: hsl(0 0% 100%);
     /* Menu outline: hairline on the glass edge. */
     --nav-hairline: rgb(255 255 255 / 0.6);
     /* Notch divider line (NotchDivider): barely there. */
-    --nav-notch-line: rgb(0 0 0 / 0.03);
+    --nav-notch-line: rgb(0 0 0 / 0.04);
     /* Accent (Settings > Accent): the toast, guide and onboarding pulses.
        A light/dark pair per choice; light surfaces use the first, dark
        themes and the Dark menu the second. Night ignores it (below). */

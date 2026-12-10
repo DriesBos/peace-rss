@@ -32,7 +32,7 @@ import { syncFeeds, syncUser } from '@/lib/reader/sync';
 /**
  * What the agent API (/api/mcp) can do for one user: organise only. Read
  * and add feeds, edit their title/URL and tags, create and rename tags,
- * star posts and export a backup. Nothing here deletes anything, reads
+ * save posts and export a backup. Nothing here deletes anything, reads
  * article text, marks posts read or changes settings.
  */
 
@@ -270,7 +270,7 @@ export async function agentSetFeedTags(
 }
 
 /* ------------------------------------------------------------------ */
-/* Organising: tags, feed details, stars, backup. Still no deletes.    */
+/* Organising: tags, feed details, saved posts, backup. Still no deletes.    */
 /* ------------------------------------------------------------------ */
 
 export async function agentCreateTag(userId: string, name: string): Promise<AgentTag> {
@@ -342,14 +342,14 @@ export type AgentEntry = {
   feed_title: string;
   published_at: string;
   status: 'read' | 'unread';
-  starred: boolean;
+  saved: boolean;
   tags: string[];
 };
 
-/** Finds posts to star: by text, feed or starred, newest first. */
+/** Finds posts to save: by text, feed or saved, newest first. */
 export async function agentFindEntries(
   userId: string,
-  filter: { search?: string; feed_id?: number; starred?: boolean; limit?: number },
+  filter: { search?: string; feed_id?: number; saved?: boolean; limit?: number },
 ): Promise<{ total: number; entries: AgentEntry[] }> {
   const limit = Math.min(Math.max(Math.floor(filter.limit ?? 20), 1), 50);
   const [result, names] = await Promise.all([
@@ -358,7 +358,7 @@ export async function agentFindEntries(
       {
         search: filter.search?.trim() || null,
         feedId: filter.feed_id ?? null,
-        starred: filter.starred === true,
+        starred: filter.saved === true,
       },
       { limit, offset: 0, direction: 'desc' },
     ),
@@ -374,7 +374,7 @@ export async function agentFindEntries(
       feed_title: entry.feed_title,
       published_at: entry.published_at,
       status: entry.status,
-      starred: entry.starred,
+      saved: entry.starred,
       tags: entry.tag_ids
         .map((id) => names.get(id))
         .filter((name): name is string => Boolean(name)),
@@ -382,15 +382,15 @@ export async function agentFindEntries(
   };
 }
 
-/** Stars or unstars a post (in Miniflux and our copy), like the star button. */
-export async function agentSetStar(
+/** Saves or unsaves a post (Miniflux "starred", and our copy), like the Save button. */
+export async function agentSetSaved(
   ctx: ReaderContext,
   entryId: number,
-  starred: boolean,
-): Promise<{ id: number; title: string; starred: boolean }> {
+  saved: boolean,
+): Promise<{ id: number; title: string; saved: boolean }> {
   const entry = await getEntry(ctx.userId, entryId);
   if (!entry) throw new PublicApiError(apiCopy.mcp.postNotFound, 404);
-  if (entry.starred !== starred) {
+  if (entry.starred !== saved) {
     try {
       await mfFetchUser<void>(ctx.token, `/v1/entries/${entryId}/bookmark`, {
         method: 'PUT',
@@ -401,7 +401,7 @@ export async function agentSetStar(
     }
     await toggleEntryStar(ctx.userId, entryId);
   }
-  return { id: entry.id, title: entry.title, starred };
+  return { id: entry.id, title: entry.title, saved };
 }
 
 /** Backup: the user's subscriptions as OPML, like Settings > Export OPML. */

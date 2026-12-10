@@ -58,8 +58,8 @@ sign-in rather than a pasted token, so they don't work with tokens yet.
 | `update_feed` | Changes a feed's title and/or feed URL. |
 | `create_tag` | Creates a tag. |
 | `rename_tag` | Renames one of the user's own (manual) tags. |
-| `find_posts` | Finds posts by text, feed or starred (titles and links only, max 50). |
-| `set_post_star` | Stars or unstars one post. |
+| `find_posts` | Finds posts by text, feed or saved (titles and links only, max 50). |
+| `set_post_saved` | Saves or unsaves one post (Miniflux "starred"). |
 | `export_opml` | Returns the subscriptions as OPML, for a backup. |
 
 Agents can only organise. There are no delete tools (feeds, tags or posts),

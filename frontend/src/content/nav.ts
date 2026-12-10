@@ -276,7 +276,7 @@ export const navCopy = {
 
   /** Organize tab (NavTagsPanel). */
   organize: {
-    views: { all: 'All', unread: 'Unread', starred: 'Starred' },
+    views: { all: 'All', unread: 'Unread', starred: 'Saved' },
     sort: 'Sort',
     sortOptions: { az: 'A–Z', newest: 'Newest' },
     feeds: 'Feeds',
@@ -328,7 +328,7 @@ export const navCopy = {
         `Server URL: ${serverUrl} (remote MCP, Streamable HTTP)`,
         `Auth header: Authorization: Bearer ${token}`,
         `In Claude Code: claude mcp add -s user --transport http komorebi ${serverUrl} --header "Authorization: Bearer ${token}"`,
-        'You can add and edit feeds, create and rename tags, star posts and export an OPML backup. You cannot delete anything.',
+        'You can add and edit feeds, create and rename tags, save posts and export an OPML backup. You cannot delete anything.',
         'When connected, show me my feeds and tags, then ask what kind of feeds I want you to find.',
       ].join('\n'),
   },
@@ -350,6 +350,8 @@ export const navCopy = {
     retrySource: 'Retry source',
     fetchSource: 'Fetch source',
     sourceLink: 'Source link',
+    save: 'Save',
+    saved: 'Saved',
     markRead: 'Mark as read',
     markUnread: 'Mark as unread',
     unsubscribe: 'Unsubscribe',
