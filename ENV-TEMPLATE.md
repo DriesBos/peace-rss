@@ -28,6 +28,14 @@ AUTH_EMAIL_FROM="Komorebi Reader <no-reply@komorebi-reader.com>"
 # FEEDBACK_TO=hello@driesbos.com
 
 # ============================================
+# Newsletters by email (Resend Receiving), optional. See docs/NEWSLETTERS.md
+# ============================================
+# Signing secret of the Resend webhook for email.received (whsec_…).
+RESEND_WEBHOOK_SECRET=whsec_xxxxx
+# Domain of the private addresses (word-word-word@…). Needs Resend's MX record.
+# NEWSLETTER_EMAIL_DOMAIN=in.komorebi-reader.com
+
+# ============================================
 # Support / tips (Stripe), optional
 # ============================================
 # Test keys (sk_test_/pk_test_) in .env.local, live keys only in the VPS .env.

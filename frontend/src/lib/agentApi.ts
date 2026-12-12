@@ -11,6 +11,7 @@ import {
   resolveYouTubeFeedUrlFromInput,
   type DiscoveredFeed,
 } from '@/lib/feedDiscovery';
+import { resolveApplePodcastFeedUrl } from '@/lib/applePodcasts';
 import { MinifluxApiError, mfFetchUser } from '@/lib/miniflux';
 import type { ReaderContext } from '@/lib/reader/account';
 import {
@@ -107,7 +108,9 @@ export async function agentDiscoverFeed(
   if (!url) throw new PublicApiError(apiCopy.mcp.urlRequired, 400);
 
   const special =
-    (await resolveYouTubeFeedUrlFromInput(url)) ?? resolveMediumFeedUrlFromInput(url);
+    (await resolveYouTubeFeedUrlFromInput(url)) ??
+    resolveMediumFeedUrlFromInput(url) ??
+    (await resolveApplePodcastFeedUrl(url));
   if (!special && !parseHttpUrl(url)) {
     throw new PublicApiError(apiCopy.mcp.urlScheme, 400);
   }

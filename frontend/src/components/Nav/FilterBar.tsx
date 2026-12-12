@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
 import { IconClose } from '@/components/icons/IconClose';
 import { stepRowsPath } from '@/lib/nav/shapePath';
@@ -31,6 +31,8 @@ export type FilterItem = {
   onRemove: () => void;
   /** A tag (shown as "#name"); Saved and a stack's source are not. */
   isTag?: boolean;
+  /** Small icon before the label (Saved shows a filled bookmark). */
+  icon?: ReactNode;
 };
 
 /**
@@ -248,7 +250,20 @@ export function FilterBar({
                   <Chip
                     surface="card"
                     key={item.key}
-                    label={item.isTag ? <TagName title={item.label} /> : item.label}
+                    label={
+                      item.isTag ? (
+                        <TagName title={item.label} />
+                      ) : item.icon ? (
+                        <span className="inline-flex items-center gap-1">
+                          <span aria-hidden="true" className="inline-flex [&_svg]:size-[0.9em]">
+                            {item.icon}
+                          </span>
+                          {item.label}
+                        </span>
+                      ) : (
+                        item.label
+                      )
+                    }
                     ariaLabel={navCopy.filterBar.removeFilter(item.label)}
                     on
                     onClick={item.onRemove}

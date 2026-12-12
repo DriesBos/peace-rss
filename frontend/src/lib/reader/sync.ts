@@ -38,6 +38,8 @@ export type MinifluxEntry = {
   published_at?: string;
   starred?: boolean;
   reading_time?: number;
+  /** BCP 47-ish code from the feed ("en", "nl-BE"), often empty. */
+  language?: string;
   enclosures?: Enclosure[] | null;
 };
 
@@ -169,6 +171,7 @@ export async function upsertEntries(
       status: entry.status === 'unread' ? 'unread' : 'read',
       starred: Boolean(entry.starred),
       reading_time: entry.reading_time ?? 0,
+      language: clean(entry.language).trim().slice(0, 35),
       enclosures: (entry.enclosures ?? []).map((enclosure) => ({
         url: clean(enclosure.url),
         mime_type: clean(enclosure.mime_type),
@@ -187,15 +190,16 @@ export async function upsertEntries(
     await client.query(
       `INSERT INTO reader.entries
          (id, user_id, feed_id, title, url, author, content, content_text,
-          published_at, status, starred, reading_time, enclosures,
+          published_at, status, starred, reading_time, language, enclosures,
           thumbnail_url, preview)
        SELECT x.id, $1, x.feed_id, x.title, x.url, x.author, x.content,
               x.content_text, x.published_at, x.status, x.starred,
-              x.reading_time, x.enclosures, x.thumbnail_url, x.preview
+              x.reading_time, x.language, x.enclosures, x.thumbnail_url,
+              x.preview
        FROM jsonb_to_recordset($2::jsonb) AS x(
          id bigint, feed_id bigint, title text, url text, author text,
          content text, content_text text, published_at timestamptz,
-         status text, starred boolean, reading_time integer,
+         status text, starred boolean, reading_time integer, language text,
          enclosures jsonb, thumbnail_url text, preview text)
        WHERE EXISTS (
          SELECT 1 FROM reader.feeds f
@@ -211,6 +215,7 @@ export async function upsertEntries(
          status = EXCLUDED.status,
          starred = EXCLUDED.starred,
          reading_time = EXCLUDED.reading_time,
+         language = EXCLUDED.language,
          enclosures = EXCLUDED.enclosures,
          thumbnail_url = EXCLUDED.thumbnail_url,
          preview = EXCLUDED.preview

@@ -102,10 +102,17 @@ export function getYouTubePosterUrl(videoId: string): string {
   return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
 }
 
+export const YOUTUBE_EMBED_ORIGIN = 'https://www.youtube-nocookie.com';
+
 export type YouTubeEmbedOptions = {
   autoplay?: boolean;
   controls?: 0 | 1;
   mute?: boolean;
+  /**
+   * Lets the page talk to the player over postMessage (play state, pause):
+   * enablejsapi + this page's origin. See lib/videoPlayer.ts.
+   */
+  jsApiOrigin?: string;
 };
 
 export function getYouTubeEmbedUrl(
@@ -121,7 +128,9 @@ export function getYouTubeEmbedUrl(
     controls: '1',
     fs: '1',
     loop: '0',
-    playsinline: '0',
+    // Inline on iPhone: '0' forced native full screen, and iOS pauses the
+    // video when you leave full screen (e.g. by scrolling).
+    playsinline: '1',
     // Best-effort to reduce overlays/cards on compact embeds.
     iv_load_policy: '3',
     cc_load_policy: '0',
@@ -130,6 +139,10 @@ export function getYouTubeEmbedUrl(
   if (options.autoplay) qs.set('autoplay', '1');
   if (options.controls !== undefined) qs.set('controls', String(options.controls));
   if (options.mute) qs.set('mute', '1');
+  if (options.jsApiOrigin) {
+    qs.set('enablejsapi', '1');
+    qs.set('origin', options.jsApiOrigin);
+  }
 
-  return `https://www.youtube-nocookie.com/embed/${videoId}?${qs.toString()}`;
+  return `${YOUTUBE_EMBED_ORIGIN}/embed/${videoId}?${qs.toString()}`;
 }

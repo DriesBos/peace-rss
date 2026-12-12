@@ -25,21 +25,55 @@ export const navCopy = {
     thisSite: 'this site',
     ThisSite: 'This site',
 
-    // Step 1: the address.
+    // Step 1: one field for any link, and a list of source types under it.
     title: 'Add feed',
+    linkLabel: 'Link',
+    linkPlaceholder: 'Paste any link',
+    orChoose: 'Or choose',
+    /** Rows under the field. Each opens its own step (newsletter: the address). */
+    sources: {
+      website: {
+        title: 'Website or blog',
+        fieldLabel: 'Website address',
+        placeholder: 'example.com',
+        hint: 'We’ll find its RSS feed. No feed? We can make one from the page.',
+      },
+      youtube: {
+        title: 'YouTube channel',
+        fieldLabel: 'Channel',
+        placeholder: '@handle or channel link',
+        hint: 'Copy it from the channel page or its Share button.',
+      },
+      podcast: {
+        title: 'Podcast',
+        fieldLabel: 'Podcast',
+        placeholder: 'Podcast name or link',
+        searching: 'Searching…',
+        noResults: 'No podcasts found. Try another name or paste its link.',
+        spotify: 'Spotify doesn’t share podcast feeds. Try the show’s name.',
+        resultsLabel: 'Podcasts',
+        pick: (title: string) => `Follow ${title}`,
+      },
+      substack: {
+        title: 'Substack or Medium',
+        fieldLabel: 'Publication or profile',
+        placeholder: 'name.substack.com',
+        hint: 'Paste the publication or profile link. You follow it like any feed, no email needed.',
+      },
+      newsletter: {
+        title: 'Newsletter',
+      },
+    },
+
+    // Address step (the "couldn't add" step keeps the help card below).
     fieldLabel: 'Address',
     /** The help mark after the field label; the card lists `hints` under `helpText`. */
     helpLabel: 'What can I add?',
-    helpText: 'A website, a feed link or a YouTube channel.',
+    helpText: 'Paste any of these:',
     placeholder: 'example.com',
     searching: 'Searching…',
     continue: 'Continue',
-    hints: [
-      'A site or blog: theguardian.com',
-      'A feed link, often ending in /feed or .xml',
-      'A YouTube channel or @handle',
-      'A Medium profile or Substack newsletter',
-    ],
+    hints: ['• A website or blog', '• A feed link', '• A YouTube channel', '• A Substack or Medium page'],
 
     // Step 2: every real feed on the page and the site, with its activity.
     choose: {
@@ -193,7 +227,7 @@ export const navCopy = {
     navLabel: 'Main',
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
-    addFirstSource: 'Add your first source',
+    addFirstSource: 'Add your first feed',
     getStarted: 'Get started',
     organize: 'Organize',
     info: 'Info',
@@ -229,6 +263,7 @@ export const navCopy = {
     export: 'Export',
     exporting: 'Exporting…',
     mcp: 'MCP',
+    newsletters: 'Newsletters',
     account: 'Account',
     devTools: 'Dev tools',
     chooseBackupFile: 'Choose a feed backup file (.opml)',
@@ -240,7 +275,7 @@ export const navCopy = {
       typeSize: { default: 'Default', larger: 'Larger' },
       navStyle: { glass: 'Glass', dark: 'Dark' },
       fontFamily: { 'sans-serif': 'Sans Serif', serif: 'Serif' },
-      theme: { system: 'System', light: 'Light', dark: 'Dark', night: 'Night' },
+      theme: { system: 'Auto', light: 'Day', grey: 'Dusk', dark: 'Evening', night: 'Night' },
       accent: {
         blue: 'Blue',
         purple: 'Purple',
@@ -309,6 +344,32 @@ export const navCopy = {
     save: 'Save',
   },
 
+  /** Newsletters panel (Add feed and Settings): the user's private address. */
+  newsletters: {
+    title: 'Newsletters',
+    /** Add feed > Newsletter: under the address. */
+    howItWorks: 'Sign up to newsletters with this address. Each sender becomes a feed.',
+    /** The "?" after the Newsletter title in Add feed. */
+    stepHelpLabel: 'About newsletters',
+    stepHelp:
+      '• Email subscriptions will show up as a feed in the Organize tab.\n• Getting spam? Make a new address in Settings > Newsletters',
+    /** Settings > Newsletters, above New address. */
+    newAddressNote: 'A new address keeps your feeds, posts and tags. Only mail to the old address stops.',
+    helpLabel: 'About newsletters',
+    intro:
+      'Subscribe to newsletters with this address. Each sender becomes a feed, with the last 50 emails.\n\nDelete a sender’s feed to stop its emails here. Unsubscribe at the newsletter too.',
+    address: 'Your address',
+    /** Named in the copied toast: "Address copied". */
+    copyName: 'Address',
+    loading: 'Loading address…',
+    loadFailed: "Couldn't load your address.",
+    newAddress: 'New address',
+    confirmNewAddress: 'Confirm new address',
+    making: 'Making…',
+    made: 'New address made. The old one no longer works.',
+    makeFailed: "Couldn't make a new address.",
+  },
+
   /** MCP panel labels and the setup prompt pasted into an agent. */
   mcpPanel: {
     title: 'MCP',
@@ -345,10 +406,11 @@ export const navCopy = {
   articleFooter: {
     tags: 'Tags',
     editTags: 'Edit',
-    fetchingSource: 'Fetching source…',
-    sourceFetched: 'Source fetched',
+    filterByTag: (tag: string) => `Show only #${tag} in the feed`,
+    fetchingSource: 'Loading the full article from the source…',
+    sourceFetched: 'Full article loaded from the source',
     retrySource: 'Retry source',
-    fetchSource: 'Fetch source',
+    source: 'Source',
     sourceLink: 'Source link',
     save: 'Save',
     saved: 'Saved',
@@ -369,6 +431,14 @@ export const navCopy = {
     openEpisode: 'Open episode',
     titleOpenEpisode: (title: string) => `${title}, open the episode`,
     close: 'Close player',
+  },
+
+  /** YouTube video docked above the menu (components/VideoLayer). */
+  videoPlayer: {
+    label: 'Video player',
+    openArticle: 'Open article',
+    titleOpenArticle: (title: string) => `${title}, open the article`,
+    close: 'Close video',
   },
 
   /** Support form labels (messages are under `support`). */

@@ -5,9 +5,11 @@
  */
 export const readerCopy = {
   list: {
-    emptyAccountTitle: 'Nothing to read yet.',
-    emptyAccountBody:
-      'Add sites, blogs, podcasts or YouTube channels from the menu. Their new posts appear here.',
+    emptyAccountTitle: 'Start building your feed',
+    /** Body is split around a button that opens the menu. */
+    emptyAccountBodyBefore: 'Add sites, blogs, podcasts or YouTube channels from ',
+    emptyAccountBodyLink: 'the menu',
+    emptyAccountBodyAfter: '.',
     noResults: 'No results.',
     noEntries: 'No posts.',
     noSaved: 'No saved posts.',
@@ -116,7 +118,12 @@ export const readerCopy = {
     label: 'Article',
     youtubeVideo: 'YouTube video',
     openOnYouTube: 'Open on YouTube',
+    /** Under an embedded player (Vimeo, Spotify…). */
+    openOnSite: (site: string) => `Open on ${site}`,
+    embedPlayer: (site: string) => `${site} player`,
+    playVideo: (title: string) => `Play video: ${title}`,
     byAuthor: (author: string) => `By: ${author}, `,
+    readingTime: (minutes: number) => `${minutes} min read`,
     episode: 'Episode',
     fetchFailed: "Couldn't fetch the full article.",
     noContent: 'No content.',

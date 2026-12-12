@@ -692,6 +692,18 @@ export function IconTheme({ theme = 'system' }: { theme?: string }) {
       </svg>
     );
   }
+  if (theme === 'grey') {
+    // Dusk (Haze): the top half of the Light sun, unchanged (arc, top and upper
+    // diagonal rays) on one continuous horizon line; below it, two lines of mist.
+    return (
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden>
+        <path
+          {...stroke}
+          d="M4.5 8a3.5 3.5 0 0 1 7 0M8 .5v2M.5 8h15M2.697 2.697l1.414 1.414M13.303 2.697l-1.414 1.414M2.5 11.5h11M4.5 15h7"
+        />
+      </svg>
+    );
+  }
   if (theme === 'dark') {
     return (
       <svg viewBox="0 0 16 16" fill="none" aria-hidden>

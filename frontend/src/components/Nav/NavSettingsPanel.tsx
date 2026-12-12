@@ -44,6 +44,7 @@ import {
   PrimaryButton,
 } from './navUi';
 import { NavMcpPanel } from './NavMcpPanel';
+import { NavNewslettersPanel } from './NavNewslettersPanel';
 import { NavAccentRow } from './NavAccentRow';
 
 export type NavSettingsPanelProps = {
@@ -52,7 +53,7 @@ export type NavSettingsPanelProps = {
   isLoading: boolean;
 };
 
-type SettingsView = 'account' | 'mcp';
+type SettingsView = 'account' | 'mcp' | 'newsletters';
 
 function toOptions<T extends string>(
   values: readonly T[],
@@ -64,7 +65,7 @@ function toOptions<T extends string>(
 const MAX_OPML_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
 /**
- * Settings tab: Account and MCP push a sub-panel with ← back; short choices
+ * Settings tab: Account, Newsletters and MCP push a sub-panel with ← back; short choices
  * (feed, typography, type size, menu, accent) switch in place; Backup imports or
  * exports the feed list (an OPML file).
  */
@@ -92,6 +93,10 @@ export function NavSettingsPanel({
 
   if (view === 'mcp') {
     return <NavMcpPanel onBack={back} />;
+  }
+
+  if (view === 'newsletters') {
+    return <NavNewslettersPanel onBack={back} />;
   }
 
   return (
@@ -150,6 +155,7 @@ export function NavSettingsPanel({
           },
         ]}
       />
+      <NavLinkRow label={navCopy.settings.newsletters} onClick={() => setView('newsletters')} />
       <NavLinkRow label={navCopy.settings.mcp} onClick={() => setView('mcp')} />
       <NotchDivider />
       <NavLinkRow label={navCopy.settings.account} onClick={() => setView('account')} />

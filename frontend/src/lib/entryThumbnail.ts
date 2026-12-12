@@ -115,6 +115,11 @@ export function extractThumbnailFromHtml(
     return extractThumbnailRegex(htmlContent);
   }
 
+  return extractThumbnailFromDoc(doc);
+}
+
+/** Same as extractThumbnailFromHtml, for HTML that is already parsed. */
+export function extractThumbnailFromDoc(doc: Document): string | null {
   const youtubeCandidate = doc.querySelector(
     'iframe[src*="youtube"], iframe[src*="youtu.be"], a[href*="youtube"], a[href*="youtu.be"]',
   );

@@ -6,6 +6,7 @@ import { auth } from '@/lib/auth';
 import { authPool, getAuthDatabaseUrl } from '@/lib/authDb';
 import { MCP_TOKEN_TABLE_SQL } from '@/lib/mcpToken';
 import { NEWSLETTER_TABLE_SQL } from '@/lib/newsletter';
+import { NEWSLETTER_EMAIL_TABLES_SQL } from '@/lib/newsletterEmail/service';
 import { MINIFLUX_ACCOUNT_TABLE_SQL } from '@/lib/minifluxAccount';
 import { WEB_FEED_TABLES_SQL } from '@/lib/webFeed/service';
 
@@ -40,8 +41,9 @@ async function ensureDatabase() {
 
 /**
  * Idempotent: creates the database, Better Auth tables, miniflux_account
- * mcp_token (each user's token for the MCP server), newsletter_signups and
- * the Web feed tables (web_feed, web_feed_item, web_page_cache).
+ * mcp_token (each user's token for the MCP server), newsletter_signups, the
+ * Web feed tables (web_feed, web_feed_item, web_page_cache) and the
+ * newsletters-by-email tables (newsletter_address, _sender, _item).
  */
 export async function migrateAuthDatabase() {
   await ensureDatabase();
@@ -55,4 +57,5 @@ export async function migrateAuthDatabase() {
   await authPool.query(MCP_TOKEN_TABLE_SQL);
   await authPool.query(NEWSLETTER_TABLE_SQL);
   await authPool.query(WEB_FEED_TABLES_SQL);
+  await authPool.query(NEWSLETTER_EMAIL_TABLES_SQL);
 }

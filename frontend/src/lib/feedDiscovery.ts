@@ -3,6 +3,7 @@ import 'server-only';
 import { MinifluxApiError, mfFetchUser } from '@/lib/miniflux';
 import { isYouTubeFeedUrl } from '@/lib/youtube';
 import { verifyDiscoveredFeeds } from '@/lib/feedVerify';
+import { resolveApplePodcastFeedUrl } from '@/lib/applePodcasts';
 
 /**
  * Turns what a person (or an agent) typed into a feed URL: YouTube channels,
@@ -377,7 +378,9 @@ export async function discoverFeedChoices(
   followedUrls: string[] = [],
 ): Promise<DiscoveredFeed[]> {
   const special =
-    (await resolveYouTubeFeedUrlFromInput(input)) ?? resolveMediumFeedUrlFromInput(input);
+    (await resolveYouTubeFeedUrlFromInput(input)) ??
+    resolveMediumFeedUrlFromInput(input) ??
+    (await resolveApplePodcastFeedUrl(input));
 
   let candidates: DiscoveredFeed[];
   const parsed = parseHttpUrl(input);
@@ -401,7 +404,9 @@ export async function discoverFeedChoices(
 
   const verified = await verifyDiscoveredFeeds(candidates);
   const followed = new Set(followedUrls.map(feedUrlKey));
-  const deepPath = parsed && hasSlugPath(parsed) ? parsed : null;
+  // A resolved link (YouTube, Medium, Apple Podcasts) is the feed itself, so
+  // its page path says nothing about which feed matches.
+  const deepPath = !special && parsed && hasSlugPath(parsed) ? parsed : null;
   const matches = (feed: DiscoveredFeed) =>
     Boolean(deepPath && isLikelyInputPathMatch(deepPath, feed.url));
   const rank = (feed: DiscoveredFeed) =>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isPinchZoomed } from '@/lib/pinchZoom';
 
 type PullState = 'idle' | 'pulling' | 'fetching' | 'done';
 
@@ -94,8 +95,9 @@ export function useReaderGestures({
       if (event.touches.length !== 1) return;
       const touch = event.touches[0];
       if (!touch) return;
-      swipeStartRef.current = canSwipe
-        ? { x: touch.clientX, y: touch.clientY }
+      swipeStartRef.current =
+        canSwipe && !isPinchZoomed()
+          ? { x: touch.clientX, y: touch.clientY }
         : null;
 
       if (!isProvisioned || isLoading) return;
@@ -187,6 +189,7 @@ export function useReaderGestures({
 
       if (!canSwipe) return;
       if (!swipeStart) return;
+      if (isPinchZoomed()) return;
       const touch = event?.changedTouches?.[0];
       if (!touch) return;
 

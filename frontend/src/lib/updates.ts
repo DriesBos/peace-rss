@@ -11,6 +11,77 @@ export type UpdateEntry = {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    date: '12.12.2026',
+    title: 'Articles look like Komorebi, whatever the site',
+    items: [
+      "A site's own colours, fonts and floating boxes no longer come along, so every post follows your theme",
+      'Tap a footnote number to read the note right there, without jumping to the end',
+      'Vimeo, Spotify, SoundCloud, Bandcamp and other players now show in the article',
+      'Emoji and small icons stay in the line of text',
+      'On wider screens the text column follows your type size, about 70 characters a line',
+    ],
+  },
+  {
+    date: '12.12.2026',
+    title: 'A clearer Add feed',
+    items: [
+      'Paste any link as before, or pick what you want to follow: Website or blog, YouTube channel, Podcast, Substack or Medium, Newsletter',
+      'Each choice tells you what to paste',
+      'Find a podcast by typing its name, or paste its Apple Podcasts link',
+    ],
+  },
+  {
+    date: '12.12.2026',
+    title: 'Newsletters in your reader',
+    items: [
+      'Get your own private email address in Add feed > Newsletter',
+      'Sign up to newsletters with it: each sender shows up as a feed, with its last 50 emails',
+      'Make a new address any time in Settings > Newsletters; the old one stops working',
+    ],
+  },
+  {
+    date: '12.12.2026',
+    title: 'A Dusk theme, and new theme names',
+    items: [
+      'A new Dusk theme: black type on a soft mid-grey',
+      'Themes are now called Auto, Day, Dusk, Evening and Night, and the theme button cycles through them in that order',
+    ],
+  },
+  {
+    date: '12.12.2026',
+    title: 'Red photos in Night',
+    items: [
+      'In the Night theme, photos, thumbnails and videos turn red and black and a little darker, to match the text',
+    ],
+  },
+  {
+    date: '10.12.2026',
+    title: 'No more double images in articles',
+    items: [
+      'Articles show the post as the site wrote it, so an image no longer appears twice',
+      'Posts whose image only comes with the feed (like The Guardian) still show it at the top',
+    ],
+  },
+  {
+    date: '10.12.2026',
+    title: 'Easier to read articles',
+    items: [
+      'Lists show their bullets and numbers again',
+      'Quotes, image captions, footnotes and side notes are styled so they stand apart from the text',
+      'Each article shows its reading time under the date',
+      'Posts in other languages hyphenate in their own language and right-to-left posts read the right way',
+    ],
+  },
+  {
+    date: '10.12.2026',
+    title: 'Videos keep playing while you read',
+    items: [
+      'YouTube videos play inside the article on iPhone instead of jumping to full screen',
+      'Scroll on while a video plays and it moves to a small player above the menu',
+      'It keeps playing when you close the article; tap its title to go back, or × to stop',
+    ],
+  },
+  {
     date: '10.12.2026',
     title: 'Star is now Save',
     items: [

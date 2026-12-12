@@ -3,7 +3,7 @@
  * Token names and values: see the design token audit (Dec 2026).
  *
  * Themes swap tokens through attributes, not Tailwind variants:
- *   html[data-theme]          light | dark | night   colors
+ *   html[data-theme]          light | grey | dark | night   colors
  *   body[data-font-family]    sans-serif | serif     families, display weight
  *   body[data-type-size]      default | larger       type and icon sizes
  *   (both skip the nav layer: see the nav-type utility)
@@ -327,7 +327,26 @@
     --color-surface: hsl(0 0% 4%);
     --color-fg: hsl(0 0% 85%);
   }
+  /* Grey: black type on mid-grey (Figma Color mode "soft dark"); exact Figma values. */
+  [data-theme='grey'] {
+    --color-app: #6e6e6e;
+    --color-surface: #616161;
+    --color-fg: #000;
+    --color-fg-muted: #404040;
+    --nav-glass: rgb(255 255 255 / 0.22);
+    --nav-panel: rgb(0 0 0 / 0.08);
+    --nav-tab: rgb(0 0 0 / 0.05);
+    --nav-selected: rgb(0 0 0 / 0.12);
+    --nav-raised: rgb(0 0 0 / 0.16);
+    --nav-fg: #000;
+    --nav-fg-muted: #404040;
+    --nav-hairline: rgb(255 255 255 / 0.18);
+    --nav-notch-line: rgb(0 0 0 / 0.06);
+    --nav-error: #6e1c15;
+  }
   [data-theme='night'] {
+    /* Photos, video and thumbnails turn red and black, darker (same filter as driesbos.com Night). */
+    --media-filter: grayscale(1) contrast(1.22) brightness(0.33) sepia(1) saturate(8) hue-rotate(-18deg);
     --color-app: hsl(0 0% 0%);
     --color-surface: hsl(0 100% 46% / 0.1);
     --color-fg: hsl(0 100% 46%);
@@ -388,6 +407,25 @@
   /* Night keeps everything red, the pulse too. */
   :root[data-theme='night'] {
     --nav-accent: var(--color-fg);
+  }
+
+  /*
+   * Media tint: --media-filter is only set in Night. Target img/video/iframe/canvas,
+   * never <picture>, so nested media isn't filtered twice. Add data-media to any
+   * new wrapper whose media should follow it.
+   */
+  :is(.entry-content, .entry-image-frame, .entry-youtube, [data-media])
+    :is(img, video, iframe, canvas),
+  .entry-youtube-iframe {
+    filter: var(--media-filter, none);
+    transition: filter 300ms ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :is(.entry-content, .entry-image-frame, .entry-youtube, [data-media])
+      :is(img, video, iframe, canvas),
+    .entry-youtube-iframe {
+      transition: none;
+    }
   }
   :root[data-nav-style='dark']:is([data-theme='dark'], [data-theme='night']) {
     --nav-glass: rgb(31 31 31);
@@ -533,7 +571,9 @@
       transition: opacity var(--duration-slow) ease;
     }
     > img {
-      transition: opacity var(--duration-slow) ease;
+      transition:
+        opacity var(--duration-slow) ease,
+        filter 300ms ease;
     }
   }
   [data-loading='true'] {

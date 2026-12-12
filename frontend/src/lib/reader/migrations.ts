@@ -107,4 +107,13 @@ export const MIGRATIONS: Migration[] = [
             '\\s+', ' ', 'g'))
           WHERE title ~ '</?[a-zA-Z][^<>]*>';`,
   },
+  {
+    // The article sets lang (hyphenation, screen readers) from the post's
+    // language. Rewinding the change cursor re-mirrors every entry so rows
+    // stored before this column get it filled.
+    version: 4,
+    sql: `ALTER TABLE reader.entries
+            ADD COLUMN IF NOT EXISTS language text NOT NULL DEFAULT '';
+          UPDATE reader.accounts SET last_changed_cursor = 0;`,
+  },
 ];

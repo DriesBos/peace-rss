@@ -13,6 +13,8 @@ import { MIGRATIONS } from '@/lib/reader/migrations';
 type GlobalWithReader = typeof globalThis & {
   __readerPool?: Pool;
   __readerMigrated?: Promise<void>;
+  /** Newest migration version __readerMigrated covers. */
+  __readerMigratedVersion?: number;
 };
 
 const globalRef = globalThis as GlobalWithReader;
@@ -81,8 +83,16 @@ async function runMigrations(pool: Pool): Promise<void> {
 
 export async function ensureReaderDb(): Promise<Pool> {
   const pool = getPool();
-  if (!globalRef.__readerMigrated) {
+  // The promise lives on globalThis, so it outlives dev hot reloads: run
+  // again when a reload brings a migration it hasn't applied yet.
+  const latestVersion = Math.max(...MIGRATIONS.map((m) => m.version));
+  if (
+    !globalRef.__readerMigrated ||
+    globalRef.__readerMigratedVersion !== latestVersion
+  ) {
+    globalRef.__readerMigratedVersion = latestVersion;
     globalRef.__readerMigrated = runMigrations(pool).catch((err) => {
+      globalRef.__readerMigratedVersion = undefined;
       globalRef.__readerMigrated = undefined;
       throw err;
     });

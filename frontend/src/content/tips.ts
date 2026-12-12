@@ -9,7 +9,7 @@ export const tipsCopy: TipSection[] = [
   {
     title: 'Podcasts & audio',
     tips: [
-      'Add a podcast by its RSS feed (Organize > Add feed, or press "+").',
+      'Add feed > Podcast: type the show’s name and pick it, or paste its Apple Podcasts link, website or RSS feed (press "+" to open Add feed).',
       'Episodes play in the article: back 15s, forward 30s, speed 1x, 1.25x or 1.5x.',
       'While you browse, a mini player above the menu keeps playing and links back to the episode.',
     ],
@@ -26,10 +26,21 @@ export const tipsCopy: TipSection[] = [
     ],
   },
   {
+    title: 'Newsletters',
+    tips: [
+      'Your private address is in Add feed > Newsletter, and in Settings > Newsletters.',
+      'Sign up to a newsletter with it. Each sender becomes a feed, with its last 50 emails. Tag it in Organize to group it with your other feeds.',
+      'Confirmation emails arrive as posts: open one and tap the link to confirm.',
+      'Delete a sender’s feed to stop its emails, and unsubscribe at the newsletter too.',
+      'Getting spam? Make a new address in Settings > Newsletters. Your feeds and tags stay; only mail to the old address stops.',
+    ],
+  },
+  {
     title: 'Video & YouTube',
     tips: [
       'Paste a YouTube channel link or @handle into Add feed.',
       'New videos appear in your list and play in the article.',
+      'Scroll on while a video plays: it moves to a small player above the menu and keeps playing, even when you close the article.',
     ],
   },
   {
@@ -54,7 +65,7 @@ export const tipsCopy: TipSection[] = [
     title: 'Gestures',
     tips: [
       'Pull down on the list — refresh feeds',
-      'Swipe left or right on an open article — next/previous article',
+      'Swipe left or right on an open article — next/previous article (paused while zoomed in)',
       'Back (button, browser or swipe) — close the article',
     ],
   },

@@ -18,6 +18,11 @@ const TOOLS = [
     about: 'Draw shapes on a grid, round the corners, connect diagonals, export SVG.',
   },
   {
+    href: '/dev/article',
+    name: 'Test article',
+    about: 'A mock post with every kind of markup (quotes, code, lists, tables, images), in the real article view.',
+  },
+  {
     href: '/dev/copy',
     name: 'Copy',
     about: 'Every string in src/content on one page.',

@@ -17,6 +17,7 @@ import { EntryPanel } from '@/components/EntryPanel/EntryPanel';
 import type { ArticlePhase } from '@/components/ArticleView/ArticleView';
 import { NAV_TOGGLE_ID, NavMenu } from '@/components/Nav/NavMenu';
 import { NavMiniPlayer } from '@/components/Nav/NavMiniPlayer';
+import { VideoLayer } from '@/components/VideoLayer/VideoLayer';
 import { FilterBar } from '@/components/Nav/FilterBar';
 import { useKeydown } from '@/hooks/useKeydown';
 import { fetchJson } from '@/app/_lib/fetchJson';
@@ -35,6 +36,7 @@ import {
   isProtectedCategoryTitle,
 } from '@/lib/protectedCategories';
 import { readerQueryKeys } from '@/lib/readerQueryKeys';
+import { IconBookmark } from '@/components/icons/IconBookmark';
 import {
   feedCardSelector,
   markFeedScroll,
@@ -252,7 +254,7 @@ export function ReaderApp({
   });
 
   // A new account (or one that removed every feed): the list shows a
-  // welcome text and the menu guides to the first source.
+  // welcome text and the menu guides to the first feed.
   const isEmptyAccount = feedsLoaded && feeds.length === 0;
 
   // One-time tip: once a single source floods the Chronological list,
@@ -394,13 +396,16 @@ export function ReaderApp({
     staleTime: 5 * 60_000,
   });
   const selectedEntryWithContent = useMemo(() => {
-    if (!selectedEntry || selectedEntry.content !== undefined) {
-      return selectedEntry;
-    }
+    if (!selectedEntry) return selectedEntry;
     const loaded = entryContentQuery.data;
-    return loaded && loaded.id === selectedEntry.id
-      ? { ...selectedEntry, content: loaded.content ?? '' }
-      : selectedEntry;
+    if (!loaded || loaded.id !== selectedEntry.id) return selectedEntry;
+    // Language only comes with the single-post read; keep it once the
+    // content is replaced by "fetch original".
+    return {
+      ...selectedEntry,
+      content: selectedEntry.content ?? loaded.content ?? '',
+      language: selectedEntry.language ?? loaded.language,
+    };
   }, [selectedEntry, entryContentQuery.data]);
 
   const selectedEntryRef = useRef<Entry | null>(null);
@@ -633,12 +638,25 @@ export function ReaderApp({
     setIsTogglingSave(true);
     setError(null);
 
+    // Flip it in place, no list refetch: a refetch can drop the open post
+    // from the current view (e.g. a read post in Unread) and close it.
+    const setSaved = (saved: boolean) => {
+      const apply = (entry: Entry) => (entry.id === current.id ? { ...entry, starred: saved } : entry);
+      setEntries((prev) => prev.map(apply));
+      setLinkedEntry((prev) => (prev ? apply(prev) : prev));
+    };
+    const next = !current.starred;
+    setSaved(next);
+
     try {
       await fetchJson<{ ok: true }>(`/api/entries/${current.id}/star`, {
         method: 'POST',
       });
-      await invalidateReaderData();
+      // Only the Saved count and the saved-posts cache; the list stays put.
+      void queryClient.invalidateQueries({ queryKey: readerQueryKeys.tags });
+      void queryClient.invalidateQueries({ queryKey: readerQueryKeys.starredEntriesRoot });
     } catch (e) {
+      setSaved(!next);
       setError(e instanceof Error ? e.message : readerCopy.errors.toggleSave);
     } finally {
       setIsTogglingSave(false);
@@ -1507,6 +1525,7 @@ export function ReaderApp({
                       {
                         key: 'saved',
                         label: readerCopy.app.filterSaved,
+                        icon: <IconBookmark filled />,
                         onRemove: () => setIsSavedView(false),
                       },
                     ]
@@ -1542,6 +1561,7 @@ export function ReaderApp({
               onStackOpen={openStack}
               paused={articlePhase !== 'closed'}
               isEmptyAccount={isEmptyAccount}
+              onOpenMenu={openMenuModal}
             />
 
 
@@ -1666,6 +1686,10 @@ export function ReaderApp({
               onCloseEdit={closeEditModal}
             />
             <NavMiniPlayer
+              menuOpen={activeModal !== 'none'}
+              onOpenEntry={openPlayerEntry}
+            />
+            <VideoLayer
               menuOpen={activeModal !== 'none'}
               onOpenEntry={openPlayerEntry}
             />

@@ -78,10 +78,31 @@
   display: block;
   max-width: 100%;
   overflow-x: auto;
+  margin-bottom: 1rem;
+  border-collapse: collapse;
+  /* Smaller type than the body, so more columns fit. */
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+}
+.entry-content :is(th, td) {
+  padding: 0.5em 1em 0.5em 0;
+  text-align: start;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-line);
+}
+.entry-content th {
+  font-weight: 500;
+}
+.entry-content caption {
+  padding-bottom: 0.5em;
+  text-align: start;
+  color: var(--color-fg-muted);
 }
 .entry-content pre {
   white-space: pre-wrap;
-  border: 1px solid var(--color-fg-muted) !important;
+  /* Same tint as the article footer card; no border. */
+  background-color: var(--card-fill) !important;
+  border: 0 !important;
   line-height: 1.1 !important;
   padding: 16px 8px !important;
   border-radius: var(--radius-sm) !important;
@@ -119,23 +140,136 @@
   text-decoration: underline;
 }
 
-/* Lead image above the article, inside the side gutters. */
-.entry-lead {
-  position: relative;
+/*
+ * Article typography basics (as Miniflux's reader). reset.css removes list
+ * markers app-wide; articles get them back. Logical properties so
+ * right-to-left posts (dir="auto") indent from the right.
+ */
+.entry-content :is(ul, ol) {
   margin-bottom: 1rem;
-  padding: 0 var(--spacing-gutter);
+  padding-inline-start: 1.5em;
 }
-.entry-lead img {
-  position: relative !important;
-  height: auto !important;
+.entry-content ul {
+  list-style: disc;
 }
-/* Keep the loading surface inside the side padding. */
-.entry-lead::before {
-  left: var(--spacing-gutter);
-  right: var(--spacing-gutter);
+.entry-content ol {
+  list-style: decimal;
 }
-.entry-lead[data-loading='true']:not([style*='aspect-ratio']) {
-  aspect-ratio: 3 / 2;
+.entry-content ul ul {
+  list-style: circle;
+}
+.entry-content li {
+  list-style: inherit;
+}
+.entry-content li + li {
+  margin-top: 0.25rem;
+}
+.entry-content li :is(ul, ol) {
+  margin-top: 0.25rem;
+  margin-bottom: 0;
+}
+.entry-content li > p {
+  margin-bottom: 0.25rem;
+}
+.entry-content li::marker {
+  color: var(--color-fg-muted);
+}
+/* Quotes: a hairline at the start, indented. */
+.entry-content blockquote {
+  margin: 0 0 1rem;
+  padding-inline-start: 1em;
+  border-inline-start: 1px solid var(--color-fg-muted);
+}
+.entry-content blockquote > :last-child {
+  margin-bottom: 0;
+}
+.entry-content :is(em, i, cite, dfn, q) {
+  font-style: italic;
+}
+/* Captions and credits under images: small and muted. */
+.entry-content figcaption {
+  margin-top: 0.5rem;
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+  color: var(--color-fg-muted);
+}
+.entry-content figure > :is(picture, img, .entry-image-frame):has(+ figcaption) {
+  margin-bottom: 0;
+}
+/*
+ * Boxed sections (asides, collapsible details, embedded social posts) get
+ * the article footer's tint and no border, like code blocks: each reads
+ * as its own section.
+ */
+.entry-content :is(aside, details, blockquote.twitter-tweet, blockquote.instagram-media) {
+  margin: 0 0 1rem;
+  padding: 0.75em 1em;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: var(--card-fill);
+}
+.entry-content aside {
+  font-size: var(--text-small);
+}
+.entry-content :is(aside, details, blockquote.twitter-tweet, blockquote.instagram-media) > :last-child {
+  margin-bottom: 0;
+}
+.entry-content summary {
+  cursor: pointer;
+}
+.entry-content details[open] > summary {
+  margin-bottom: 0.5em;
+}
+/* Footnote markers don't open up the line height. */
+.entry-content :is(sup, sub) {
+  font-size: 0.75em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+.entry-content sup {
+  top: -0.5em;
+}
+.entry-content sub {
+  bottom: -0.25em;
+}
+/* Definition lists (glossaries, interview Q&A). */
+.entry-content dl {
+  margin-bottom: 1rem;
+}
+.entry-content dt {
+  font-weight: 500;
+}
+.entry-content dd {
+  margin-bottom: 0.5rem;
+  padding-inline-start: 1em;
+  color: var(--color-fg-muted);
+}
+.entry-content hr {
+  margin: 1rem 0 2rem;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+}
+.entry-content abbr[title] {
+  text-decoration: underline dotted;
+}
+/* Highlighted text: the accent from Settings > Accent, as a soft marker.
+   Dark themes use the accent's dark value; Night ignores the accent
+   (like the rest of the app) and tints with its own red. */
+.entry-content mark {
+  --mark-color: var(--accent-light);
+  color: inherit;
+  background-color: color-mix(in srgb, var(--mark-color) 35%, transparent);
+  padding: 0 0.15em;
+  border-radius: 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+[data-theme='dark'] .entry-content mark {
+  --mark-color: var(--accent-dark);
+}
+[data-theme='night'] .entry-content mark {
+  --mark-color: var(--color-fg);
 }
 
 /* Frame around an article image while it loads. */
@@ -152,23 +286,64 @@
   margin-bottom: 0 !important;
 }
 
-/* YouTube embeds in the article. */
+/* YouTube embeds in the article: our poster until tapped, then the player. */
 .entry-youtube {
   width: 100%;
   margin-bottom: 1rem;
-  overflow: hidden;
 }
 .entry-youtube-player {
+  position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-image);
+  background: var(--color-surface);
 }
 .entry-youtube-iframe {
   width: 100%;
   height: 100%;
   border: 0;
+  margin: 0 !important;
+}
+.entry-youtube-poster {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+/*
+ * hqdefault is 4:3 with letterbox bars; cover-cropping to 16:9 drops them.
+ * The .entry-content prefix outranks the natural-width image rules below.
+ */
+.entry-content .entry-youtube-thumb,
+.entry-youtube-thumb {
+  position: absolute;
+  inset: 0;
+  left: 0;
+  transform: none;
+  max-width: 100%;
+  width: 100%;
+  height: 100%;
+  margin: 0 !important;
+  object-fit: cover;
+  filter: var(--media-filter, none);
+}
+.entry-youtube-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  margin: 0.5rem 0 0 !important;
+  font-size: var(--text-small);
+  color: var(--color-fg-muted);
+}
+.entry-youtube-title {
+  color: var(--color-fg);
 }
 .entry-youtube-link {
-  display: inline-block;
   text-decoration: underline;
 }
 
@@ -184,25 +359,13 @@
 .entry-content {
   --entry-image-max: 100%;
 }
-.entry-lead {
-  --entry-image-max: 100%;
-}
 @media (width >= 745px) {
-  .entry-content,
-  .entry-lead {
+  .entry-content {
     --entry-image-max: min(1320px, calc(100cqw - 2 * var(--spacing-gutter)));
-  }
-  .entry-lead {
-    padding: 0;
-  }
-  .entry-lead::before {
-    left: 0;
-    right: 0;
   }
 }
 .entry-content :is(picture, figure, .entry-image-frame),
-.entry-content img,
-.entry-lead {
+.entry-content img {
   display: block;
   position: relative;
   left: 50%;
@@ -211,13 +374,11 @@
   max-width: var(--entry-image-max);
 }
 /* Size unknown until it loads: hold the column width for the surface. */
-.entry-lead[data-loading='true'],
 .entry-image-frame[data-loading='true'] {
   width: 100%;
 }
 /* Inside a box that already centres: just fill up to its width. */
-.entry-content :is(picture, figure, .entry-image-frame) img,
-.entry-lead img {
+.entry-content :is(picture, figure, .entry-image-frame) img {
   display: block;
   left: auto;
   transform: none;
@@ -234,4 +395,110 @@
 /* Captions wrap to the image instead of widening the figure. */
 .entry-content figcaption {
   contain: inline-size;
+}
+/*
+ * The caption adds no width, so a figure is only as wide as its image. Until
+ * the image loads (lazy, so often on fast scroll) that is 0 and the caption
+ * stacks one letter per line. Hold the column width while loading, and keep a
+ * readable floor for tiny, failed or missing images.
+ */
+.entry-content figure:has(> figcaption) {
+  min-width: min(100%, 20rem);
+}
+.entry-content figure:has([data-loading='true']) {
+  width: 100%;
+}
+
+/*
+ * Emoji and tiny images (icons, avatars; both sides 48px or less) stay in
+ * the line instead of becoming a centred block. Emoji are sized to the text.
+ */
+.entry-content img.entry-inline-image {
+  display: inline-block;
+  position: static;
+  left: auto;
+  transform: none;
+  width: auto;
+  max-width: 3em;
+  max-height: 3em;
+  object-fit: cover;
+  margin: 0 0.1em;
+  vertical-align: middle;
+}
+.entry-content img.entry-emoji {
+  height: 1.15em;
+  width: auto;
+  vertical-align: -0.2em;
+}
+
+/* Footnote marker: a small round hit area, popover card on tap. */
+.entry-content .entry-footnote-ref {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 0.3em;
+  border-radius: 1em;
+  text-align: center;
+  text-decoration: none;
+  background-color: var(--card-fill);
+}
+.entry-content .entry-footnote-ref[aria-expanded='true'] {
+  background-color: var(--color-fg);
+  color: var(--color-app);
+}
+/* Portaled to <body>, so it carries its own type. */
+.entry-footnote-pop {
+  position: fixed;
+  z-index: var(--z-modal);
+  padding: 0.75em 1em;
+  border-radius: 12px;
+  background: linear-gradient(var(--card-fill), var(--card-fill)), var(--color-app);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+  color: var(--color-fg);
+  font-size: var(--text-small);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.entry-footnote-pop p {
+  margin: 0;
+}
+.entry-footnote-pop p + p {
+  margin-top: 0.5em;
+}
+.entry-footnote-pop a {
+  text-decoration: underline;
+}
+
+/*
+ * Third-party players (Vimeo, Spotify, Bandcamp, SoundCloud…). Video keeps
+ * its aspect ratio; audio players keep their own height. The surface shows
+ * while the player loads. "Open on …" under it, small and muted.
+ */
+.entry-content .entry-embed {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.entry-content .entry-embed-frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background-color: var(--card-fill);
+}
+.entry-content .entry-embed-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  filter: var(--media-filter, none);
+}
+.entry-content .entry-embed-caption {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--color-fg-muted);
 }

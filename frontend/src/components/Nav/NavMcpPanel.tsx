@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { navCopy } from '@/content/nav';
+import { cn } from '@/lib/cn';
 import { toast } from 'sonner';
 import { fetchJson } from '@/app/_lib/fetchJson';
 import { IconCopy } from '@/components/icons/IconCopy';
@@ -50,15 +51,28 @@ async function copy(text: string, what: string) {
   else toast.error(navCopy.mcp.copyFailed);
 }
 
-/** A label, a value on one line, and a copy button. */
-function CopyRow({ label, value, copyText }: { label: string; value: string; copyText: string }) {
+/** A label, a value on one line, and a copy button. `what` names it in the toast (default: the label). */
+export function CopyRow({
+  label,
+  value,
+  copyText,
+  what = label,
+  wrap = false,
+}: {
+  label: string;
+  value: ReactNode;
+  copyText: string;
+  what?: string;
+  /** Let the value wrap instead of cutting it off. */
+  wrap?: boolean;
+}) {
   return (
     <div className="flex items-center gap-1 pl-2.5">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-1">
         <span className="text-small text-(--nav-fg-muted)">{label}</span>
-        <span className="truncate text-body/[1.25] text-(--nav-fg)">{value}</span>
+        <span className={cn('text-body/[1.25] text-(--nav-fg)', !wrap && 'truncate')}>{value}</span>
       </div>
-      <RowIconButton aria-label={navCopy.mcpPanel.copyLabel(label.toLowerCase())} onClick={() => void copy(copyText, label)}>
+      <RowIconButton aria-label={navCopy.mcpPanel.copyLabel(label.toLowerCase())} onClick={() => void copy(copyText, what)}>
         <IconCopy />
       </RowIconButton>
     </div>

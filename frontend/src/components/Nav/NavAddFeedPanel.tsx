@@ -10,12 +10,15 @@ import { daysSincePost, postingRate } from '@/lib/feedStats';
 import {
   Chip,
   NavField,
+  NavLinkRow,
   Note,
   PanelHeader,
   NotchDivider,
   PrimaryButton,
   SecondaryButton,
 } from './navUi';
+import { NewsletterAddressRow } from './NavNewslettersPanel';
+import { NavPodcastStep } from './NavPodcastStep';
 import { NewTagForm, TagCloud, TagCloudSection, TagName, TagTextButton } from './TagCloud';
 
 /** Feeds shown before "More". */
@@ -101,6 +104,8 @@ export function NavAddFeedPanel({
 }: NavAddFeedPanelProps) {
   const [isNamingTag, setIsNamingTag] = useState(false);
   const [showAllFeeds, setShowAllFeeds] = useState(false);
+  /** The source row picked under the field; null shows the field and the list. */
+  const [source, setSource] = useState<SourceKind | null>(null);
   const isChoosing = feedsSearched;
   const busy = addFeedLoading || isLoading;
   const hasNoTags = tags.length === 0;
@@ -168,7 +173,7 @@ export function NavAddFeedPanel({
           clearDisabled={addedFeedSaving}
           onNewTag={isNamingTag ? undefined : () => setIsNamingTag(true)}
           newTagDisabled={addedFeedSaving}
-          // First tag: same guide pulse as "Add your first source".
+          // First tag: same guide pulse as "Add your first feed".
           newTagClassName={cn(
             hasNoTags &&
               'animate-guide-pulse [--guide-pulse-base:transparent] motion-reduce:animate-none',
@@ -250,7 +255,7 @@ export function NavAddFeedPanel({
           onBack={dismissAddFeedError}
           help={{
             label: navCopy.addFeed.helpLabel,
-            text: [navCopy.addFeed.helpText, '', ...navCopy.addFeed.hints].join('\n'),
+            text: [navCopy.addFeed.helpText, ...navCopy.addFeed.hints].join('\n'),
           }}
         />
         <div className="flex flex-col gap-1 px-3.5 pb-1" role="alert">
@@ -274,7 +279,11 @@ export function NavAddFeedPanel({
   if (isChoosing) {
     const host = hostOf(newFeedUrl);
     const site = host || navCopy.addFeed.thisSite;
-    const section = sectionOf(newFeedUrl);
+    // The server only marks matches_path for a page path; a resolved link
+    // (YouTube, Medium, Apple Podcasts) gets no path section.
+    const section = discoveredFeeds.some((feed) => feed.matches_path !== undefined)
+      ? sectionOf(newFeedUrl)
+      : '';
     const pathFeeds = section ? discoveredFeeds.filter((feed) => feed.matches_path) : [];
     const otherFeeds = section
       ? discoveredFeeds.filter((feed) => !feed.matches_path)
@@ -431,24 +440,77 @@ export function NavAddFeedPanel({
     );
   }
 
-  // Step 1: just the address.
+  // Newsletter: nothing to paste, the user copies their address out.
+  if (source === 'newsletter') {
+    return (
+      <div className="flex flex-col gap-2 pb-1">
+        <PanelHeader
+          title={navCopy.addFeed.sources.newsletter.title}
+          onBack={() => setSource(null)}
+          help={{ label: navCopy.newsletters.stepHelpLabel, text: navCopy.newsletters.stepHelp }}
+        />
+        <NewsletterAddressRow />
+        <Note>{navCopy.newsletters.howItWorks}</Note>
+      </div>
+    );
+  }
+
+  // Podcast: search Apple's directory by name, or paste a link.
+  if (source === 'podcast') {
+    return (
+      <NavPodcastStep
+        value={newFeedUrl}
+        onChange={setNewFeedUrl}
+        busy={busy}
+        loading={addFeedLoading}
+        onSubmit={submitFeed}
+        onBack={() => setSource(null)}
+      />
+    );
+  }
+
+  // A source picked from the list: the same search, with its own label and hint.
+  if (source) {
+    const copy = navCopy.addFeed.sources[source];
+    return (
+      <div className="flex flex-col gap-2 pb-1">
+        <PanelHeader title={copy.title} onBack={() => setSource(null)} />
+        <form onSubmit={submitFeed} className="flex flex-col gap-2">
+          <NavField
+            id="nav-add-feed-url"
+            label={copy.fieldLabel}
+            value={newFeedUrl}
+            onChange={setNewFeedUrl}
+            placeholder={copy.placeholder}
+            disabled={busy}
+            inputMode="url"
+            autoFocus
+          />
+          <Note>{copy.hint}</Note>
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <PrimaryButton type="submit" disabled={busy || !newFeedUrl.trim()}>
+              {addFeedLoading ? navCopy.addFeed.searching : navCopy.addFeed.continue}
+            </PrimaryButton>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  // Step 1: one field for any link, then the source types to pick from.
   return (
     <div className="flex flex-col gap-2 pb-1">
       <PanelHeader title={navCopy.addFeed.title} onBack={onBack} />
       <form onSubmit={submitFeed} className="flex flex-col gap-2">
         <NavField
           id="nav-add-feed-url"
-          label={navCopy.addFeed.fieldLabel}
+          label={navCopy.addFeed.linkLabel}
           value={newFeedUrl}
           onChange={setNewFeedUrl}
-          placeholder={navCopy.addFeed.placeholder}
+          placeholder={navCopy.addFeed.linkPlaceholder}
           disabled={busy}
           inputMode="url"
           autoFocus
-          help={{
-            label: navCopy.addFeed.helpLabel,
-            text: [navCopy.addFeed.helpText, '', ...navCopy.addFeed.hints].join('\n'),
-          }}
         />
         <div className="flex items-center justify-end gap-2 pt-1">
           <PrimaryButton type="submit" disabled={busy || !newFeedUrl.trim()}>
@@ -456,9 +518,24 @@ export function NavAddFeedPanel({
           </PrimaryButton>
         </div>
       </form>
+      <NotchDivider />
+      <div className="flex flex-col">
+        <p className="px-2.5 pb-1 text-small text-(--nav-fg-muted)">{navCopy.addFeed.orChoose}</p>
+        {SOURCE_KINDS.map((kind) => (
+          <NavLinkRow
+            key={kind}
+            label={navCopy.addFeed.sources[kind].title}
+            onClick={() => setSource(kind)}
+            disabled={busy}
+          />
+        ))}
+      </div>
     </div>
   );
 }
+
+type SourceKind = keyof typeof navCopy.addFeed.sources;
+const SOURCE_KINDS = Object.keys(navCopy.addFeed.sources) as SourceKind[];
 
 /**
  * The feed's stats as separate data points: "~3 posts a week" and

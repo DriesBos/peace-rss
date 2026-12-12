@@ -47,6 +47,9 @@ services:
       MINIFLUX_TOKEN_KEY: ${MINIFLUX_TOKEN_KEY}
       RESEND_API_KEY: ${RESEND_API_KEY}
       AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM}
+      # Newsletters by email (Resend Receiving, docs/NEWSLETTERS.md). Without the secret the webhook answers 503.
+      RESEND_WEBHOOK_SECRET: ${RESEND_WEBHOOK_SECRET:-}
+      NEWSLETTER_EMAIL_DOMAIN: ${NEWSLETTER_EMAIL_DOMAIN:-in.komorebi-reader.com}
       FEEDBACK_TO: ${FEEDBACK_TO:-}
       # Optional support (tips) through Stripe; without them the forms say it isn't set up.
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}

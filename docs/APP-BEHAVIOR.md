@@ -15,6 +15,12 @@
 - Original article fetching is manual. The reader shows Miniflux entry content by default, and `Fetch source` updates the entry through Miniflux when requested.
 - `Unsubscribe` in the article footer deletes the article's feed (same `DELETE /api/feeds/<id>` as Organize > Edit feed) after a browser confirm that names the feed, then closes the article, and also leaves the stack when it was open on that feed.
 
+## Article View
+
+- The article shows title, then date with reading time under it (Miniflux `reading_time`, article only, not in the list), then author and feed. No lead/hero image: the post's own content follows as-is (like Miniflux), so images never show twice. Only when the content has no image or video of its own (`extractThumbnailFromHtml` finds nothing) does the entry's list thumbnail (`thumbnail_url`, often an enclosure, e.g. The Guardian) show as the first image of `.entry-content`.
+- `lang` (post language from Miniflux, mirrored in `reader.entries.language`) and `dir="auto"` sit on the title and `.entry-content`, so hyphenation and right-to-left text follow the post. Without a language the page's `lang="en"` applies.
+- `styles/entry-content.css` restores list markers (reset.css removes them app-wide) and styles blockquote, figcaption, aside, sup/sub, dl and hr.
+
 ## Tags And The Reader Database
 
 - Miniflux only fetches feeds. The app copies feeds and posts into its own Postgres schema `reader` (created and migrated on start, `READER_DATABASE_URL`) and reads lists, counts and search from there.
@@ -37,6 +43,7 @@
 - Miniflux guesses common paths (`/rss/`, `/feed.xml`…) and keeps any that load, so every candidate is fetched once (`lib/feedVerify.ts`): web pages are dropped, duplicates merged, and each feed gets `posts_last_year`, `year_capped` (all listed posts are from the last year and there are 10+, so the feed only keeps its newest) and `last_post_at`.
 - Order: feeds matching the typed path first, feeds without posts in the last year last. Feeds the user follows come back with `following: true` and can't be picked.
 - The panel always shows this list (5 rows, then "More"), even for one feed, then subscribes the picked one with `{ selected_feed_url }`. One feed per subscribe. No feeds: the list step offers "Create a web feed" (docs/WEB-FEEDS.md).
+- Add feed opens with one "Link" field (any link, same detection) and an "Or choose" list under it: Website or blog, YouTube channel, Podcast, Substack or Medium, Newsletter. Website, YouTube and Substack or Medium open the same search with their own label, placeholder and hint. Podcast searches Apple's free directory by name (`GET /api/podcasts/search`, `lib/applePodcasts.ts`: cached 1 hour, at most 18 calls a minute server-wide since Apple allows ~20 per IP) and a picked show runs the normal add flow with its RSS feed; a pasted link goes through the normal search. Apple Podcasts links (`podcasts.apple.com/…/id123`) resolve to the show's own RSS feed in any field, via `itunes.apple.com/lookup`. Spotify links get a note: Spotify has no public feeds. Newsletter shows the user's private address with a copy button (docs/NEWSLETTERS.md); Settings > Newsletters shows it too, with "New address". Rows live in `navCopy.addFeed.sources`, so a new source type (e.g. Bluesky) is one entry plus its step.
 - For `medium.com` URLs, the backend first rewrites page/profile URLs to canonical feed URLs (for example, `https://mres.medium.com/` → `https://mres.medium.com/feed`, `https://medium.com/@name` → `https://medium.com/feed/@name`).
 
 ## Protected Categories
@@ -56,6 +63,14 @@
 - The article shows an audio card per file under the title (`components/AudioCard`). Not started: one row (play + title). Started (playing, paused, or listened to before on this device): title, play/pause + progress, −15 s / +30 s and speeds 1×/1.25×/1.5×. Feeds give files no title: one file uses the post title, several use their file names.
 - One shared audio element (`lib/audioPlayer.ts`) keeps playing across the app. Speed and per-file positions are saved in localStorage (this device only); a file within 10 s of its end counts as finished.
 - While a file is loaded, a mini player sits 4 px above the dock (`components/Nav/NavMiniPlayer.tsx`): play/pause, title over progress (scrolls right to left while playing and too long; ellipsis when paused or with reduced motion), open-article arrow, close. It hides while the menu is open (back after the morph) and while that file's own article card is on screen.
+
+## Video (YouTube)
+
+- Article embeds show a poster first; the tap starts YouTube's player (`playsinline=1`, so iPhone plays inline).
+- Players live in one app-level layer (`components/VideoLayer`, state in `lib/videoPlayer.ts`), laid over an empty slot in the article. The iframe never moves in the DOM (that would reload it).
+- A playing video whose slot scrolls out of view, or whose article closes, docks above the dock (above the audio mini player when that shows) and keeps playing. Title/arrow reopen the article, × stops it. Paused in its slot = done; paused while docked = stays docked.
+- Video and audio never play together. Play state comes over YouTube's postMessage API (`enablejsapi` + `origin`), no script load, so the CSP needs no change.
+- YouTube's policies forbid hidden or sound-only playback, so there is no audio-only mode.
 
 ## Support (tips)
 

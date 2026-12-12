@@ -1,6 +1,7 @@
 "use client";
 
-import { createElement, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, createElement, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { registerVideoSlot, unregisterVideoSlot, useVideoPlayer } from "@/lib/videoPlayer";
 import { readerCopy } from "@/content/reader";
 import type { CSSProperties, ImgHTMLAttributes, ReactNode } from "react";
 import { Loader } from "@/components/Loader/Loader";
@@ -11,33 +12,49 @@ import {
 } from "@/components/ArticleView/ArticleView";
 import { FormattedDate } from "@/components/FormattedDate";
 import { cn } from "@/lib/cn";
+import { buttonVariants } from "@/components/Button/Button";
 import { ScrollToTop } from "@/components/ScrollToTop/ScrollToTop";
 import { entryCardSelector } from "@/lib/scrollAnchor";
 import type { Entry, Feed, Tag } from "@/app/_lib/types";
 import { EntryFooterCard } from "@/components/Nav/EntryFooterCard";
 import { AudioCard } from "@/components/AudioCard/AudioCard";
 import { titleFromUrl } from "@/lib/audioPlayer";
-import { extractYouTubeVideoId, getYouTubeEmbedUrl } from "@/lib/youtube";
+import { isPinchZoomed } from "@/lib/pinchZoom";
+import {
+  extractYouTubeVideoId,
+  getYouTubePosterUrl,
+} from "@/lib/youtube";
+import { IconPlay } from "@/components/icons/IconPlay";
+import { useHydrated } from "@/hooks/useHydrated";
+import { isIOS } from "@/lib/isIOS";
 import {
   extractImageSrcSetFromElement,
   extractImageUrlFromElement,
-  extractThumbnailFromHtml,
-  resolveAbsoluteUrl,
+  extractThumbnailFromDoc,
 } from "@/lib/entryThumbnail";
+import {
+  ArticleEmbed,
+  BLOCKED_FEED_ATTRIBUTES,
+  FootnoteRef,
+  TINY_IMAGE_PX,
+  cleanFootnote,
+  findFootnoteTargets,
+  isAllowedFeedStyle,
+  isEmojiImage,
+  isTinyBySize,
+  readEmbed,
+} from "./articleExtras";
 
 type LazyEntryContent = {
   nodes: ReactNode[];
-  leadImage: LeadImageData | null;
-};
-
-type LeadImageData = {
-  url: string;
-  width?: number;
-  height?: number;
+  /** The post has an image, video poster or YouTube embed of its own. */
+  hasMedia: boolean;
 };
 
 type YouTubeInlineProps = {
   videoId: string;
+  /** The node's key in the post: tells two embeds of one video apart. */
+  slotKey: string;
   href?: string;
   title?: string;
   onOpenLink?: () => void;
@@ -46,31 +63,130 @@ type YouTubeInlineProps = {
 const SWIPE_THRESHOLD_PX = 60;
 const SWIPE_MAX_VERTICAL_PX = 50;
 
+/** Video titles already looked up this session, by video id. */
+const youTubeTitles = new Map<string, Promise<string | null>>();
+
+function fetchYouTubeTitle(videoId: string): Promise<string | null> {
+  let pending = youTubeTitles.get(videoId);
+  if (!pending) {
+    pending = fetch(`/api/youtube/title?id=${encodeURIComponent(videoId)}`)
+      .then((res) => (res.ok ? res.json() : { title: null }))
+      .then((data: { title?: string | null }) => data.title ?? null)
+      .catch(() => null);
+    youTubeTitles.set(videoId, pending);
+  }
+  return pending;
+}
+
+/*
+ * YouTube in an article. Before the tap: the poster with a small round play
+ * button bottom-left (as on the homepage's Watch demo) and the video title
+ * underneath, so nothing loads from YouTube yet. The tap swaps in YouTube's
+ * player, autoplaying, with YouTube's own controls. Nothing is drawn over the
+ * player itself: YouTube's Required Minimum Functionality forbids overlays.
+ */
+/** The open post, for the video layer's docked player. */
+const ArticleVideoContext = createContext<{ entryId: number }>({ entryId: 0 });
+
 function YouTubeInline({
   videoId,
+  slotKey,
   href,
   title,
   onOpenLink,
 }: YouTubeInlineProps) {
-  const embedUrl = getYouTubeEmbedUrl(videoId);
+  const [active, setActive] = useState(false);
+  const { entryId } = useContext(ArticleVideoContext);
+  const itemKey = `${entryId}:${videoId}:${slotKey}`;
+  // A video still docked from an earlier visit goes straight back in.
+  const { items } = useVideoPlayer();
+  // iOS: YouTube's own player straight away (one tap, with sound); our poster
+  // would need a second tap there (Dries, Dec 10).
+  const hydrated = useHydrated();
+  const nativePlayer = hydrated && isIOS();
+  const started =
+    active || nativePlayer || items.some((item) => item.key === itemKey);
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
+  const [videoTitle, setVideoTitle] = useState<string | null>(null);
+  // Sharp 1280px poster when the video has one, else the reliable 480px one.
+  const [posterUrl, setPosterUrl] = useState(
+    `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`,
+  );
+  const fallbackPosterUrl = getYouTubePosterUrl(videoId);
+  const showFallbackPoster = () => {
+    if (posterUrl !== fallbackPosterUrl) setPosterUrl(fallbackPosterUrl);
+  };
+  const watchUrl = href || `https://www.youtube.com/watch?v=${videoId}`;
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchYouTubeTitle(videoId).then((value) => {
+      if (!cancelled) setVideoTitle(value);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [videoId]);
+
+  // The link text in the post is often the bare URL; prefer YouTube's title.
+  const linkText = title?.trim();
+  const caption =
+    videoTitle || (linkText && !/^https?:\/\//.test(linkText) ? linkText : null);
+  const label = caption || readerCopy.article.youtubeVideo;
+
+  useEffect(() => {
+    if (!slot) return;
+    registerVideoSlot({
+      key: itemKey,
+      videoId,
+      entryId,
+      title: label,
+      slot,
+      autoplay: !nativePlayer,
+    });
+    return () => unregisterVideoSlot(itemKey, slot);
+  }, [slot, itemKey, videoId, entryId, label, nativePlayer]);
 
   return (
     <div className="entry-youtube">
       <div className="entry-youtube-player">
-        <iframe
-          className="entry-youtube-iframe"
-          src={embedUrl}
-          title={title || readerCopy.article.youtubeVideo}
-          loading="lazy"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          referrerPolicy="strict-origin-when-cross-origin"
-          allowFullScreen
-        />
+        {started ? (
+          // The player itself lives in the app's video layer, laid over
+          // this slot, so it can keep playing docked (components/VideoLayer).
+          <div ref={setSlot} className="absolute inset-0" />
+        ) : (
+          <button
+            type="button"
+            className="entry-youtube-poster"
+            onClick={() => setActive(true)}
+            aria-label={readerCopy.article.playVideo(label)}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              className="entry-youtube-thumb"
+              src={posterUrl}
+              onLoad={(event) => {
+                // A missing maxres poster comes back as a 120px placeholder.
+                if (event.currentTarget.naturalWidth <= 120) showFallbackPoster();
+              }}
+              onError={showFallbackPoster}
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
+            <span className="absolute bottom-3 left-3 flex size-9 items-center justify-center rounded-full bg-[rgb(255_255_255/0.78)] text-[hsl(0_0%_7%)] backdrop-blur-[12px]">
+              <span className="relative inline-flex size-3.5 [&_svg]:absolute [&_svg]:inset-0 [&_svg]:size-full">
+                <IconPlay />
+              </span>
+            </span>
+          </button>
+        )}
       </div>
-      {href ? (
+      <p className="entry-youtube-caption">
+        {caption ? <span className="entry-youtube-title">{caption}</span> : null}
         <a
           className="entry-youtube-link"
-          href={href}
+          href={watchUrl}
           target="_blank"
           rel="noreferrer"
           onClick={onOpenLink}
@@ -78,7 +194,7 @@ function YouTubeInline({
         >
           {readerCopy.article.openOnYouTube}
         </a>
-      ) : null}
+      </p>
     </div>
   );
 }
@@ -118,17 +234,23 @@ function useLazyEntryContent(html?: string, baseUrl?: string) {
     try {
       const parser = new window.DOMParser();
       const doc = parser.parseFromString(html, "text/html");
-      const leadImage = extractLeadImage(doc, baseUrl);
-      leadImage?.cleanup?.();
+      // Footnote notes, as React nodes, by the id their markers link to.
+      const footnotes = new Map<string, ReactNode[]>();
+      findFootnoteTargets(doc).forEach((target, id) => {
+        const note = cleanFootnote(target);
+        footnotes.set(
+          id,
+          Array.from(note.childNodes)
+            .map((child, index) =>
+              transformNodeToReact(child, `footnote-${id}-${index}`, baseUrl),
+            )
+            .filter((child) => child !== null && child !== undefined),
+        );
+      });
       return {
-        nodes: convertDocToReactNodes(doc, baseUrl),
-        leadImage: leadImage
-          ? {
-              url: leadImage.url,
-              width: leadImage.width,
-              height: leadImage.height,
-            }
-          : null,
+        // Checked on the same parse, before the nodes are built from it.
+        hasMedia: Boolean(extractThumbnailFromDoc(doc)),
+        nodes: convertDocToReactNodes(doc, baseUrl, { footnotes }),
       };
     } catch {
       return null;
@@ -136,81 +258,19 @@ function useLazyEntryContent(html?: string, baseUrl?: string) {
   }, [html, baseUrl]);
 }
 
-type ExtractedLeadImage = {
-  url: string;
-  width?: number;
-  height?: number;
-  cleanup?: () => void;
+/** What the transform needs to know about the whole post. */
+type TransformContext = {
+  footnotes: Map<string, ReactNode[]>;
 };
 
-function extractLeadImage(
+function convertDocToReactNodes(
   doc: Document,
   baseUrl?: string,
-): ExtractedLeadImage | null {
-  const blocks = Array.from(doc.body.children).slice(0, 4);
-
-  for (const block of blocks) {
-    const tagName = block.tagName.toLowerCase();
-
-    let img: HTMLImageElement | null = null;
-    let elementToRemove: Element | null = null;
-
-    if (tagName === "img") {
-      img = block as HTMLImageElement;
-      elementToRemove = block;
-    } else {
-      img = block.querySelector("img") as HTMLImageElement | null;
-      if (img) {
-        const hasNonWhitespaceText = Boolean(block.textContent?.trim());
-        const childElements = Array.from(block.children);
-        const hasOnlyImageElement =
-          childElements.length === 1 && childElements[0] === img;
-
-        if (!hasNonWhitespaceText && hasOnlyImageElement) {
-          elementToRemove = block;
-        } else {
-          img = null;
-        }
-      }
-    }
-
-    if (img) {
-      const src = extractImageUrlFromElement(img);
-      if (!src) continue;
-
-      const widthAttr = img.getAttribute("width");
-      const heightAttr = img.getAttribute("height");
-      const parsedWidth = widthAttr ? Number.parseInt(widthAttr, 10) : NaN;
-      const parsedHeight = heightAttr ? Number.parseInt(heightAttr, 10) : NaN;
-
-      const resolvedUrl = resolveUrl(src, baseUrl);
-
-      return {
-        url: resolvedUrl,
-        width:
-          Number.isFinite(parsedWidth) && parsedWidth > 0
-            ? parsedWidth
-            : undefined,
-        height:
-          Number.isFinite(parsedHeight) && parsedHeight > 0
-            ? parsedHeight
-            : undefined,
-        cleanup: elementToRemove
-          ? () => {
-              elementToRemove.remove();
-            }
-          : undefined,
-      };
-    }
-  }
-
-  return null;
-}
-
-function convertDocToReactNodes(doc: Document, baseUrl?: string): ReactNode[] {
+  context?: TransformContext,
+): ReactNode[] {
   return Array.from(doc.body.childNodes)
     .map((node, index) =>
-      transformNodeToReact(node, `entry-node-${index}`, baseUrl),
+      transformNodeToReact(node, `entry-node-${index}`, baseUrl, context),
     )
     .filter(
       (child): child is ReactNode => child !== null && child !== undefined,
@@ -234,6 +294,8 @@ const VOID_ELEMENTS = new Set([
   "wbr",
 ]);
 
+const TABLE_PARTS = new Set(["table", "thead", "tbody", "tfoot", "tr", "colgroup"]);
+
 type ElementProps = Record<string, unknown> & {
   className?: string;
   style?: CSSProperties;
@@ -243,6 +305,7 @@ function transformNodeToReact(
   node: ChildNode,
   key: string,
   baseUrl?: string,
+  context?: TransformContext,
 ): ReactNode | null {
   if (node.nodeType === Node.TEXT_NODE) {
     return node.textContent;
@@ -275,6 +338,7 @@ function transformNodeToReact(
           return (
             <YouTubeInline
               key={key}
+              slotKey={key}
               videoId={videoId}
               href={resolvedHref}
               title={onlyChild.textContent ?? undefined}
@@ -288,8 +352,35 @@ function transformNodeToReact(
   if (tagName === "iframe") {
     const src = element.getAttribute("src") ?? "";
     const videoId = extractYouTubeVideoId(src);
-    if (!videoId) return null;
-    return <YouTubeInline key={key} videoId={videoId} />;
+    if (videoId) {
+      return <YouTubeInline key={key} slotKey={key} videoId={videoId} />;
+    }
+    // Vimeo, Spotify, Bandcamp, SoundCloud… (whatever Miniflux let through).
+    const embed = readEmbed(element, baseUrl);
+    return embed ? <ArticleEmbed key={key} {...embed} /> : null;
+  }
+
+  if (tagName === "a" && context) {
+    const href = element.getAttribute("href") ?? "";
+    if (href.startsWith("#")) {
+      let targetId = href.slice(1);
+      try {
+        targetId = decodeURIComponent(targetId);
+      } catch {
+        /* keep as written */
+      }
+      const note = context.footnotes.get(targetId);
+      if (note) {
+        return (
+          <FootnoteRef
+            key={key}
+            label={element.textContent?.trim() || "*"}
+            targetId={targetId}
+            note={note}
+          />
+        );
+      }
+    }
   }
 
   if (tagName === "img") {
@@ -298,12 +389,23 @@ function transformNodeToReact(
 
   const props = buildElementProps(element, { baseUrl });
 
+  if (tagName === "input") {
+    // Task-list checkboxes: shown, not editable.
+    return createElement(tagName, { ...props, key, readOnly: true, disabled: true });
+  }
+
   if (VOID_ELEMENTS.has(tagName)) {
     return createElement(tagName, { ...props, key });
   }
 
+  // Tables can't hold whitespace text (React warns, the DOM drops it).
+  const skipWhitespace = TABLE_PARTS.has(tagName);
   const children = Array.from(element.childNodes).map((child, childIndex) =>
-    transformNodeToReact(child, `${key}-${childIndex}`, baseUrl),
+    skipWhitespace &&
+    child.nodeType === Node.TEXT_NODE &&
+    !child.textContent?.trim()
+      ? null
+      : transformNodeToReact(child, `${key}-${childIndex}`, baseUrl, context),
   );
 
   return createElement(tagName, { ...props, key }, children);
@@ -325,6 +427,10 @@ function buildElementProps(
     }
 
     if (lowerName.startsWith("on")) {
+      return;
+    }
+
+    if (BLOCKED_FEED_ATTRIBUTES.includes(lowerName)) {
       return;
     }
 
@@ -391,6 +497,8 @@ function createLazyImageElement(
       "data-srcset",
       "data-lazy-src",
       "data-original",
+      // align="left|right" floats the image out of the column.
+      "align",
     ],
   });
 
@@ -428,6 +536,35 @@ function createLazyImageElement(
   const width = Number(element.getAttribute("width")) || undefined;
   const height = Number(element.getAttribute("height")) || undefined;
 
+  // Emoji and tiny images (icons, avatars) stay in the line of text.
+  const isEmoji = isEmojiImage(element, resolvedSrc);
+  if (isEmoji || isTinyBySize(width, height)) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        key={key}
+        {...restProps}
+        src={resolvedSrc}
+        alt={alt}
+        width={width}
+        height={height}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        style={
+          isEmoji
+            ? htmlStyle
+            : { ...(htmlStyle ?? {}), width: `${width}px`, height: `${height}px` }
+        }
+        className={cn(
+          "entry-inline-image",
+          isEmoji && "entry-emoji",
+          htmlClassName,
+        )}
+      />
+    );
+  }
+
   return (
     <ArticleImage
       key={key}
@@ -458,18 +595,31 @@ function ArticleImage({ framed, aspectRatio, ...imgAttrs }: ArticleImageProps) {
   const { dataLoading, attachImage, onLoad, onError } = useImageLoadState(
     typeof imgAttrs.src === "string" ? imgAttrs.src : undefined,
   );
+  // Size unknown from the HTML: a tiny image found on load joins the line.
+  const [tiny, setTiny] = useState(false);
   const img = (
     // Native img is more reliable here than next/image for arbitrary article HTML.
     // eslint-disable-next-line @next/next/no-img-element
     <img
       alt=""
       {...imgAttrs}
+      className={cn(imgAttrs.className, tiny && "entry-inline-image")}
       ref={attachImage}
-      onLoad={onLoad}
+      onLoad={(event) => {
+        const { naturalWidth, naturalHeight } = event.currentTarget;
+        if (
+          naturalWidth > 0 &&
+          naturalWidth <= TINY_IMAGE_PX &&
+          naturalHeight <= TINY_IMAGE_PX
+        ) {
+          setTiny(true);
+        }
+        onLoad();
+      }}
       onError={onError}
     />
   );
-  if (!framed) return img;
+  if (!framed || tiny) return img;
   return (
     <span
       className="entry-image-frame"
@@ -503,6 +653,10 @@ function styleStringToObject(value: string): CSSProperties | undefined {
     const rawValue = declaration.slice(separatorIndex + 1).trim();
 
     if (!property || !rawValue) {
+      return;
+    }
+    // A feed's own colours, fonts and layout escapes don't come along.
+    if (!isAllowedFeedStyle(property)) {
       return;
     }
 
@@ -627,22 +781,10 @@ export function EntryPanel({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
-  const lastEntryIdRef = useRef<number | null>(null);
   const currentEntry = entry ?? displayEntry;
   const entryId = currentEntry?.id ?? null;
   const lazy = useLazyEntryContent(currentEntry?.content, currentEntry?.url);
   const selectedIsSaved = Boolean(currentEntry?.starred);
-  const [pinnedLeadImage, setPinnedLeadImage] = useState<LeadImageData | null>(
-    null,
-  );
-  const [isPinnedLeadImageErrored, setIsPinnedLeadImageErrored] =
-    useState(false);
-  const {
-    dataLoading: leadImageLoading,
-    attachImage: attachLeadImage,
-    onLoad: onLeadImageLoad,
-    onError: onLeadImageError,
-  } = useImageLoadState(pinnedLeadImage?.url);
   const content = currentEntry?.content?.trim() ?? "";
   const hasContent = Boolean(content);
   const sourceFeedTitle =
@@ -650,6 +792,18 @@ export function EntryPanel({
     currentEntry?.feed?.title ??
     (currentEntry ? feedsById.get(currentEntry.feed_id)?.title : undefined);
   const hasSourceMeta = Boolean(sourceFeedTitle || currentEntry?.author);
+  const readingMinutes = currentEntry?.reading_time ?? 0;
+  // The post's language (from the feed) for hyphenation and screen
+  // readers; without one the page's lang="en" applies.
+  const articleLang = currentEntry?.language?.trim() || undefined;
+  // Feeds like The Guardian send their image as an attachment, not in the
+  // post: the list shows it, the content has none. Show that image at the
+  // top only when the content has no image or video of its own, so it can
+  // never appear twice.
+  const fallbackImageUrl =
+    lazy && !lazy.hasMedia && currentEntry?.thumbnail_url?.trim()
+      ? currentEntry.thumbnail_url.trim()
+      : null;
   const originalFetchFailed = originalFetchStatus === "error";
   const showContent = hasContent;
   const showLoading = Boolean(currentEntry) && fetchingOriginal && !showContent;
@@ -664,62 +818,6 @@ export function EntryPanel({
     onOpenExternalLink();
   };
 
-  const leadImage = lazy?.leadImage ?? null;
-  const fallbackThumbnailUrl = useMemo(() => {
-    const extracted = extractThumbnailFromHtml(currentEntry?.content);
-    return resolveAbsoluteUrl(extracted, currentEntry?.url);
-  }, [currentEntry?.content, currentEntry?.url]);
-  const preferredThumbnail = useMemo<LeadImageData | null>(() => {
-    if (leadImage) {
-      const leadImageUrl = leadImage.url.trim();
-      if (leadImageUrl) {
-        return {
-          url: leadImageUrl,
-          width: leadImage.width,
-          height: leadImage.height,
-        };
-      }
-    }
-
-    const fallbackUrl = fallbackThumbnailUrl?.trim();
-    if (fallbackUrl) {
-      return { url: fallbackUrl };
-    }
-
-    return null;
-  }, [fallbackThumbnailUrl, leadImage]);
-
-  // Pins the lead image per entry; it settles once the lazy content has
-  // parsed, so this follows a ref, not render-time state.
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
-    const isEntryChanged = lastEntryIdRef.current !== entryId;
-    if (isEntryChanged) {
-      lastEntryIdRef.current = entryId;
-      setPinnedLeadImage(preferredThumbnail);
-      setIsPinnedLeadImageErrored(false);
-      return;
-    }
-
-    if (!preferredThumbnail) return;
-
-    setIsPinnedLeadImageErrored(false);
-    setPinnedLeadImage((current) => {
-      if (
-        current?.url === preferredThumbnail.url &&
-        current.width === preferredThumbnail.width &&
-        current.height === preferredThumbnail.height
-      ) {
-        return current;
-      }
-      return {
-        url: preferredThumbnail.url,
-        width: preferredThumbnail.width,
-        height: preferredThumbnail.height,
-      };
-    });
-  }, [entryId, preferredThumbnail]);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     if (entryId === null) return;
@@ -731,6 +829,10 @@ export function EntryPanel({
       if (event.touches.length !== 1) return;
       const touch = event.touches[0];
       if (!touch) return;
+      if (isPinchZoomed()) {
+        swipeStartRef.current = null;
+        return;
+      }
       swipeStartRef.current = { x: touch.clientX, y: touch.clientY };
     };
 
@@ -739,6 +841,7 @@ export function EntryPanel({
       swipeStartRef.current = null;
 
       if (!swipeStart) return;
+      if (isPinchZoomed()) return;
       const touch = event.changedTouches?.[0];
       if (!touch) return;
 
@@ -797,22 +900,38 @@ export function EntryPanel({
         <div className="@container flex grow flex-col overflow-x-clip">
         <div
           ref={rootRef}
-          // Landscape/desktop: one centred 720px reading column (title,
-          // image, copy and footer).
-          className="relative flex grow flex-col gap-section bg-app select-auto tablet:mx-auto tablet:w-full tablet:max-w-[720px]"
+          // Landscape/desktop: one centred reading column (title, copy,
+          // footer), 38em of body text wide (about 70 characters a line), so
+          // it widens with Settings > Type size. Images can break out wider.
+          className="relative flex grow flex-col gap-section bg-app select-auto tablet:mx-auto tablet:w-full tablet:max-w-[calc(var(--text-body)*38)]"
         >
           <div className="flex flex-col gap-1 px-gutter">
-            <h1 ref={headingRef} tabIndex={-1} className="outline-none">
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+              lang={articleLang}
+              dir="auto"
+              className="outline-none"
+            >
               {currentEntry.title || "(untitled)"}
             </h1>
             <div className="flex gap-2 pl-indent text-small text-fg-muted [&_:is(p,i,span)]:text-small">
-              {hasSourceMeta || currentEntry.published_at ? (
+              {hasSourceMeta || currentEntry.published_at || readingMinutes ? (
                 <>
-                  {currentEntry.published_at && (
-                    <p>
-                      <FormattedDate date={currentEntry.published_at} />
-                    </p>
-                  )}
+                  {currentEntry.published_at || readingMinutes ? (
+                    // Date with the reading time under it: keeps the source
+                    // column as wide as before on phones.
+                    <div className="flex shrink-0 flex-col">
+                      {currentEntry.published_at ? (
+                        <p>
+                          <FormattedDate date={currentEntry.published_at} />
+                        </p>
+                      ) : null}
+                      {readingMinutes ? (
+                        <p>{readerCopy.article.readingTime(readingMinutes)}</p>
+                      ) : null}
+                    </div>
+                  ) : null}
                   {hasSourceMeta ? (
                     <p>
                       <i>
@@ -848,50 +967,38 @@ export function EntryPanel({
             </div>
           ) : null}
 
-          {pinnedLeadImage && !isPinnedLeadImageErrored ? (
-            <div
-              className="entry-lead"
-              data-loading={leadImageLoading}
-              style={
-                pinnedLeadImage.width && pinnedLeadImage.height
-                  ? {
-                      aspectRatio: `${pinnedLeadImage.width} / ${pinnedLeadImage.height}`,
-                    }
-                  : undefined
-              }
-            >
-              {/* ponytail: RSS lead images use arbitrary hosts; keep plain img. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={pinnedLeadImage.url}
-                alt=""
-                loading="eager"
-                fetchPriority="high"
-                referrerPolicy="no-referrer"
-                ref={attachLeadImage}
-                onLoad={onLeadImageLoad}
-                onError={() => {
-                  onLeadImageError();
-                  setIsPinnedLeadImageErrored(true);
-                }}
-              />
-            </div>
-          ) : null}
-
           {showLoading ? (
             <Loader />
           ) : showContent ? (
             lazy ? (
-              <div
-                className="entry-content"
-                onClickCapture={handleExternalLinkIntent}
-                onAuxClickCapture={handleExternalLinkIntent}
-              >
-                {lazy.nodes}
-              </div>
+              <ArticleVideoContext.Provider value={{ entryId: currentEntry.id }}>
+                <div
+                  className="entry-content"
+                  lang={articleLang}
+                  dir="auto"
+                  onClickCapture={handleExternalLinkIntent}
+                  onAuxClickCapture={handleExternalLinkIntent}
+                >
+                  {fallbackImageUrl ? (
+                    <ArticleImage
+                      key={`fallback-${currentEntry.id}`}
+                      framed
+                      src={fallbackImageUrl}
+                      alt=""
+                      loading="eager"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      className="entry-image"
+                    />
+                  ) : null}
+                  {lazy.nodes}
+                </div>
+              </ArticleVideoContext.Provider>
             ) : (
               <div
                 className="entry-content"
+                lang={articleLang}
+                dir="auto"
                 onClickCapture={handleExternalLinkIntent}
                 onAuxClickCapture={handleExternalLinkIntent}
                 dangerouslySetInnerHTML={{
@@ -900,23 +1007,23 @@ export function EntryPanel({
               />
             )
           ) : (
-            <div>
-              <div className="flex flex-col items-center justify-center gap-4 px-gutter text-body text-fg-muted">
+            <div className="flex flex-col items-center justify-center gap-4 px-gutter text-center text-body">
+              <p className="text-fg-muted">
                 {originalFetchFailed
                   ? readerCopy.article.fetchFailed
                   : readerCopy.article.noContent}
-              </div>
-              <div>
-                <a
-                  href={currentEntry.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={onOpenExternalLink}
-                  onAuxClick={onOpenExternalLink}
-                >
-                  {readerCopy.article.openSource}
-                </a>
-              </div>
+              </p>
+              {/* Same permanent underline as primary buttons. */}
+              <a
+                href={currentEntry.url}
+                target="_blank"
+                rel="noreferrer"
+                className={cn(buttonVariants({ variant: "primary" }), "no-underline")}
+                onClick={onOpenExternalLink}
+                onAuxClick={onOpenExternalLink}
+              >
+                <span>{readerCopy.article.openSource}</span>
+              </a>
             </div>
           )}
           <div

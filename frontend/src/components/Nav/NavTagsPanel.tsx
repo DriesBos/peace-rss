@@ -312,7 +312,7 @@ export function NavTagsPanel({
 
         {feeds.length > 0 && manualTags.length === 0 ? (
           // First tag: feeds exist but nothing groups them yet. Same guide
-          // pulse as "Add your first source"; gone once a tag exists.
+          // pulse as "Add your first feed"; gone once a tag exists.
           <form
             onSubmit={async (event) => {
               const ok = await newTag.add(event);

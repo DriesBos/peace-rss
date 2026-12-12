@@ -49,6 +49,11 @@ export const apiCopy = {
   },
 
   /** Web feeds: following sites without RSS. */
+  podcasts: {
+    busy: 'Podcast search is busy. Try again in a minute, or paste the show’s link.',
+    searchFailed: "Couldn't search podcasts. Paste the show’s link instead.",
+  },
+
   webFeeds: {
     urlRequired: 'url is required',
     readFailed: "Couldn't read this page. Try again later.",

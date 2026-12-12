@@ -14,7 +14,7 @@ export type NavStartPanelProps = {
 
 /**
  * "Get started" tab: shown in place of Organize while the account has no
- * feeds. "Add your first source" sits in the search row's place; this panel
+ * feeds. "Add your first feed" sits in the search row's place; this panel
  * holds the other ways in: a backup import, the MCP setup for an AI agent
  * and the Tips page.
  */

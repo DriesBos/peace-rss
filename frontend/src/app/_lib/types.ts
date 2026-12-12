@@ -76,6 +76,8 @@ export type Entry = {
   preview?: string;
   thumbnail_url?: string;
   reading_time?: number;
+  /** Post language from the feed ("en", "nl"); only on a single open post. */
+  language?: string;
   author?: string;
   feed_id: number;
   feed?: { id: number; title: string };

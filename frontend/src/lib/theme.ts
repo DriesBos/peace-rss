@@ -3,6 +3,7 @@ import { navCopy } from '@/content/nav';
 export const THEME_OPTIONS = [
   'system',
   'light',
+  'grey',
   'dark',
   'night',
 ] as const;
@@ -23,7 +24,13 @@ export function normalizeLegacyTheme(value: string | undefined): ThemeOption | n
   if (value === 'green' || value === 'softdark') return 'dark';
   if (value === 'softlight') return 'light';
   if (value === 'nightmode') return 'night';
-  if (value === 'system' || value === 'light' || value === 'dark' || value === 'night') {
+  if (
+    value === 'system' ||
+    value === 'light' ||
+    value === 'grey' ||
+    value === 'dark' ||
+    value === 'night'
+  ) {
     return value;
   }
   return null;
@@ -41,7 +48,12 @@ export function getEffectiveTheme(
 ): ResolvedThemeOption {
   const normalizedTheme = normalizeLegacyTheme(theme);
 
-  if (normalizedTheme === 'light' || normalizedTheme === 'dark' || normalizedTheme === 'night') {
+  if (
+    normalizedTheme === 'light' ||
+    normalizedTheme === 'grey' ||
+    normalizedTheme === 'dark' ||
+    normalizedTheme === 'night'
+  ) {
     return normalizedTheme;
   }
 

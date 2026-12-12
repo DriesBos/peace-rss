@@ -122,7 +122,7 @@ export type NavMenuProps = {
 
   tagsPanel: Omit<NavTagsPanelProps, 'onAfterNavigate'>;
   /**
-   * Set while the account has no feeds: "Add your first source" takes the
+   * Set while the account has no feeds: "Add your first feed" takes the
    * search row's place, "Get started" replaces Organize (and opens with the
    * menu), and the closed menu pulses.
    */
@@ -287,7 +287,7 @@ export function NavMenu({
     typeof theme === 'string' && isThemeOption(theme) ? theme : DEFAULT_THEME;
   const cycleTheme = useCallback(() => {
     const current = currentTheme;
-    // Step through every option (System, Light, Dark, Night), even when the
+    // Step through every option (Auto, Day, Dusk, Evening, Night), even when the
     // next one looks the same as System right now: each has its own icon.
     const next: ThemeOption =
       THEME_OPTIONS[(THEME_OPTIONS.indexOf(current) + 1) % THEME_OPTIONS.length] ??

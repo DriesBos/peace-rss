@@ -6,6 +6,7 @@ import { useImageLoadState } from "@/hooks/useImageLoadState";
 import { cn } from "@/lib/cn";
 import { optimizedThumbnail } from "@/lib/thumbnail";
 import { FormattedDate } from "../FormattedDate";
+import { IconBookmark } from "../icons/IconBookmark";
 import { IconStack } from "../icons/IconStack";
 
 type EntryItemProps = {
@@ -119,6 +120,15 @@ export function EntryItem({
                 {readerCopy.entry.by} <i>{author ? `${author}, ${feedTitle}` : feedTitle}</i>
               </span>
             ) : null}
+            {starred ? (
+              // Saved: a small filled bookmark (the title carries the sr-only text).
+              <span
+                aria-hidden="true"
+                className="ml-[6px] inline-flex! w-auto! items-center align-[-0.1em] text-fg [&_svg]:size-[0.9em] [&_svg]:shrink-0"
+              >
+                <IconBookmark filled />
+              </span>
+            ) : null}
             {isStack ? (
               <button
                 type="button"
@@ -162,6 +172,7 @@ export function EntryItem({
             dimmed && "opacity-25",
           )}
           data-loading={thumbnailLoading}
+          data-media
         >
           {/* Plain img with an optimizer srcSet: next/image needs fixed sizes. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}

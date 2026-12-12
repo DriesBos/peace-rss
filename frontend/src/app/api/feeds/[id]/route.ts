@@ -19,6 +19,7 @@ import {
 } from '@/lib/reader/queries';
 import { syncFeeds } from '@/lib/reader/sync';
 import { deleteWebFeedForFeed } from '@/lib/webFeed/service';
+import { blockNewsletterSenderForFeed } from '@/lib/newsletterEmail/service';
 
 export const runtime = 'nodejs';
 
@@ -188,7 +189,8 @@ export async function DELETE(
       return NextResponse.json({ error: apiCopy.feeds.invalidId }, { status: 400 });
     }
 
-    // A web feed (our /feeds/web/<token>) goes with its Miniflux feed.
+    // A web feed (our /feeds/web/<token>) goes with its Miniflux feed; a
+    // newsletter sender (/feeds/newsletter/<token>) is blocked.
     let feedUrl = '';
     try {
       feedUrl =
@@ -204,6 +206,9 @@ export async function DELETE(
     if (feedUrl) {
       await deleteWebFeedForFeed(userId, feedUrl).catch((err) =>
         console.error('[web-feed] cleanup failed', err),
+      );
+      await blockNewsletterSenderForFeed(userId, feedUrl).catch((err) =>
+        console.error('[newsletter-email] cleanup failed', err),
       );
     }
     await ensureAccount(userId, token);

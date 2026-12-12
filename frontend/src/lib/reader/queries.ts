@@ -100,6 +100,8 @@ export type EntryRow = {
   author: string;
   /** Article HTML; only on single-post reads, not in list pages. */
   content?: string;
+  /** Post language from the feed, may be empty; single-post reads only. */
+  language?: string;
   preview?: string;
   thumbnail_url?: string;
   reading_time: number;
@@ -171,7 +173,7 @@ const LIST_COLUMNS = `
     ORDER BY t.kind DESC, t.position, t.id
   ) AS tag_ids`;
 
-const ENTRY_COLUMNS = `${LIST_COLUMNS}, e.content`;
+const ENTRY_COLUMNS = `${LIST_COLUMNS}, e.content, e.language`;
 
 export async function listEntries(
   userId: string,
