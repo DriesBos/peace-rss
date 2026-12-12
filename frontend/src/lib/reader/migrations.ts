@@ -87,7 +87,8 @@ export const MIGRATIONS: Migration[] = [
       );
       CREATE INDEX entry_tags_tag_idx ON reader.entry_tags (tag_id);
     `,
-  },  {
+  },
+  {
     // Thumbnails were only taken from enclosures typed image/*, so feeds
     // whose image enclosures Miniflux stores as application/octet-stream
     // (The Guardian) had none in the list. Rewinding the change cursor makes
@@ -115,5 +116,47 @@ export const MIGRATIONS: Migration[] = [
     sql: `ALTER TABLE reader.entries
             ADD COLUMN IF NOT EXISTS language text NOT NULL DEFAULT '';
           UPDATE reader.accounts SET last_changed_cursor = 0;`,
+  },
+  {
+    // New automatic tag: Newsletter, for every post from one of our own
+    // newsletter feeds (/feeds/newsletter/<token>). Creates the tag for
+    // existing accounts and tags posts already mirrored; new posts get it
+    // in upsertEntries. Same URL rule as NEWSLETTER_FEED_URL_RE.
+    version: 5,
+    sql: `INSERT INTO reader.tags (user_id, title, slug, kind, position)
+          SELECT user_id, 'Newsletter', 'newsletter', 'auto', 1004
+          FROM reader.accounts
+          ON CONFLICT (user_id, slug) DO NOTHING;
+          INSERT INTO reader.entry_tags (entry_id, tag_id, source)
+          SELECT e.id, t.id, 'auto'
+          FROM reader.entries e
+          JOIN reader.feeds f ON f.id = e.feed_id
+          JOIN reader.tags t
+            ON t.user_id = e.user_id AND t.slug = 'newsletter' AND t.kind = 'auto'
+          WHERE f.feed_url ~ '/feeds/newsletter/[A-Za-z0-9_-]{16,64}/?$'
+          ON CONFLICT (entry_id, tag_id) DO NOTHING;`,
+  },
+  {
+    // Images and Long-form automatic tags were dropped (Dries, Dec 12).
+    // Deleting the tags also removes them from posts (entry_tags cascade).
+    version: 6,
+    sql: `DELETE FROM reader.tags
+          WHERE kind = 'auto' AND slug IN ('images', 'long-form');`,
+  },
+  {
+    // The Audio tag now uses the player's rule: audio/* enclosures OR a URL
+    // ending in an audio extension. Tags posts already mirrored that the
+    // old mime-only check missed. Same rule as AUDIO_URL_RE in detect.ts.
+    version: 7,
+    sql: `INSERT INTO reader.entry_tags (entry_id, tag_id, source)
+          SELECT e.id, t.id, 'auto'
+          FROM reader.entries e
+          JOIN reader.tags t
+            ON t.user_id = e.user_id AND t.slug = 'audio' AND t.kind = 'auto'
+          WHERE EXISTS (
+            SELECT 1 FROM jsonb_array_elements(e.enclosures) x
+            WHERE x->>'mime_type' ILIKE 'audio/%'
+               OR x->>'url' ~* '\\.(mp3|m4a|aac|ogg|oga|opus|wav)([?#]|$)')
+          ON CONFLICT (entry_id, tag_id) DO NOTHING;`,
   },
 ];

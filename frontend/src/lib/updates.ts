@@ -12,6 +12,15 @@ export type UpdateEntry = {
 export const UPDATES: UpdateEntry[] = [
   {
     date: '12.12.2026',
+    title: 'Simpler automatic tags',
+    items: [
+      'Posts from your newsletters get a Newsletter tag on their own',
+      'The Audio tag now finds every podcast episode the player can play',
+      'The Images and Long-form tags are gone, and articles no longer show a reading time',
+    ],
+  },
+  {
+    date: '12.12.2026',
     title: 'Articles look like Komorebi, whatever the site',
     items: [
       "A site's own colours, fonts and floating boxes no longer come along, so every post follows your theme",

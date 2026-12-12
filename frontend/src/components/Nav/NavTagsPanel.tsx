@@ -4,6 +4,8 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { IconPlus } from '@/components/icons/IconPlus';
 import { IconChevronRight } from '@/components/icons/IconChevronRight';
+import { IconArrowShortUpRight } from '@/components/icons/IconArrowShortUpRight';
+import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
 import { isProtectedCategoryTitle } from '@/lib/protectedCategories';
 import type { Feed, Tag } from '@/app/_lib/types';
 import { toast } from 'sonner';
@@ -20,6 +22,7 @@ import {
   RowIconButton,
   RowMoreMenu,
   NotchDivider,
+  secondaryButtonClass,
 } from './navUi';
 import { TagName } from './TagCloud';
 import { NavReveal } from './NavReveal';
@@ -492,23 +495,30 @@ function InactiveFeedNote({ feed, onDelete }: { feed: Feed; onDelete: () => Prom
     if (!confirm(navCopy.edit.confirmDeleteNamed(feed.title))) return;
     if (await onDelete()) toast.success(readerCopy.toasts.feedDeleted);
   };
-  const pill =
-    'flex h-8 cursor-pointer items-center rounded-full border border-(--nav-hairline) px-3 text-body/[1.25] whitespace-nowrap';
   return (
     <div className="nav-section mb-1 ml-4 flex flex-col gap-2 rounded-(--nav-radius-item) px-2.5 py-2.5">
       <p className="text-small text-(--nav-fg)">
         {lastPostText(feed)} {navCopy.organize.inactive.mayHaveStopped}
       </p>
-      <div className="flex items-center gap-1.5">
-        {feed.site_url ? (
-          <a href={feed.site_url} target="_blank" rel="noreferrer" className={cn(pill, 'text-(--nav-fg)')}>
-            {navCopy.organize.inactive.openSite}
-          </a>
-        ) : null}
-        <button type="button" onClick={() => void remove()} className={cn(pill, 'text-(--nav-error)')}>
-          {navCopy.organize.inactive.delete}
-        </button>
-      </div>
+      {/* Menu action order: underlined secondary left of the filled primary, right-aligned. */}
+      <PanelActions
+        className="p-0"
+        secondary={
+          feed.site_url ? (
+            <a href={feed.site_url} target="_blank" rel="noreferrer" className={secondaryButtonClass}>
+              {navCopy.organize.inactive.openSite}
+              <IconWrapper as="span" variant="small" className="shrink-0">
+                <IconArrowShortUpRight />
+              </IconWrapper>
+            </a>
+          ) : null
+        }
+        primary={
+          <PrimaryButton type="button" onClick={() => void remove()} className="text-(--nav-error)">
+            {navCopy.organize.inactive.delete}
+          </PrimaryButton>
+        }
+      />
     </div>
   );
 }

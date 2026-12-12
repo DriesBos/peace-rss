@@ -1,19 +1,23 @@
 import { createEntryPreview, getEntryListMeta } from '@/lib/entryListMeta';
 
-/**
- * Automatic tags: set on a post when it is mirrored.
- * Thresholds are deliberately in one place so they are easy to tune.
- */
-export const LONG_FORM_MINUTES = 10;
-export const IMAGES_MIN_COUNT = 3;
-export const IMAGES_MAX_WORDS = 150;
+/** Automatic tags: set on a post when it is mirrored. */
 
 export const AUTO_TAGS = [
   { slug: 'video', title: 'Video' },
   { slug: 'audio', title: 'Audio' },
-  { slug: 'images', title: 'Images' },
-  { slug: 'long-form', title: 'Long-form' },
+  { slug: 'newsletter', title: 'Newsletter' },
 ] as const;
+
+/**
+ * Feeds we serve ourselves for email newsletters (/feeds/newsletter/<token>,
+ * see lib/newsletterEmail). Every post from one gets the Newsletter tag.
+ * Keep in sync with newsletterTokenOf() and migration v5.
+ */
+export const NEWSLETTER_FEED_URL_RE = /\/feeds\/newsletter\/[A-Za-z0-9_-]{16,64}\/?$/;
+
+export function isNewsletterFeedUrl(feedUrl: string | null | undefined): boolean {
+  return Boolean(feedUrl && NEWSLETTER_FEED_URL_RE.test(feedUrl));
+}
 
 export type AutoTagSlug = (typeof AUTO_TAGS)[number]['slug'];
 
@@ -27,6 +31,8 @@ export type DetectableEntry = {
   content?: string;
   reading_time?: number;
   enclosures?: Enclosure[] | null;
+  /** The post comes from one of our newsletter feeds. */
+  fromNewsletter?: boolean;
 };
 
 const VIDEO_HOSTS = [
@@ -42,7 +48,6 @@ const VIDEO_EMBED_RE =
   /<(?:iframe|embed)\b[^>]*\bsrc\s*=\s*["'][^"']*(?:youtube\.com|youtube-nocookie\.com|youtu\.be|player\.vimeo\.com|player\.twitch\.tv|dailymotion\.com)[^"']*["']/i;
 const VIDEO_TAG_RE = /<video\b/i;
 const AUDIO_TAG_RE = /<audio\b/i;
-const IMG_TAG_RE = /<img\b/gi;
 
 function hostMatches(url: string | undefined, hosts: string[]): boolean {
   if (!url) return false;
@@ -63,6 +68,22 @@ function hasEnclosure(
   );
 }
 
+/**
+ * Same rule as the audio player (LIST_COLUMNS in lib/reader/queries.ts):
+ * an audio/* enclosure, or one whose URL ends in a known audio extension,
+ * because some podcast feeds label their files wrong or not at all.
+ * Keep in sync with that query and migration v7.
+ */
+const AUDIO_URL_RE = /\.(mp3|m4a|aac|ogg|oga|opus|wav)([?#]|$)/i;
+
+function hasAudioFile(enclosures: Enclosure[] | null | undefined): boolean {
+  return (enclosures ?? []).some(
+    (enclosure) =>
+      (enclosure.mime_type ?? '').toLowerCase().startsWith('audio/') ||
+      AUDIO_URL_RE.test(enclosure.url ?? ''),
+  );
+}
+
 export function htmlToText(html: string | undefined): string {
   if (!html) return '';
   return html
@@ -78,11 +99,6 @@ export function htmlToText(html: string | undefined): string {
     .trim();
 }
 
-function countWords(text: string): number {
-  if (!text) return 0;
-  return text.split(/\s+/).filter(Boolean).length;
-}
-
 export function detectAutoTags(entry: DetectableEntry): AutoTagSlug[] {
   const tags: AutoTagSlug[] = [];
   const content = entry.content ?? '';
@@ -95,20 +111,10 @@ export function detectAutoTags(entry: DetectableEntry): AutoTagSlug[] {
   if (isVideo) tags.push('video');
 
   const isAudio =
-    hasEnclosure(entry.enclosures, 'audio/') || AUDIO_TAG_RE.test(content);
+    hasAudioFile(entry.enclosures) || AUDIO_TAG_RE.test(content);
   if (isAudio) tags.push('audio');
 
-  if (!isVideo && !isAudio) {
-    const imageCount = content.match(IMG_TAG_RE)?.length ?? 0;
-    if (
-      imageCount >= IMAGES_MIN_COUNT &&
-      countWords(htmlToText(content)) < IMAGES_MAX_WORDS
-    ) {
-      tags.push('images');
-    }
-  }
-
-  if ((entry.reading_time ?? 0) >= LONG_FORM_MINUTES) tags.push('long-form');
+  if (entry.fromNewsletter) tags.push('newsletter');
 
   return tags;
 }

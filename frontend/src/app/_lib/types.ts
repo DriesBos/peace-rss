@@ -9,7 +9,7 @@ export type Category = {
 
 /**
  * Tags replace categories. A feed has tags, a post inherits them and can
- * have its own. `auto` tags (video, audio, images, long-form) are set by
+ * have its own. `auto` tags (video, audio, newsletter) are set by
  * detection when a post arrives.
  */
 export type Tag = {

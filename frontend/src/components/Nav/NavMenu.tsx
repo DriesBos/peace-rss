@@ -42,7 +42,7 @@ import {
   type MorphParams,
 } from '@/lib/nav/menuMorph';
 import type { Entry } from '@/app/_lib/types';
-import { IconCog, IconTheme, iconButtonClass, LabelCount, pillClass } from './navUi';
+import { IconCog, IconTheme, iconButtonClass, iconSlotClass, LabelCount, NavIconSlot, pillClass } from './navUi';
 import { NavTagsPanel, type NavTagsPanelProps } from './NavTagsPanel';
 import { NavSettingsPanel, type NavSettingsPanelProps } from './NavSettingsPanel';
 import { NavInfoPanel } from './NavInfoPanel';
@@ -963,7 +963,7 @@ export function NavMenu({
             type="button"
             onClick={startPanel.onAddFeed}
             className={cn(
-              'flex h-10 w-full cursor-pointer items-center justify-between rounded-[20px] bg-(--nav-tab) pr-0.5 pl-3.5 text-left text-body/[1.25] text-(--nav-fg)',
+              'flex h-10 w-full cursor-pointer items-center justify-between rounded-[20px] bg-(--nav-tab) pr-1 pl-3.5 text-left text-body/[1.25] text-(--nav-fg)',
               'focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-(--nav-fg)',
               // Pulses until the add panel is open.
               mode !== 'add' &&
@@ -971,14 +971,12 @@ export function NavMenu({
             )}
           >
             <span>{navCopy.menu.addFirstSource}</span>
-            <span className="flex size-9 items-center justify-center">
-              <IconWrapper>
-                <IconPlus />
-              </IconWrapper>
-            </span>
+            <NavIconSlot>
+              <IconPlus />
+            </NavIconSlot>
           </button>
         ) : (
-        <div className="field-ring flex h-10 w-full items-center rounded-[20px] bg-(--nav-tab) pr-0.5 pl-3.5">
+        <div className="field-ring flex h-10 w-full items-center rounded-[20px] bg-(--nav-tab) pr-1 pl-3.5">
           <input
             type="search"
             value={searchQuery}
@@ -993,18 +991,16 @@ export function NavMenu({
               type="button"
               onClick={onClearSearch}
               aria-label={navCopy.menu.clearSearch}
-              className={cn(iconButtonClass, 'size-9')}
+              className={cn(iconButtonClass, iconSlotClass)}
             >
               <IconWrapper>
                 <IconClose />
               </IconWrapper>
             </button>
           ) : (
-            <span className="flex size-9 items-center justify-center text-(--nav-fg)">
-              <IconWrapper>
-                <IconSearch />
-              </IconWrapper>
-            </span>
+            <NavIconSlot className="text-(--nav-fg)">
+              <IconSearch />
+            </NavIconSlot>
           )}
         </div>
         )}

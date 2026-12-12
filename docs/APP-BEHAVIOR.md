@@ -17,7 +17,7 @@
 
 ## Article View
 
-- The article shows title, then date with reading time under it (Miniflux `reading_time`, article only, not in the list), then author and feed. No lead/hero image: the post's own content follows as-is (like Miniflux), so images never show twice. Only when the content has no image or video of its own (`extractThumbnailFromHtml` finds nothing) does the entry's list thumbnail (`thumbnail_url`, often an enclosure, e.g. The Guardian) show as the first image of `.entry-content`.
+- The article shows title, then date, then author and feed (no reading time). No lead/hero image: the post's own content follows as-is (like Miniflux), so images never show twice. Only when the content has no image or video of its own (`extractThumbnailFromHtml` finds nothing) does the entry's list thumbnail (`thumbnail_url`, often an enclosure, e.g. The Guardian) show as the first image of `.entry-content`.
 - `lang` (post language from Miniflux, mirrored in `reader.entries.language`) and `dir="auto"` sit on the title and `.entry-content`, so hyphenation and right-to-left text follow the post. Without a language the page's `lang="en"` applies.
 - `styles/entry-content.css` restores list markers (reset.css removes them app-wide) and styles blockquote, figcaption, aside, sup/sub, dl and hr.
 
@@ -28,7 +28,7 @@
 - Read and save changes (Save = Miniflux "starred") go to Miniflux first, then to the mirror.
 - Tags replace categories in the UI. On first sync every Miniflux category becomes a tag on its feeds.
 - Feeds carry tags; a post has its feed's tags plus its own. Tags can be switched on or off per post in the entry panel.
-- Auto tags are set per post when it is synced: `Video`, `Audio`, `Images` (3+ images and under 150 words) and `Long-form` (10+ minutes reading time). An auto tag removed by hand stays removed.
+- Auto tags are set per post when it is synced: `Video`, `Audio` (an `audio/*` enclosure or one whose URL ends in an audio extension, the same rule as the audio player, or an `<audio>` tag) and `Newsletter` (every post from one of our own newsletter feeds, `/feeds/newsletter/<token>`). `Images` and `Long-form` were dropped (migration v6). An auto tag removed by hand stays removed.
 - The menu's Organize tab shows `All`, `Unread`, `Saved` and all tags. Tags are toggles: several can be on at once and the list shows posts that have any of them (OR). The selection lives in the URL as `?tags=slug,slug`.
 - Naming: **Organize** is the menu tab where feeds, tags and views are set up; **Filters** is the home bar showing what narrows the list right now; **Tags** always means the tags on a thing (the article footer's Tags button). Keep each word to its one job.
 - Posts older than `READER_RETENTION_DAYS` (default 180) are dropped from the mirror unless saved or tagged by hand.

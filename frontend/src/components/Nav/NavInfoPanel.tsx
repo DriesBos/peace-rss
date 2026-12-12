@@ -4,17 +4,16 @@ import { useState } from 'react';
 import { navCopy } from '@/content/nav';
 import { landingCopy } from '@/content/landing';
 import Link from 'next/link';
-import { IconWrapper } from '@/components/icons/IconWrapper/IconWrapper';
 import { IconArrowShortRight } from '@/components/icons/IconArrowShortRight';
 import { IconArrowShortUpRight } from '@/components/icons/IconArrowShortUpRight';
 import { SupportForm } from '@/components/Support/SupportForm';
 import { FeedbackForm } from '@/components/Feedback/FeedbackForm';
 import { authClient } from '@/lib/authClient';
 import { lastUpdateLabel } from '@/lib/updates';
-import { LabelCount, NavLinkRow, NotchDivider, Note, PanelHeader } from './navUi';
+import { LabelCount, NavIconSlot, NavLinkRow, NotchDivider, Note, PanelHeader } from './navUi';
 
 const rowClass =
-  'flex h-10 w-full shrink-0 items-center justify-between gap-2 rounded-(--nav-radius-item) pr-3 pl-2.5 text-body/[1.25] text-(--nav-fg)';
+  'flex h-10 w-full shrink-0 items-center justify-between gap-2 rounded-(--nav-radius-item) pl-2.5 text-body/[1.25] text-(--nav-fg)';
 
 type Page = { href: string; label: string; withLastUpdate?: boolean };
 const UPDATES: Page = { href: '/updates', label: navCopy.info.updates, withLastUpdate: true };
@@ -41,9 +40,9 @@ function ExternalRow({ href, label }: { href: string; label: string }) {
       className={rowClass}
     >
       <span>{label}</span>
-      <IconWrapper>
+      <NavIconSlot>
         <IconArrowShortUpRight />
-      </IconWrapper>
+      </NavIconSlot>
     </a>
   );
 }
@@ -52,9 +51,9 @@ function PageRow({ page, lastUpdate }: { page: Page; lastUpdate?: string }) {
   return (
     <Link href={page.href} className={rowClass}>
       <LabelCount label={page.label} count={page.withLastUpdate ? lastUpdate : undefined} />
-      <IconWrapper>
+      <NavIconSlot>
         <IconArrowShortRight />
-      </IconWrapper>
+      </NavIconSlot>
     </Link>
   );
 }

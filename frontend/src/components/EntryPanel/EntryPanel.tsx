@@ -792,7 +792,6 @@ export function EntryPanel({
     currentEntry?.feed?.title ??
     (currentEntry ? feedsById.get(currentEntry.feed_id)?.title : undefined);
   const hasSourceMeta = Boolean(sourceFeedTitle || currentEntry?.author);
-  const readingMinutes = currentEntry?.reading_time ?? 0;
   // The post's language (from the feed) for hyphenation and screen
   // readers; without one the page's lang="en" applies.
   const articleLang = currentEntry?.language?.trim() || undefined;
@@ -916,21 +915,12 @@ export function EntryPanel({
               {currentEntry.title || "(untitled)"}
             </h1>
             <div className="flex gap-2 pl-indent text-small text-fg-muted [&_:is(p,i,span)]:text-small">
-              {hasSourceMeta || currentEntry.published_at || readingMinutes ? (
+              {hasSourceMeta || currentEntry.published_at ? (
                 <>
-                  {currentEntry.published_at || readingMinutes ? (
-                    // Date with the reading time under it: keeps the source
-                    // column as wide as before on phones.
-                    <div className="flex shrink-0 flex-col">
-                      {currentEntry.published_at ? (
-                        <p>
-                          <FormattedDate date={currentEntry.published_at} />
-                        </p>
-                      ) : null}
-                      {readingMinutes ? (
-                        <p>{readerCopy.article.readingTime(readingMinutes)}</p>
-                      ) : null}
-                    </div>
+                  {currentEntry.published_at ? (
+                    <p className="shrink-0">
+                      <FormattedDate date={currentEntry.published_at} />
+                    </p>
                   ) : null}
                   {hasSourceMeta ? (
                     <p>

@@ -4,7 +4,11 @@ import { mfFetchUser } from '@/lib/miniflux';
 import { listSyncAccounts, type ReaderContext } from '@/lib/reader/account';
 import { dbQuery, dbTransaction, isReaderConfigured } from '@/lib/reader/db';
 import { cleanTitle } from '@/lib/cleanTitle';
-import { deriveEntryFields, type Enclosure } from '@/lib/reader/detect';
+import {
+  deriveEntryFields,
+  isNewsletterFeedUrl,
+  type Enclosure,
+} from '@/lib/reader/detect';
 import { slugifyTag } from '@/lib/reader/slug';
 
 /**
@@ -150,6 +154,18 @@ export async function upsertEntries(
   const rows: Record<string, unknown>[] = [];
   const autoTags: { entry_id: number; slug: string }[] = [];
 
+  // Posts from our own newsletter feeds get the automatic Newsletter tag.
+  const feedRows = await dbQuery<{ id: string; feed_url: string }>(
+    `SELECT id, feed_url FROM reader.feeds
+     WHERE user_id = $1 AND feed_url LIKE '%/feeds/newsletter/%'`,
+    [userId],
+  );
+  const newsletterFeeds = new Set(
+    feedRows
+      .filter((row) => isNewsletterFeedUrl(row.feed_url))
+      .map((row) => Number(row.id)),
+  );
+
   for (const entry of entries) {
     const content = clean(entry.content);
     const url = clean(entry.url);
@@ -158,6 +174,7 @@ export async function upsertEntries(
       content,
       reading_time: entry.reading_time,
       enclosures: entry.enclosures,
+      fromNewsletter: newsletterFeeds.has(entry.feed_id),
     });
     rows.push({
       id: entry.id,

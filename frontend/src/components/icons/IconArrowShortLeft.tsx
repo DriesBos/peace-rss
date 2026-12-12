@@ -6,7 +6,8 @@ export const IconArrowShortLeft = ({}) => {
       fill="none"
       viewBox="0 0 16 16"
     >
-      <g clipPath="url(#a)">
+      {/* Scaled to the 14px live area (1–15) that IconPlus and IconClose use. */}
+      <g transform="translate(1 1) scale(0.875)">
         <path
           fill="currentColor"
           fillRule="evenodd"

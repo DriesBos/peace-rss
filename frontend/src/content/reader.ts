@@ -123,7 +123,6 @@ export const readerCopy = {
     embedPlayer: (site: string) => `${site} player`,
     playVideo: (title: string) => `Play video: ${title}`,
     byAuthor: (author: string) => `By: ${author}, `,
-    readingTime: (minutes: number) => `${minutes} min read`,
     episode: 'Episode',
     fetchFailed: "Couldn't fetch the full article.",
     noContent: 'No content.',

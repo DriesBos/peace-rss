@@ -78,8 +78,9 @@ about Resend.
    RESEND_WEBHOOK_SECRET=whsec_…
    NEWSLETTER_EMAIL_DOMAIN=in.komorebi-reader.com   # optional, this is the default
    ```
-   `RESEND_API_KEY` is already set (it also reads received emails). Then
-   restart the frontend.
+   `RESEND_API_KEY` is already set (it also reads received emails). It
+   needs **Full access**: a "Sending access" key can send but not read the
+   received emails, so newsletters never arrive. Then restart the frontend.
 6. Test: copy your address from Add feed > Newsletter and send it an email
    from your own mailbox. A feed with your name should appear within a minute.
 

@@ -59,6 +59,24 @@ export const iconButtonClass = cn(
   'transition-[background-color,opacity] duration-(--duration-fast) disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
 );
 
+/**
+ * Trailing icon column for every nav row. Rows sit in a card with 4px
+ * padding (or keep 4px right padding themselves, like the search pill), so
+ * a 32px slot puts each icon's centre 20px from the outer edge: the same
+ * column as the cog and × buttons, concentric with the 40px rounded ends.
+ * Rows using it drop their own right padding.
+ */
+export const iconSlotClass = 'flex h-9 w-8 shrink-0 items-center justify-center';
+
+/** A static trailing icon in the shared slot (see iconSlotClass). */
+export function NavIconSlot({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <span className={cn(iconSlotClass, className)}>
+      <IconWrapper as="span">{children}</IconWrapper>
+    </span>
+  );
+}
+
 /** Count raised top-right of a label, like the app's LabelWithCount. */
 export function LabelCount({
   label,
@@ -146,7 +164,7 @@ export function NavRow({
   );
 }
 
-/** Small round button used inside rows (edit, expand, add, remove). */
+/** Trailing button inside rows (edit, expand, copy), in the shared icon slot. */
 export function RowIconButton({
   children,
   className,
@@ -155,7 +173,7 @@ export function RowIconButton({
   return (
     <button
       type="button"
-      className={cn(iconButtonClass, 'size-9 text-(--nav-fg)', className)}
+      className={cn(iconButtonClass, iconSlotClass, 'text-(--nav-fg)', className)}
       {...props}
     >
       <IconWrapper>{children}</IconWrapper>
@@ -368,14 +386,14 @@ export function NavLinkRow({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'flex h-10 w-full shrink-0 cursor-pointer items-center gap-2 rounded-(--nav-radius-item) pr-3 pl-2.5 text-left',
+        'flex h-10 w-full shrink-0 cursor-pointer items-center gap-2 rounded-(--nav-radius-item) pl-2.5 text-left',
         'text-body/[1.25] text-(--nav-fg) disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
       )}
     >
       <LabelCount label={label} count={value} className="flex-1" />
-      <IconWrapper>
+      <NavIconSlot>
         <IconArrowShortRight />
-      </IconWrapper>
+      </NavIconSlot>
     </button>
   );
 }
@@ -595,6 +613,12 @@ export function PrimaryButton({
   );
 }
 
+/** Secondary action look, also for links (e.g. "Open site"). */
+export const secondaryButtonClass = cn(
+  'flex h-8 shrink-0 cursor-pointer items-center gap-1.5 px-1.5 text-body/[1.25] whitespace-nowrap text-(--nav-fg) underline underline-offset-2',
+  'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
+);
+
 /** Secondary action: underlined text, directly left of the primary (Delete, Undo, Cancel). */
 export function SecondaryButton({
   children,
@@ -608,11 +632,7 @@ export function SecondaryButton({
   return (
     <button
       type="button"
-      className={cn(
-        'flex h-8 shrink-0 cursor-pointer items-center gap-1.5 px-1.5 text-body/[1.25] whitespace-nowrap text-(--nav-fg) underline underline-offset-2',
-        'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
-        className,
-      )}
+      className={cn(secondaryButtonClass, className)}
       {...props}
     >
       {children}
