@@ -4,6 +4,7 @@ import { MinifluxApiError, mfFetchUser } from '@/lib/miniflux';
 import { isYouTubeFeedUrl } from '@/lib/youtube';
 import { verifyDiscoveredFeeds } from '@/lib/feedVerify';
 import { resolveApplePodcastFeedUrl } from '@/lib/applePodcasts';
+import { isKnownPathMatch, knownFeedsFor } from '@/lib/knownFeeds';
 
 /**
  * Turns what a person (or an agent) typed into a feed URL: YouTube channels,
@@ -388,9 +389,14 @@ export async function discoverFeedChoices(
     candidates = [{ url: special, title: '', type: 'rss' }];
   } else {
     const root = parsed ? `${parsed.origin}/` : null;
+    // Big sites whose pages block us: their official feeds from our list.
+    const known: DiscoveredFeed[] = parsed
+      ? knownFeedsFor(parsed).map((feed) => ({ url: feed.url, title: feed.title, type: 'rss' }))
+      : [];
     const lists = await Promise.all([
       minifluxDiscover(token, input),
       root && root !== parsed?.href ? minifluxDiscover(token, root) : Promise.resolve([]),
+      Promise.resolve(known),
     ]);
     const seen = new Set<string>();
     candidates = [];
@@ -407,8 +413,13 @@ export async function discoverFeedChoices(
   // A resolved link (YouTube, Medium, Apple Podcasts) is the feed itself, so
   // its page path says nothing about which feed matches.
   const deepPath = !special && parsed && hasSlugPath(parsed) ? parsed : null;
-  const matches = (feed: DiscoveredFeed) =>
-    Boolean(deepPath && isLikelyInputPathMatch(deepPath, feed.url));
+  const knownForPath = deepPath ? knownFeedsFor(deepPath) : [];
+  const matches = (feed: DiscoveredFeed) => {
+    if (!deepPath) return false;
+    const listed = knownForPath.find((k) => feedUrlKey(k.url) === feedUrlKey(feed.url));
+    if (listed) return isKnownPathMatch(deepPath, listed);
+    return isLikelyInputPathMatch(deepPath, feed.url);
+  };
   const rank = (feed: DiscoveredFeed) =>
     (matches(feed) ? 0 : 2) + (feed.posts_last_year === 0 ? 1 : 0);
   return verified

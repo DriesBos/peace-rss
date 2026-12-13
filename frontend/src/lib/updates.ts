@@ -11,6 +11,14 @@ export type UpdateEntry = {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    date: '13.12.2026',
+    title: 'Spot the feed you just added',
+    items: [
+      'Posts from a feed you added in the last day carry a small "New" pill in your accent colour',
+      'After adding a feed, "Show posts" takes you straight to its posts',
+    ],
+  },
+  {
     date: '12.12.2026',
     title: 'Simpler automatic tags',
     items: [

@@ -6,6 +6,7 @@ import { requireMinifluxToken } from '@/lib/minifluxAuth';
 import { apiErrorStatus } from '@/lib/apiErrors';
 import { MinifluxApiError, mfFetchUser } from '@/lib/miniflux';
 import { discoverFeedChoices } from '@/lib/feedDiscovery';
+import { fetchPage, PageFetchError } from '@/lib/webFeed/fetchPage';
 import { stripTrackingParams } from '@/lib/cleanUrl';
 import { EMPTY_FEED_STATS, statsFromDates, type FeedStats } from '@/lib/feedStats';
 import { ensureAccount } from '@/lib/reader/account';
@@ -101,7 +102,10 @@ export async function POST(request: NextRequest) {
     if (!trimmedSelectedFeedUrl) {
       const followed = (await listFeeds(userId).catch(() => [])).map((feed) => feed.feed_url);
       const subscriptions = await discoverFeedChoices(token, trimmedUrl, followed);
-      return NextResponse.json({ requires_selection: true, subscriptions });
+      // Nothing found: say so plainly when the site turns feed readers away,
+      // since a web feed of it can't work either.
+      const site_blocked = subscriptions.length === 0 && (await siteBlocksReaders(trimmedUrl));
+      return NextResponse.json({ requires_selection: true, subscriptions, site_blocked });
     }
 
     // 5. Create feed using the discovered or resolved URL
@@ -231,4 +235,19 @@ function siteNameOf(input: string): string {
 
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** The page answers our fetch with a bot wall (401/403/429). */
+async function siteBlocksReaders(url: string): Promise<boolean> {
+  try {
+    // Same fetch and cache as web feeds, so a later web feed reuses it.
+    await fetchPage(url, 30 * 60 * 1000);
+    return false;
+  } catch (err) {
+    return (
+      err instanceof PageFetchError &&
+      err.reason === 'http' &&
+      [401, 403, 429].includes(err.status ?? 0)
+    );
+  }
 }

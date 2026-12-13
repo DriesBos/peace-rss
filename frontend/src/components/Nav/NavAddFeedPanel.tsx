@@ -21,6 +21,9 @@ import { NewsletterAddressRow } from './NavNewslettersPanel';
 import { NavPodcastStep } from './NavPodcastStep';
 import { NewTagForm, TagCloud, TagCloudSection, TagName, TagTextButton } from './TagCloud';
 
+/** The web feed row's value in the choice group (never a feed URL). */
+const WEB_FEED_CHOICE = 'web-feed';
+
 /** Feeds shown before "More". */
 const FIRST_FEEDS = 5;
 
@@ -40,6 +43,8 @@ export type NavAddFeedPanelProps = {
   discoveredFeeds: DiscoveredFeed[];
   /** The address was looked up: the feed list shows, even when empty. */
   feedsSearched: boolean;
+  /** Nothing found and the site blocks feed readers: no web feed offered. */
+  siteBlocked: boolean;
   selectedDiscoveredFeedUrl: string;
   setSelectedDiscoveredFeedUrl: (value: string) => void;
   /** Leave the feed list: back to the URL, which is kept. */
@@ -54,6 +59,8 @@ export type NavAddFeedPanelProps = {
   undoAddedFeed: () => Promise<boolean>;
   /** Save the tags and go back to the list for another feed of the site. */
   addAnotherFeed: () => Promise<void>;
+  /** Success step "Show posts": close the menu and list only this feed. */
+  onShowFeed?: (feedId: number) => void;
   /** Making a feed from a page whose feeds aren't what the user wants. */
   webFeed: WebFeedFlow;
   addFeedLoading: boolean;
@@ -67,7 +74,9 @@ export type NavAddFeedPanelProps = {
  * 1. Address: only the URL or handle, then Continue.
  * 2. Choose a feed: every real RSS feed of the page and the site, each with
  *    its posts in the last year and latest post, always shown before
- *    subscribing (one feed at a time). Below: "Create a web feed".
+ *    subscribing (one feed at a time). Zone 1 is what was typed (its feed or
+ *    none, plus a web feed row), zone 2 the site's other feeds; nothing is
+ *    picked unless a feed matches exactly.
  * 2b. Not added: why, and what works.
  * 2c. Web feed (only when asked for): pick one list on the page, the site's
  *     data, or changes to the page.
@@ -87,6 +96,7 @@ export function NavAddFeedPanel({
   setNewFeedTagIds,
   discoveredFeeds,
   feedsSearched,
+  siteBlocked,
   selectedDiscoveredFeedUrl,
   setSelectedDiscoveredFeedUrl,
   cancelFeedChoice,
@@ -96,6 +106,7 @@ export function NavAddFeedPanel({
   finishAddedFeed,
   undoAddedFeed,
   addAnotherFeed,
+  onShowFeed,
   webFeed,
   addFeedLoading,
   addFeedError,
@@ -104,12 +115,13 @@ export function NavAddFeedPanel({
 }: NavAddFeedPanelProps) {
   const [isNamingTag, setIsNamingTag] = useState(false);
   const [showAllFeeds, setShowAllFeeds] = useState(false);
+  /** The "Web feed for this page" row is picked (instead of a feed). */
+  const [webFeedPicked, setWebFeedPicked] = useState(false);
   /** The source row picked under the field; null shows the field and the list. */
   const [source, setSource] = useState<SourceKind | null>(null);
   const isChoosing = feedsSearched;
   const busy = addFeedLoading || isLoading;
   const hasNoTags = tags.length === 0;
-  const selectedFeed = discoveredFeeds.find((feed) => feed.url === selectedDiscoveredFeedUrl);
 
   // Steps replace each other in one panel: move focus to the new step so a
   // screen reader starts at its heading. Step 1 focuses its own field.
@@ -138,6 +150,13 @@ export function NavAddFeedPanel({
   const done = async () => {
     await finishAddedFeed();
     onBack();
+  };
+
+  const showPosts = async () => {
+    const feedId = addedFeed?.id;
+    await finishAddedFeed();
+    if (onShowFeed && feedId != null && Number.isInteger(feedId)) onShowFeed(feedId);
+    else onBack();
   };
 
   // Step 3: subscribed. Tags are optional; Done saves any that are on.
@@ -232,6 +251,11 @@ export function NavAddFeedPanel({
             <SecondaryButton onClick={() => void undoAddedFeed()} disabled={addedFeedSaving}>
               {navCopy.addFeed.added.undo}
             </SecondaryButton>
+            {onShowFeed ? (
+              <SecondaryButton onClick={() => void showPosts()} disabled={addedFeedSaving}>
+                {navCopy.addFeed.added.showPosts}
+              </SecondaryButton>
+            ) : null}
             <PrimaryButton type="button" onClick={done} disabled={addedFeedSaving}>
               {addedFeedSaving ? navCopy.addFeed.added.saving : navCopy.addFeed.added.done}
             </PrimaryButton>
@@ -289,22 +313,80 @@ export function NavAddFeedPanel({
       ? discoveredFeeds.filter((feed) => !feed.matches_path)
       : discoveredFeeds;
     const hasFeeds = discoveredFeeds.length > 0;
+    // A bot wall: no feeds found and a web feed can't read the page either.
+    if (siteBlocked && !hasFeeds) {
+      return (
+        <div ref={stepRef} tabIndex={-1} className="flex flex-col gap-2 pb-1 outline-none">
+          <PanelHeader title={navCopy.addFeed.choose.title} onBack={cancelFeedChoice} />
+          <div className="flex flex-col gap-0.5 px-3.5 pb-1" role="status">
+            <span className="text-body/[1.25] text-(--nav-fg)">
+              {navCopy.addFeed.choose.blocked(site)}
+            </span>
+            <span className="text-small text-(--nav-fg-muted)">
+              {navCopy.addFeed.choose.blockedBody}
+            </span>
+          </div>
+        </div>
+      );
+    }
     const shownOther = showAllFeeds ? otherFeeds : otherFeeds.slice(0, FIRST_FEEDS);
-    const pickable = [...pathFeeds, ...shownOther].filter((feed) => !feed.following);
-    const makeWebFeed = () => void webFeed.start();
+    // The web feed row is one more choice, so one button does everything.
+    const webPicked = webFeedPicked && !selectedDiscoveredFeedUrl;
+    const pickable = [
+      ...pathFeeds.filter((feed) => !feed.following).map((feed) => feed.url),
+      ...(section ? [WEB_FEED_CHOICE] : []),
+      ...shownOther.filter((feed) => !feed.following).map((feed) => feed.url),
+      ...(section ? [] : [WEB_FEED_CHOICE]),
+    ];
+    const currentPick = webPicked ? WEB_FEED_CHOICE : selectedDiscoveredFeedUrl;
+    const pick = (value: string) => {
+      if (value === WEB_FEED_CHOICE) {
+        setWebFeedPicked(true);
+        setSelectedDiscoveredFeedUrl('');
+      } else {
+        setWebFeedPicked(false);
+        setSelectedDiscoveredFeedUrl(value);
+      }
+    };
     const choiceProps = {
       host,
       selectedUrl: selectedDiscoveredFeedUrl,
       disabled: busy,
-      onSelect: setSelectedDiscoveredFeedUrl,
+      onSelect: pick,
     };
-    const webFeedLabel = webFeed.loading
-      ? navCopy.addFeed.choose.readingPage
-      : navCopy.addFeed.choose.makeWebFeed;
+    const webChoice = (
+      <WebFeedRow
+        selected={webPicked}
+        disabled={busy || webFeed.loading}
+        onSelect={() => pick(WEB_FEED_CHOICE)}
+      />
+    );
+    const showMore = !showAllFeeds && otherFeeds.length > FIRST_FEEDS ? (
+      <div className="flex px-1">
+        <TagTextButton
+          label={navCopy.addFeed.choose.more(otherFeeds.length - FIRST_FEEDS)}
+          onClick={() => setShowAllFeeds(true)}
+        />
+      </div>
+    ) : null;
+    const submit = (event: React.FormEvent) => {
+      if (webPicked) {
+        event.preventDefault();
+        void webFeed.start();
+        return;
+      }
+      void submitFeed(event);
+    };
     return (
       <div ref={stepRef} tabIndex={-1} className="flex flex-col gap-2 pb-1 outline-none">
-        <PanelHeader title={navCopy.addFeed.choose.title} onBack={cancelFeedChoice} />
-        <form onSubmit={submitFeed} className="flex flex-col gap-2">
+        <PanelHeader
+          title={navCopy.addFeed.choose.title}
+          onBack={() => {
+            setWebFeedPicked(false);
+            cancelFeedChoice();
+          }}
+        />
+        <form onSubmit={submit} className="flex flex-col gap-2">
           <div
             className="flex flex-col gap-2"
             role="radiogroup"
@@ -319,121 +401,77 @@ export function NavAddFeedPanel({
                     : 0;
               if (!delta || pickable.length === 0) return;
               event.preventDefault();
-              const index = pickable.findIndex((feed) => feed.url === selectedDiscoveredFeedUrl);
+              const index = pickable.indexOf(currentPick);
               const next = pickable[(index + delta + pickable.length) % pickable.length];
               if (!next) return;
-              setSelectedDiscoveredFeedUrl(next.url);
+              pick(next);
               event.currentTarget
-                .querySelector<HTMLButtonElement>(`[data-feed-url="${CSS.escape(next.url)}"]`)
+                .querySelector<HTMLButtonElement>(`[data-feed-url="${CSS.escape(next)}"]`)
                 ?.focus();
             }}
           >
-            {section ? (
-              // The section that was typed, in its own tinted block.
-              <div className="nav-section flex flex-col gap-1 rounded-(--nav-radius-item) px-1 pt-2.5 pb-1.5">
-                <div className="flex flex-col gap-0.5 px-2.5 pb-1" aria-live="polite">
-                  <span id="nav-add-feed-choices" className="text-body/[1.25] text-(--nav-fg)">
-                    {pathFeeds.length > 0
-                      ? navCopy.addFeed.choose.sectionFound(section)
-                      : navCopy.addFeed.choose.sectionNone(section)}
-                  </span>
-                  {pathFeeds.length === 0 ? (
-                    <span className="text-small text-(--nav-fg-muted)">
-                      {navCopy.addFeed.choose.sectionNoneBody}
-                    </span>
-                  ) : null}
-                </div>
-                {pathFeeds.map((feed) => (
-                  <FeedChoice key={feed.url} feed={feed} {...choiceProps} />
-                ))}
-                {pathFeeds.length === 0 ? (
-                  <div className="flex px-1">
-                    <TagTextButton
-                      label={
-                        webFeed.loading
-                          ? navCopy.addFeed.choose.readingPage
-                          : navCopy.addFeed.choose.makeWebFeedFor(section)
-                      }
-                      onClick={makeWebFeed}
-                      disabled={webFeed.loading || busy}
-                      className="text-(--nav-fg)"
-                    />
-                  </div>
-                ) : null}
-              </div>
-            ) : (
+            {/* Zone 1: what was typed. Its feed, or none, and a web feed of it. */}
+            <div className="flex flex-col gap-1">
               <div className="flex flex-col gap-0.5 px-3.5 pb-1" aria-live="polite">
                 <span id="nav-add-feed-choices" className="text-body/[1.25] text-(--nav-fg)">
-                  {hasFeeds
-                    ? navCopy.addFeed.choose.heading(site, discoveredFeeds.length)
-                    : navCopy.addFeed.choose.none(site)}
+                  {section
+                    ? pathFeeds.length > 0
+                      ? navCopy.addFeed.choose.sectionFound(section)
+                      : navCopy.addFeed.choose.sectionNone
+                    : hasFeeds
+                      ? navCopy.addFeed.choose.heading(site, discoveredFeeds.length)
+                      : navCopy.addFeed.choose.none}
                 </span>
-                <span className="text-small text-(--nav-fg-muted)">
-                  {hasFeeds ? navCopy.addFeed.choose.body : navCopy.addFeed.choose.noneBody}
-                </span>
-              </div>
-            )}
-
-            {otherFeeds.length > 0 ? (
-              <div className="flex flex-col gap-1">
-                {section ? (
-                  <span className="pt-1 pl-3.5 text-small text-(--nav-fg-muted)">
-                    {navCopy.addFeed.choose.otherFeeds(site)}
+                {/* No feed: the heading alone; the web feed row says the rest. */}
+                {(section ? pathFeeds.length > 0 : hasFeeds) ? (
+                  <span className="text-small text-(--nav-fg-muted)">
+                    {navCopy.addFeed.choose.body}
                   </span>
                 ) : null}
-                {shownOther.map((feed) => (
-                  <FeedChoice key={feed.url} feed={feed} {...choiceProps} />
-                ))}
               </div>
+              {section
+                ? pathFeeds.map((feed) => <FeedChoice key={feed.url} feed={feed} {...choiceProps} />)
+                : shownOther.map((feed) => (
+                    <FeedChoice key={feed.url} feed={feed} {...choiceProps} />
+                  ))}
+              {section ? null : showMore}
+              {section ? webChoice : null}
+            </div>
+
+            {/* Zone 2: the site's other feeds, as alternatives. */}
+            {section && otherFeeds.length > 0 ? (
+              <>
+                <NotchDivider />
+                <div className="flex flex-col gap-1">
+                  <span className="pb-1 pl-3.5 text-small text-(--nav-fg-muted)">
+                    {navCopy.addFeed.choose.otherFeeds(site)}
+                  </span>
+                  {shownOther.map((feed) => (
+                    <FeedChoice key={feed.url} feed={feed} {...choiceProps} />
+                  ))}
+                  {showMore}
+                </div>
+              </>
             ) : null}
+            {section ? null : webChoice}
           </div>
-
-          {!showAllFeeds && otherFeeds.length > FIRST_FEEDS ? (
-            <div className="flex px-1">
-              <TagTextButton
-                label={navCopy.addFeed.choose.more(otherFeeds.length - FIRST_FEEDS)}
-                onClick={() => setShowAllFeeds(true)}
-              />
-            </div>
-          ) : null}
-
-          {/* The section block already offers a web feed when it has no feed. */}
-          {hasFeeds && !(section && pathFeeds.length === 0) ? (
-            <div className="flex flex-wrap items-center gap-x-1 pl-3.5 text-small text-(--nav-fg-muted)">
-              <span>{navCopy.addFeed.choose.missing}</span>
-              <TagTextButton
-                label={webFeedLabel}
-                onClick={makeWebFeed}
-                disabled={webFeed.loading || busy}
-                className="h-auto px-0 text-small text-(--nav-fg)"
-              />
-            </div>
-          ) : null}
 
           {webFeed.error ? <Note tone="error">{webFeed.error}</Note> : null}
 
-          {hasFeeds || !section ? <NotchDivider /> : null}
+          <NotchDivider />
           <div className="flex items-center justify-end gap-2 p-1">
-            {hasFeeds ? (
-              <PrimaryButton
-                type="submit"
-                disabled={busy || webFeed.loading || !selectedDiscoveredFeedUrl}
-              >
-                {addFeedLoading ? (
-                  navCopy.addFeed.choose.loading
-                ) : (
-                  <span className="max-w-56 truncate">
-                    {selectedFeed?.title
-                      ? navCopy.addFeed.choose.subscribeTo(selectedFeed.title)
-                      : navCopy.addFeed.choose.subscribe}
-                  </span>
-                )}
-              </PrimaryButton>
-            ) : !section ? (
-              <PrimaryButton type="button" onClick={makeWebFeed} disabled={webFeed.loading}>
-                {webFeedLabel}
-              </PrimaryButton>
-            ) : null}
+            <PrimaryButton
+              type="submit"
+              disabled={busy || webFeed.loading || (!selectedDiscoveredFeedUrl && !webPicked)}
+            >
+              {addFeedLoading
+                ? navCopy.addFeed.choose.loading
+                : webFeed.loading
+                  ? navCopy.addFeed.choose.readingPage
+                  : webPicked
+                    ? navCopy.addFeed.choose.continue
+                    : navCopy.addFeed.choose.subscribe}
+            </PrimaryButton>
           </div>
         </form>
       </div>
@@ -615,6 +653,51 @@ function hostOf(input: string): string {
   } catch {
     return '';
   }
+}
+
+/**
+ * The web feed as one more choice: follow a list on the page, or changes to
+ * it. Picking it turns the button into Continue (the "what to follow" step).
+ */
+function WebFeedRow({
+  selected,
+  disabled,
+  onSelect,
+}: {
+  selected: boolean;
+  disabled: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      data-feed-url={WEB_FEED_CHOICE}
+      tabIndex={selected ? 0 : -1}
+      disabled={disabled}
+      onClick={onSelect}
+      className={cn(
+        'flex w-full cursor-pointer flex-col gap-0.5 rounded-(--nav-radius-item) border border-transparent px-3.5 py-2.5 text-left',
+        'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
+        selected && 'bg-(--nav-selected)',
+      )}
+    >
+      <span className="flex w-full items-baseline gap-2">
+        <span
+          className={cn(
+            'min-w-0 flex-1 text-body/[1.25]',
+            selected ? 'text-(--nav-fg)' : 'text-(--nav-fg-muted)',
+          )}
+        >
+          {navCopy.addFeed.choose.webFeedChoice}
+        </span>
+        <span className="shrink-0 text-small text-(--nav-fg-muted)">
+          {navCopy.addFeed.choose.webFeedTag}
+        </span>
+      </span>
+    </button>
+  );
 }
 
 /**

@@ -917,7 +917,21 @@ export function NavMenu({
           />
         );
       case 'add':
-        return <NavAddFeedPanel {...addPanel} onBack={onCloseAdd} />;
+        return (
+          <NavAddFeedPanel
+            {...addPanel}
+            onBack={onCloseAdd}
+            onShowFeed={
+              addPanel.onShowFeed
+                ? (feedId) => {
+                    onCloseAdd();
+                    onClose();
+                    addPanel.onShowFeed?.(feedId);
+                  }
+                : undefined
+            }
+          />
+        );
       case 'edit':
         return <NavEditPanel {...editPanel} onBack={onCloseEdit} />;
       case 'tags':
@@ -1060,7 +1074,9 @@ export function NavMenu({
                       // Capture: an inner list's scroll moves its notches too.
                       onScrollCapture={current ? updatePanelFade : undefined}
                       className={cn(
-                        'flex flex-col gap-1 overflow-y-auto overscroll-contain [&>*]:shrink-0',
+                        // overflow-x-hidden + wrap-anywhere: a long URL or path wraps
+                        // instead of widening the panel and scrolling it sideways.
+                        'flex flex-col gap-1 overflow-x-hidden overflow-y-auto overscroll-contain wrap-anywhere [&>*]:shrink-0',
                         // The menu may grow up to 8px below the status
                         // bar: at least 64px, since iOS Safari reports a
                         // 0 safe-area top but still covers the page with

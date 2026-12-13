@@ -278,7 +278,7 @@ export function NavTagsPanel({
         data-reveal-children
         onScroll={updateListFade}
         className={cn(
-          'flex min-h-0 shrink! flex-col gap-1 overflow-y-auto overscroll-contain [&>*]:shrink-0',
+          'flex min-h-0 shrink! flex-col gap-1 overflow-x-hidden overflow-y-auto overscroll-contain wrap-anywhere [&>*]:shrink-0',
           '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&::-webkit-scrollbar]:size-0',
         )}
         style={

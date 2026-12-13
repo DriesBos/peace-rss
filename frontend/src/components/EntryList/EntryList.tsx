@@ -63,6 +63,9 @@ export type EntryListProps = {
   paused?: boolean;
 };
 
+/** How long posts of a just-added feed carry the "New" pill. */
+const NEW_FEED_MS = 24 * 60 * 60 * 1000;
+
 export function EntryList({
   entries,
   selectedEntryId,
@@ -83,6 +86,14 @@ export function EntryList({
   const listRef = useRef<HTMLDivElement>(null);
   const [columnCount, setColumnCount] = useState(1);
   const [scrollMargin, setScrollMargin] = useState(0);
+  // Feeds added in the last day get a "New" pill. The clock is read once per
+  // mount, so the pill doesn't flicker while scrolling.
+  const [mountedAt] = useState(() => Date.now());
+  const isNewFeed = (feed: Feed | undefined) => {
+    if (!feed?.created_at) return false;
+    const addedAt = Date.parse(feed.created_at);
+    return Number.isFinite(addedAt) && mountedAt - addedAt < NEW_FEED_MS;
+  };
   const rows = useMemo(
     () => chunkEntries(entries, columnCount),
     [entries, columnCount],
@@ -264,6 +275,7 @@ export function EntryList({
                         preview={entry.preview}
                         thumbnailUrl={entry.thumbnail_url}
                         stackCount={entry.stack_count}
+                        isNewSource={isNewFeed(feedsById.get(entry.feed_id))}
                         onStackClick={
                           onStackOpen
                             ? () => onStackOpen(entry.feed_id)

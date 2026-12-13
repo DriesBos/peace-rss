@@ -315,6 +315,9 @@
     --accent-light: var(--accent-green-light);
     --accent-dark: var(--accent-green-dark);
     --nav-accent: var(--accent-light);
+    /* Same accent for the page (feed list, articles): follows the page theme,
+       not the menu style. Used by the "New" pill on just-added feeds. */
+    --content-accent: var(--accent-light);
     /* Failed actions (form notes): a muted red, not an alarm red. */
     --nav-error: #b8473d;
     /* In-flow cards (article footer, filter bar): two layers of this tint. */
@@ -364,6 +367,7 @@
     --nav-hairline: rgb(255 255 255 / 0.12);
     --nav-notch-line: rgb(255 255 255 / 0.03);
     --nav-accent: var(--accent-dark);
+    --content-accent: var(--accent-dark);
     --nav-error: #e8877c;
     --card-fill: color-mix(in srgb, var(--color-fg) 9%, transparent);
   }
@@ -407,6 +411,7 @@
   /* Night keeps everything red, the pulse too. */
   :root[data-theme='night'] {
     --nav-accent: var(--color-fg);
+    --content-accent: var(--color-fg);
   }
 
   /*

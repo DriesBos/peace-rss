@@ -24,6 +24,8 @@ type EntryItemProps = {
   starred?: boolean;
   /** Stacked layout: posts in this source's stack. Shown when above 1. */
   stackCount?: number;
+  /** The feed was added in the last 24 hours: a "New" pill after the source. */
+  isNewSource?: boolean;
   /** Opens the source's own list (the posts in this stack). */
   onStackClick?: () => void;
   onClick?: () => void;
@@ -42,6 +44,7 @@ export function EntryItem({
   marked,
   starred,
   stackCount,
+  isNewSource,
   onStackClick,
   onClick,
 }: EntryItemProps) {
@@ -100,6 +103,7 @@ export function EntryItem({
               {title}
               {marked ? <span className="sr-only">{readerCopy.entry.read}</span> : null}
               {starred ? <span className="sr-only">{readerCopy.entry.saved}</span> : null}
+              {isNewSource ? <span className="sr-only">{readerCopy.entry.newSourceLabel}</span> : null}
             </button>
           </h2>
           <div
@@ -118,6 +122,18 @@ export function EntryItem({
             {hasSourceMeta ? (
               <span>
                 {readerCopy.entry.by} <i>{author ? `${author}, ${feedTitle}` : feedTitle}</i>
+              </span>
+            ) : null}
+            {isNewSource ? (
+              // Feed added in the last day: a solid pill in the user's accent
+              // (Settings > Accent).
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "ml-[6px] inline-block! w-auto! rounded-full bg-(--content-accent) px-[6px] pt-[5px] pb-[4px] align-[0.1em] leading-none [text-box:trim-both_ex_alphabetic] text-[12px]! lowercase whitespace-nowrap text-white!",
+                )}
+              >
+                {readerCopy.entry.newSource}
               </span>
             ) : null}
             {starred ? (

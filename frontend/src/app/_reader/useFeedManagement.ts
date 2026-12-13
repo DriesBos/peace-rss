@@ -14,6 +14,8 @@ type Modal = 'none' | 'menu' | 'add' | 'edit';
 type AddFeedSelectionResponse = {
   requires_selection: true;
   subscriptions: DiscoveredFeed[];
+  /** Nothing found and the site's page refused us (bot wall). */
+  site_blocked?: boolean;
 };
 
 function isAddFeedSelectionResponse(
@@ -123,6 +125,8 @@ export function useFeedManagement({
   const [addedFeedSaving, setAddedFeedSaving] = useState(false);
   /** The address was looked up: the feed list shows, even when empty. */
   const [feedsSearched, setFeedsSearched] = useState(false);
+  /** The looked-up site blocks feed readers: no web feed offered. */
+  const [siteBlocked, setSiteBlocked] = useState(false);
   const [webDetections, setWebDetections] = useState<WebFeedDetection[]>([]);
   const [webSelected, setWebSelected] = useState('');
   const [webLoading, setWebLoading] = useState(false);
@@ -147,6 +151,7 @@ export function useFeedManagement({
     setNewFeedTagIds([]);
     setAddFeedError(null);
     setDiscoveredFeeds([]);
+    setSiteBlocked(false);
     setSelectedDiscoveredFeedUrl('');
     setAddedFeed(null);
     setFeedsSearched(false);
@@ -168,6 +173,7 @@ export function useFeedManagement({
   const handleSetNewFeedUrl = useCallback((value: string) => {
     setNewFeedUrl(value);
     setDiscoveredFeeds([]);
+    setSiteBlocked(false);
     setSelectedDiscoveredFeedUrl('');
     setAddFeedError(null);
     setFeedsSearched(false);
@@ -181,6 +187,7 @@ export function useFeedManagement({
   /** Leave the feed list: back to the URL, which is kept. */
   const cancelFeedChoice = useCallback(() => {
     setDiscoveredFeeds([]);
+    setSiteBlocked(false);
     setSelectedDiscoveredFeedUrl('');
     setAddFeedError(null);
     setFeedsSearched(false);
@@ -266,7 +273,17 @@ export function useFeedManagement({
         // subscribing. Empty: the list step offers a web feed instead.
         const subscriptions = response.subscriptions;
         setDiscoveredFeeds(subscriptions);
-        setSelectedDiscoveredFeedUrl(subscriptions.find((feed) => !feed.following)?.url ?? '');
+        setSiteBlocked(Boolean(response.site_blocked));
+        // Pick for the user only an exact match for what was typed: the
+        // typed page's own feed, or the only feed found. Otherwise nothing
+        // is picked and Subscribe stays off until they choose.
+        const notFollowing = subscriptions.filter((feed) => !feed.following);
+        const exact =
+          notFollowing.find((feed) => feed.matches_path) ??
+          (subscriptions.length === 1 && !subscriptions.some((f) => f.matches_path === false)
+            ? notFollowing[0]
+            : undefined);
+        setSelectedDiscoveredFeedUrl(exact?.url ?? '');
         setFeedsSearched(true);
         setAddFeedError(null);
         return false;
@@ -588,6 +605,7 @@ export function useFeedManagement({
     addFeedError,
     discoveredFeeds,
     feedsSearched,
+    siteBlocked,
     selectedDiscoveredFeedUrl,
     setSelectedDiscoveredFeedUrl,
     newTagTitle,

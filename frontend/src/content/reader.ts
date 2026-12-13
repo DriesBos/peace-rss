@@ -109,6 +109,9 @@ export const readerCopy = {
     stack: (count: number) => `stack (${count})`,
     stackLabel: (count: number, source: string) => `stack (${count}), show all posts from ${source}`,
     thisSource: 'this source',
+    /** Pill on posts from a feed added in the last 24 hours. */
+    newSource: 'New',
+    newSourceLabel: ', from a feed you just added',
     loadingEntries: 'Loading posts',
     loadMore: 'Load more',
   },
