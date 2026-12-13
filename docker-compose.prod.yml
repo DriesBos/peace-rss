@@ -38,6 +38,11 @@ services:
     restart: unless-stopped
 
   frontend:
+    # Built and pushed by the deploy workflow; scripts/deploy.sh sets
+    # FRONTEND_IMAGE to the commit's tag. Without it, the last deployed image.
+    image: ${FRONTEND_IMAGE:-ghcr.io/driesbos/peace-rss-frontend:latest}
+    # Fallback only: `docker compose -f docker-compose.prod.yml up -d --build frontend`
+    # builds on the VPS, as deploys did before.
     build:
       context: ./frontend
     environment:

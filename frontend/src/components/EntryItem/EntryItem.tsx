@@ -130,7 +130,7 @@ export function EntryItem({
               <span
                 aria-hidden="true"
                 className={cn(
-                  "ml-[6px] inline-block! w-auto! rounded-full bg-(--content-accent) px-[6px] pt-[5px] pb-[4px] align-[0.1em] leading-none [text-box:trim-both_ex_alphabetic] text-[12px]! lowercase whitespace-nowrap text-white!",
+                  "ml-[6px] inline-block! w-auto! rounded-full bg-(--content-accent-fill) shadow-[inset_0_0_0_1px_var(--content-accent)] px-[6px] pt-[5px] pb-[4px] align-[0.1em] leading-none [text-box:trim-both_ex_alphabetic] text-[12px]! lowercase whitespace-nowrap text-(--content-accent-fg)!",
                 )}
               >
                 {readerCopy.entry.newSource}

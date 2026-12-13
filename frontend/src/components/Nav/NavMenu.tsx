@@ -1081,8 +1081,7 @@ export function NavMenu({
                         // bar: at least 64px, since iOS Safari reports a
                         // 0 safe-area top but still covers the page with
                         // its status bar. The rest is the menu's own rows
-                        // and padding and the gap below the dock: with
-                        // the keyboard open, the dock sits 8px above it.
+                        // and padding and the gap below the dock.
                         // Top-left: the rows above the panel (176) and its
                         // padding (8), with the inset above and below.
                         top &&
@@ -1090,12 +1089,22 @@ export function NavMenu({
                         !top &&
                           !keyboardOpen &&
                           'max-h-[calc(100dvh-max(env(safe-area-inset-top),64px)-env(safe-area-inset-bottom)-196px)]',
+                        // Keyboard open: the menu FILLS the visible space,
+                        // from 4px under the top of the visible viewport (or
+                        // the safe-area top in the home-screen app) to 4px
+                        // above the keyboard (the dock's gap). In Safari the
+                        // visible viewport already starts below the status
+                        // bar while the keyboard is open (measured Dec 13). Fixed height, so
+                        // short panels keep empty glass below their rows.
+                        // Around the scroll area: open = the outline's 168
+                        // (openParams) + the panel's p-1 (8); folded = the
+                        // top band's 64 + p-1 (8).
                         !top &&
                           keyboardOpen &&
                           !folded &&
-                          'max-h-[calc(var(--visual-height,100dvh)-max(env(safe-area-inset-top),64px)-200px)]',
+                          'h-[calc(var(--visual-height,100dvh)-max(env(safe-area-inset-top),4px)-4px-176px)]',
                         folded &&
-                          'max-h-[calc(var(--visual-height,100dvh)-max(env(safe-area-inset-top),64px)-96px)]',
+                          'h-[calc(var(--visual-height,100dvh)-max(env(safe-area-inset-top),4px)-4px-72px)]',
                         // Never show a scrollbar.
                         '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&::-webkit-scrollbar]:size-0',
                       )}

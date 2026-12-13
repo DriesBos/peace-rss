@@ -43,7 +43,7 @@ const YT_PLAYING = 1;
 const YT_PAUSED = 2;
 
 const DOCK_POSITION_CLASS =
-  'fixed right-[calc(env(safe-area-inset-right)+12px)] bottom-[max(calc(env(safe-area-inset-bottom)+72px+var(--nav-mini-height,0px)),calc(var(--keyboard-inset,0px)+68px))] nav-top:top-[calc(env(safe-area-inset-top)+var(--spacing-nav-inset)+60px+var(--nav-mini-height,0px))] nav-top:right-auto nav-top:bottom-auto nav-top:left-[max(env(safe-area-inset-left),var(--spacing-nav-inset))]';
+  'fixed right-[calc(env(safe-area-inset-right)+12px)] bottom-[max(calc(env(safe-area-inset-bottom)+72px+var(--nav-mini-height,0px)),calc(var(--keyboard-inset,0px)+64px))] nav-top:top-[calc(env(safe-area-inset-top)+var(--spacing-nav-inset)+60px+var(--nav-mini-height,0px))] nav-top:right-auto nav-top:bottom-auto nav-top:left-[max(env(safe-area-inset-left),var(--spacing-nav-inset))]';
 
 function postToPlayer(iframe: HTMLIFrameElement | null, message: object) {
   iframe?.contentWindow?.postMessage(JSON.stringify(message), YOUTUBE_EMBED_ORIGIN);

@@ -38,7 +38,7 @@ const TOP_OFFSET = {
 // Same bottom as the dock (lifted above the iOS keyboard); a tall open panel
 // can't push the stack off the top of the screen.
 const BOTTOM_OFFSET = {
-  bottom: `min(calc(max(calc(env(safe-area-inset-bottom) + 12px), calc(var(--keyboard-inset, 0px) + 8px)) + ${NAV_STACK}), calc(100dvh - env(safe-area-inset-top) - 120px))`,
+  bottom: `min(calc(max(calc(env(safe-area-inset-bottom) + 12px), calc(var(--keyboard-inset, 0px) + 4px)) + ${NAV_STACK}), calc(100dvh - env(safe-area-inset-top) - 120px))`,
   right: 'calc(env(safe-area-inset-right) + 12px)',
 };
 

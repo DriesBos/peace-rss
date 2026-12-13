@@ -6,6 +6,8 @@ GIT_REMOTE="${GIT_REMOTE:-origin}"
 DEPLOY_REF="${DEPLOY_REF:-origin/main}"
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
 HEALTHCHECK_URL="${HEALTHCHECK_URL:-}"
+# Frontend image the deploy workflow built for this commit (ghcr.io/...:<sha>).
+FRONTEND_IMAGE="${FRONTEND_IMAGE:-}"
 HEALTHCHECK_RETRIES="${HEALTHCHECK_RETRIES:-12}"
 HEALTHCHECK_INTERVAL="${HEALTHCHECK_INTERVAL:-5}"
 
@@ -35,16 +37,34 @@ git checkout --detach "${DEPLOY_REF}"
 echo "Validating Docker Compose configuration..."
 docker compose -f "${COMPOSE_FILE}" config >/dev/null
 
-echo "Pulling base images..."
-docker compose -f "${COMPOSE_FILE}" pull
+if [ -n "${FRONTEND_IMAGE}" ]; then
+  export FRONTEND_IMAGE
+  # Pull it on its own so a missing image or registry login fails the deploy
+  # instead of quietly running the old one. One-time setup: docs/DEPLOYMENT.md.
+  echo "Pulling frontend image ${FRONTEND_IMAGE}..."
+  docker pull "${FRONTEND_IMAGE}"
 
-echo "Starting updated services..."
-docker compose -f "${COMPOSE_FILE}" up -d --build --remove-orphans
+  echo "Pulling base images..."
+  docker compose -f "${COMPOSE_FILE}" pull --ignore-buildable
+
+  echo "Starting updated services..."
+  docker compose -f "${COMPOSE_FILE}" up -d --no-build --remove-orphans
+else
+  # No prebuilt image (a manual run of this script): build on the VPS.
+  echo "No FRONTEND_IMAGE given; building the frontend on this server."
+  export FRONTEND_IMAGE="peace-rss-frontend:local"
+
+  echo "Pulling base images..."
+  docker compose -f "${COMPOSE_FILE}" pull --ignore-buildable
+
+  echo "Starting updated services..."
+  docker compose -f "${COMPOSE_FILE}" up -d --build --remove-orphans
+fi
 
 echo "Current service status:"
 docker compose -f "${COMPOSE_FILE}" ps
 
-# Each deploy builds a new frontend image and adds build cache; without this
+# Each deploy adds a new frontend image (and build cache on a VPS build); without this
 # the VPS disk filled to ~78% (Dec 2026). Only removes images no container
 # uses and build cache older than 3 days, so volumes and backups are safe.
 echo "Pruning unused Docker images and old build cache..."

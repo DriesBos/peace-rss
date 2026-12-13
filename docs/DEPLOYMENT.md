@@ -15,15 +15,21 @@ It triggers on:
 - pushes to `main`
 - manual runs from the GitHub Actions UI
 
-It first runs the Check workflow (`.github/workflows/check.yml`: lint, type check, production build); a failing check stops the deploy. Check also runs on every push to `preview` and on pull requests.
+It runs two jobs side by side, and a failure in either stops the deploy:
 
-The deploy job then SSHes into the server, fetches the pushed commit, checks out that exact SHA, and runs:
+- Check (`.github/workflows/check.yml`: lint, type check, production build). Check also runs on every push to `preview` and on pull requests.
+- Image: builds the frontend Docker image (`linux/amd64`, the VPS is x86_64) and pushes it to GitHub Container Registry as `ghcr.io/driesbos/peace-rss-frontend:<commit sha>` and `:latest`. Layers are cached between runs, so an unchanged `pnpm install` is reused. The image is private.
+
+The deploy job then SSHes into the server, fetches the pushed commit, checks out that exact SHA, pulls that commit's frontend image and restarts the services without building:
 
 ```bash
-docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
+docker pull ghcr.io/driesbos/peace-rss-frontend:<sha>
+FRONTEND_IMAGE=ghcr.io/driesbos/peace-rss-frontend:<sha> docker compose -f docker-compose.prod.yml up -d --no-build --remove-orphans
 ```
 
-The remote commands are implemented in `scripts/deploy.sh`.
+The remote commands are implemented in `scripts/deploy.sh`. Building on the VPS took about 15 minutes of a 16-minute deploy (Dec 2026); pulling the prebuilt image takes about a minute.
+
+Run without `FRONTEND_IMAGE` (by hand on the server), `scripts/deploy.sh` still builds the frontend on the VPS as before. Plain `docker compose -f docker-compose.prod.yml up -d` on the server uses `:latest`, the last deployed image.
 
 ## Proxy (Caddy)
 
@@ -66,6 +72,8 @@ Before the workflow can succeed, the server needs:
 - Docker and Docker Compose plugin installed
 - a valid production `.env` file in the project root
 - the deploy public key added to `~/.ssh/authorized_keys` for `DEPLOY_USER`
+- Docker Compose 2.15 or newer (`pull --ignore-buildable`)
+- `DEPLOY_USER` logged in to GitHub Container Registry, once, so it can pull the private frontend image. Create a classic GitHub token with only the `read:packages` scope, then on the server run `docker login ghcr.io -u DriesBos` and paste the token as the password. Docker keeps the login in `~/.docker/config.json`. If the token expires, deploys fail at "Pulling frontend image"; log in again with a new token.
 
 ## Notes
 

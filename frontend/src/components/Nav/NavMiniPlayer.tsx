@@ -27,7 +27,7 @@ import { useHydrated } from '@/hooks/useHydrated';
  */
 
 const POSITION_CLASS =
-  'fixed right-[calc(env(safe-area-inset-right)+12px)] bottom-[max(calc(env(safe-area-inset-bottom)+72px),calc(var(--keyboard-inset,0px)+68px))] nav-top:top-[calc(env(safe-area-inset-top)+var(--spacing-nav-inset)+60px)] nav-top:right-auto nav-top:bottom-auto nav-top:left-[max(env(safe-area-inset-left),var(--spacing-nav-inset))]';
+  'fixed right-[calc(env(safe-area-inset-right)+12px)] bottom-[max(calc(env(safe-area-inset-bottom)+72px),calc(var(--keyboard-inset,0px)+64px))] nav-top:top-[calc(env(safe-area-inset-top)+var(--spacing-nav-inset)+60px)] nav-top:right-auto nav-top:bottom-auto nav-top:left-[max(env(safe-area-inset-left),var(--spacing-nav-inset))]';
 
 export function NavMiniPlayer({
   menuOpen,

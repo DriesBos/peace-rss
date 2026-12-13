@@ -318,6 +318,10 @@
     /* Same accent for the page (feed list, articles): follows the page theme,
        not the menu style. Used by the "New" pill on just-added feeds. */
     --content-accent: var(--accent-light);
+    /* "New" pill: fill and label. Dark themes use dark text on the brighter
+       accent; Night draws it as an outline (below). */
+    --content-accent-fill: var(--content-accent);
+    --content-accent-fg: hsl(0 0% 100%);
     /* Failed actions (form notes): a muted red, not an alarm red. */
     --nav-error: #b8473d;
     /* In-flow cards (article footer, filter bar): two layers of this tint. */
@@ -368,6 +372,7 @@
     --nav-notch-line: rgb(255 255 255 / 0.03);
     --nav-accent: var(--accent-dark);
     --content-accent: var(--accent-dark);
+    --content-accent-fg: hsl(0 0% 0%);
     --nav-error: #e8877c;
     --card-fill: color-mix(in srgb, var(--color-fg) 9%, transparent);
   }
@@ -412,6 +417,8 @@
   :root[data-theme='night'] {
     --nav-accent: var(--color-fg);
     --content-accent: var(--color-fg);
+    --content-accent-fill: transparent;
+    --content-accent-fg: var(--color-fg);
   }
 
   /*

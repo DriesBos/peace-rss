@@ -29,11 +29,11 @@ export const CLOSE_LEAD = 0.08;
 /** Closing: spread of the fade-outs, from the leftmost item to the rightmost. */
 export const CLOSE_STAGGER = 0.08;
 // With the iOS keyboard open (--keyboard-inset, see useKeyboardInset) the dock
-// lifts to sit 8px above it instead of hiding behind it.
+// lifts to sit 4px above it instead of hiding behind it.
 // Landscape/desktop (nav-top, see useNavPlacement): top-left instead, twice
 // the gutter from the edges (max() so a landscape notch doesn't add to it).
 export const DOCK_POSITION_CLASS =
-  'nav-type fixed right-[calc(env(safe-area-inset-right)+12px)] bottom-[max(calc(env(safe-area-inset-bottom)+12px),calc(var(--keyboard-inset,0px)+8px))] nav-top:top-[calc(env(safe-area-inset-top)+var(--spacing-nav-inset))] nav-top:right-auto nav-top:bottom-auto nav-top:left-[max(env(safe-area-inset-left),var(--spacing-nav-inset))] z-(--z-nav) transition-[bottom] duration-200 ease-out motion-reduce:transition-none';
+  'nav-type fixed right-[calc(env(safe-area-inset-right)+12px)] bottom-[max(calc(env(safe-area-inset-bottom)+12px),calc(var(--keyboard-inset,0px)+4px))] nav-top:top-[calc(env(safe-area-inset-top)+var(--spacing-nav-inset))] nav-top:right-auto nav-top:bottom-auto nav-top:left-[max(env(safe-area-inset-left),var(--spacing-nav-inset))] z-(--z-nav) transition-[bottom] duration-200 ease-out motion-reduce:transition-none';
 /** Pins a layer to the nav's bottom-right, or its top-left on nav-top. */
 export const ANCHOR_CLASS =
   'right-0 bottom-0 nav-top:top-0 nav-top:right-auto nav-top:bottom-auto nav-top:left-0';
