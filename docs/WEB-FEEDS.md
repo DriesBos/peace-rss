@@ -30,7 +30,7 @@ and Miniflux subscribes to `/feeds/web/<token>` like to any other feed.
   a page, it's fetched at most every 3 hours (`REFRESH_MS`), with
   ETag/Last-Modified "not modified" checks after that.
 - Our Atom answers carry an ETag, so Miniflux's hourly checks are cheap.
-- Max 20 web feeds per user, 20 detections per 10 minutes, 2 MB per page,
+- Max 100 web feeds per user, 20 detections per 10 minutes, 2 MB per page,
   robots.txt respected, only public hosts (same SSRF guard as feed discovery).
 - The SSRF guard lives in `lib/publicFetch.ts`: `isPublicHttpUrl` checks the
   URL before every request and redirect hop (private, reserved and

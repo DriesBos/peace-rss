@@ -124,7 +124,7 @@ const TOOLS: McpTool[] = [
     name: 'follow_web_feed',
     title: 'Follow a site without RSS',
     description:
-      'Follow a page that has no RSS feed as a web feed, using option numbers from discover_feed (or add_feed\'s `web_feed`). Only follow options the user picked; several options of one page can be followed at once. Optionally names the feed (one option only) and tags it. Each user can have up to 20 web feeds; the newest 3 items start unread. Returns one result per option: `added` with the feed, `already_following`, or `failed` with a message.',
+      'Follow a page that has no RSS feed as a web feed, using option numbers from discover_feed (or add_feed\'s `web_feed`). Only follow options the user picked; several options of one page can be followed at once. Optionally names the feed (one option only) and tags it. Each user can have up to 100 web feeds; the newest 3 items start unread. Returns one result per option: `added` with the feed, `already_following`, or `failed` with a message.',
     inputSchema: {
       type: 'object',
       properties: {

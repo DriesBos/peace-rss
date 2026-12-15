@@ -38,7 +38,7 @@ import { statsFromDates } from '@/lib/feedStats';
 
 export type AnyRule = ListRule | ScriptRule | { mode: 'watch' };
 
-export const MAX_WEB_FEEDS_PER_USER = 20;
+export const MAX_WEB_FEEDS_PER_USER = 100;
 const MAX_STORED_ITEMS = 200;
 const MAX_FEED_ITEMS = 100;
 /** After this many failed checks in a row, the feed says so in a post. */

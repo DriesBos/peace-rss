@@ -67,7 +67,7 @@ sign-in rather than a pasted token, so they don't work with tokens yet.
 | `export_opml` | Returns the subscriptions as OPML, for a backup. |
 
 Web feeds for agents work like the Add feed panel (see `docs/WEB-FEEDS.md`):
-the same detection, the same limit of 20 web feeds per user, the same
+the same detection, the same limit of 100 web feeds per user, the same
 duplicate check and the same "newest 3 unread" start. Agents never follow a
 page on their own: `discover_feed`/`add_feed` only return the options, and
 `follow_web_feed` follows the option numbers the agent passes (the page is read
