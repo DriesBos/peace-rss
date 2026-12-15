@@ -49,7 +49,7 @@ export function NavReveal({
           left: box.left - 8,
           right: box.right + 8,
           top: box.top - 8,
-          bottom: box.bottom,
+          bottom: box.bottom + 8,
         }),
         origin: { x: box.left, y: box.top },
       });

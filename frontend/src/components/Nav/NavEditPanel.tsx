@@ -6,14 +6,14 @@ import { navCopy } from '@/content/nav';
 import { readerCopy } from '@/content/reader';
 import type { Tag } from '@/app/_lib/types';
 import {
-  Chip,
+  SecondaryButton,
   NavField,
   Note,
   PanelHeader,
   NotchDivider,
   PanelActions,
   PrimaryButton,
-  SecondaryButton,
+  DeleteButton,
 } from './navUi';
 import { NewTagForm, TagCloud, TagCloudSection, TagName, type NewTagFlow } from './TagCloud';
 
@@ -64,10 +64,6 @@ export function NavEditPanel({
   const isTag = editType === 'tag';
 
   const remove = async () => {
-    const question = isTag
-      ? navCopy.edit.confirmDeleteTag
-      : navCopy.edit.confirmDeleteFeed;
-    if (!confirm(question)) return;
     const ok = isTag ? await onDeleteTag(editItemId) : await onDeleteFeed(editItemId);
     if (ok) {
       toast.success(
@@ -109,10 +105,6 @@ export function NavEditPanel({
           />
           <TagCloudSection
             heading={navCopy.tagCloud.heading}
-            onClear={
-              editTagIds.length > 0 && !isNamingTag ? () => onChangeTagIds([]) : undefined
-            }
-            clearDisabled={editLoading}
             onNewTag={isNamingTag ? undefined : () => setIsNamingTag(true)}
             newTagDisabled={editLoading}
           >
@@ -127,7 +119,7 @@ export function NavEditPanel({
                 {tags.map((tag) => {
                   const isOn = editTagIds.includes(tag.id);
                   return (
-                    <Chip
+                    <SecondaryButton
                       key={tag.id}
                       label={<TagName title={tag.title} />}
                       on={isOn}
@@ -149,12 +141,15 @@ export function NavEditPanel({
       ) : null}
       {editError ? <Note tone="error">{editError}</Note> : null}
       <NotchDivider />
-      {/* Delete sits next to Save; it still asks to confirm. */}
+      {/* Delete sits next to Save; a second tap confirms it. */}
       <PanelActions
         secondary={
-          <SecondaryButton onClick={() => void remove()} disabled={editLoading}>
-            {isTag ? navCopy.editForm.deleteTag : navCopy.editForm.deleteFeed}
-          </SecondaryButton>
+          <DeleteButton
+            label={isTag ? navCopy.editForm.deleteTag : navCopy.editForm.deleteFeed}
+            confirmLabel={isTag ? navCopy.editForm.confirmDeleteTag : navCopy.editForm.confirmDeleteFeed}
+            onConfirm={() => void remove()}
+            disabled={editLoading}
+          />
         }
         primary={
           <PrimaryButton type="submit" disabled={editLoading || !editTitle.trim()}>

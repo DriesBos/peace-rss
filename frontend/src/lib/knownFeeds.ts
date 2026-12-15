@@ -34,10 +34,10 @@ const wapo = (path: string, title: string, paths: string[] = []): KnownFeed => (
   paths,
 });
 
-const bloomberg = (section: string, title: string): KnownFeed => ({
+const bloomberg = (section: string, title: string, paths = [`/${section}`]): KnownFeed => ({
   title: `Bloomberg ${title}`,
   url: `https://feeds.bloomberg.com/${section}/news.rss`,
-  paths: [`/${section}`],
+  paths,
 });
 
 const economist = (section: string, title: string): KnownFeed => ({
@@ -88,6 +88,11 @@ const KNOWN_FEEDS: Record<string, KnownFeed[]> = {
     bloomberg('politics', 'Politics'),
     bloomberg('economics', 'Economics'),
     bloomberg('wealth', 'Wealth'),
+    bloomberg('business', 'Business', []),
+    bloomberg('industries', 'Industries'),
+    bloomberg('bview', 'Opinion', ['/opinion']),
+    bloomberg('businessweek', 'Businessweek'),
+    bloomberg('crypto', 'Crypto'),
   ],
   'ft.com': [{ title: 'Financial Times', url: 'https://www.ft.com/rss/home' }],
   'economist.com': [

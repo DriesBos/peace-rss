@@ -458,13 +458,6 @@ export function useFeedManagement({
     }
   }
 
-  /** Success step "Add another from <site>": save the tags, back to the list. */
-  async function addAnotherFeed(): Promise<void> {
-    await finishAddedFeed();
-    setAddedFeed(null);
-    setNewFeedTagIds([]);
-  }
-
   async function addTag(e?: { preventDefault(): void }): Promise<boolean> {
     e?.preventDefault();
 
@@ -632,7 +625,6 @@ export function useFeedManagement({
     addedFeedSaving,
     finishAddedFeed,
     undoAddedFeed,
-    addAnotherFeed,
     webFeed,
     resetEditModalForm,
     openEditModal,

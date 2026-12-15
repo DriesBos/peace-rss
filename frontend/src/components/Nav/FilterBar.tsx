@@ -8,14 +8,16 @@ import { useTweenedNumber } from '@/hooks/useTweenedNumber';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { CLOSE_LEAD } from './navMorphDom';
 import { pathCover, useCoverReveal } from './coverReveal';
-import { Chip, LabelCount } from './navUi';
-import { TagCloud, TagCloudActions, TagDoneButton, TagName, TagTextButton } from './TagCloud';
+import { ActionButton, LabelCount, SecondaryButton } from './navUi';
+import { TagCloud, TagCloudActions, TagDoneButton, TagName } from './TagCloud';
 import { navCopy } from '@/content/nav';
 
-// 40px items with 8px padding to the card edge.
+// Closed: one 40 x 84 pill (1 x 2 nav modules, like the footer Tags pill).
+// Open: chips sit 4px (gutter) under it, 8px from the card edge.
 const PAD = 8;
-const PILL_W = 100; // 2 modules (84) + padding
-const ROW = 56;
+const GUTTER = 4;
+const PILL_W = 84;
+const PILL_H = 40;
 /** Scroll distance that closes the open filter list. */
 const SCROLL_CLOSE_PX = 8;
 /** Landscape and desktop (the tablet breakpoint): the panel hugs its chips. */
@@ -177,14 +179,14 @@ export function FilterBar({
 
   const shape = useMemo(
     () =>
-      // Row 1 ends 8px under the pill; row 2 grows from that 8px strip under
-      // the pill (closed: one 100 x 56 pill) to the full panel below it.
+      // Row 1 is the pill; row 2 grows from nothing (closed: just the
+      // 40 x 84 pill) to the full panel below it.
       stepRowsPath(
         [
-          { w: PILL_W, h: ROW - PAD },
+          { w: PILL_W, h: PILL_H },
           {
             w: PILL_W + (width - PILL_W) * progress,
-            h: PAD + (panelHeight + PAD) * progress,
+            h: (GUTTER + panelHeight + PAD) * progress,
           },
         ],
         'left',
@@ -211,7 +213,7 @@ export function FilterBar({
           onClick={() => setIsOpen((open) => !open)}
           aria-expanded={isOpen}
           aria-controls={isOpen ? FILTER_PANEL_ID : undefined}
-          className="absolute top-2 left-2 flex h-10 w-[84px] cursor-pointer items-center rounded-[20px] px-2.5 text-body/[1.25]"
+          className="absolute top-0 left-0 flex h-10 w-[84px] cursor-pointer items-center rounded-[20px] px-2.5 text-body/[1.25]"
         >
           <LabelCount label={navCopy.filterBar.filters} count={items.length} countClassName="text-small/none text-fg" />
         </button>
@@ -227,7 +229,7 @@ export function FilterBar({
               id={FILTER_PANEL_ID}
               // Closing: still drawn while the card folds, but out of reach.
               inert={!isOpen}
-              className="pointer-events-auto absolute top-14 left-2 flex flex-wrap items-center gap-1"
+              className="pointer-events-auto absolute top-11 left-2 flex flex-wrap items-center gap-1"
               style={
                 fitContent
                   ? {
@@ -247,7 +249,7 @@ export function FilterBar({
                 label={isAdding ? navCopy.tagCloud.chooseLabel : navCopy.filterCloudLabel}
               >
                 {items.map((item) => (
-                  <Chip
+                  <SecondaryButton
                     surface="card"
                     key={item.key}
                     label={
@@ -276,7 +278,7 @@ export function FilterBar({
                 ))}
                 {isAdding
                   ? addableTags.map((tag) => (
-                      <Chip
+                      <SecondaryButton
                         surface="card"
                         key={`add-${tag.id}`}
                         label={<TagName title={tag.title} />}
@@ -292,19 +294,19 @@ export function FilterBar({
                   {isAdding ? (
                     <TagDoneButton onClick={() => setIsAdding(false)} />
                   ) : onAddTag && addableTags.length > 0 ? (
-                    <TagTextButton
-                      label={navCopy.tagCloud.addTag}
-                      onClick={() => setIsAdding(true)}
-                    />
+                    <ActionButton onClick={() => setIsAdding(true)}>
+                      {navCopy.tagCloud.edit}
+                    </ActionButton>
                   ) : null}
-                  <TagTextButton
-                    label={navCopy.filterBar.clear}
-                    ariaLabel={navCopy.filterBar.clearAllLabel}
+                  <ActionButton
+                    aria-label={navCopy.filterBar.clearAllLabel}
                     onClick={() => {
                       onClearAll();
                       setIsOpen(false);
                     }}
-                  />
+                  >
+                    {navCopy.filterBar.clear}
+                  </ActionButton>
                 </TagCloudActions>
               </TagCloud>
             </div>

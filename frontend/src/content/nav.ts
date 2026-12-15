@@ -9,14 +9,14 @@ export const navCopy = {
     label: 'Tags',
     chooseLabel: 'Choose tags',
     heading: 'Tags',
-    addTag: 'Add',
+    /** Opens a cloud for picking tags (filter bar, article footer). */
+    edit: 'Edit',
     /** Opens the field that creates a tag (Organize, Add feed, Edit feed). */
     newTag: 'New tag',
     tagName: 'Tag name',
     cancel: 'Cancel',
     createTag: 'Create tag',
     creating: 'Creating…',
-    clear: 'Clear',
     done: 'Done',
   },
   /** Accessible name of the open filter bar's cloud. */
@@ -99,14 +99,14 @@ export const navCopy = {
       continue: 'Continue',
     },
 
-    /** A feed's or list's activity before subscribing: "12 posts in the last year · latest 7 Dec 2026". */
+    /** A feed's or list's activity before subscribing, on one line: "12 posts last year · Last: 7 Dec ’26". */
     activity: {
       postsLastYear: (count: number, capped: boolean) =>
         count === 0
-          ? 'No posts in the last year'
-          : `${count}${capped ? '+' : ''} ${count === 1 && !capped ? 'post' : 'posts'} in the last year`,
-      latest: (date: string) => `latest ${date}`,
-      Latest: (date: string) => `Latest post ${date}`,
+          ? 'No posts last year'
+          : `${count}${capped ? '+' : ''} ${count === 1 && !capped ? 'post' : 'posts'} last year`,
+      latest: (date: string) => `Last: ${date}`,
+      Latest: (date: string) => `Last: ${date}`,
       unknown: 'Activity unknown: the site didn’t answer',
       blocked: 'The site blocks feed readers, so subscribing may not work',
     },
@@ -170,9 +170,8 @@ export const navCopy = {
         }
         return `Last post ${date}`;
       },
-      addTags: 'Add tags (optional)',
+      addTags: 'Add tags',
       noTagsHint: 'Use tags like News or Design to filter your list.',
-      addAnother: (site: string) => `Add another from ${site}`,
       undo: 'Undo',
       /** Saves the tags, closes the menu and lists only this feed's posts. */
       showPosts: 'Show posts',
@@ -184,9 +183,6 @@ export const navCopy = {
   edit: {
     tag: 'Tag',
     feed: 'Feed',
-    confirmDeleteTag: 'Delete this tag? Its feeds and posts stay.',
-    confirmDeleteFeed: 'Delete this feed?',
-    confirmDeleteNamed: (title: string) => `Delete ${title}?`,
   },
 
   backup: {
@@ -325,7 +321,7 @@ export const navCopy = {
     untagged: 'Untagged',
     automaticTags: 'Automatic tags',
     inactive: {
-      noPostsInMonth: 'No new posts in over a month.',
+      noPostsYet: 'No posts since you followed it.',
       noPostsSince: (date: string) => `No new posts since ${date}.`,
       mayHaveStopped: 'It may have stopped, or its address changed.',
       openSite: 'Open site',
@@ -340,6 +336,9 @@ export const navCopy = {
     feedUrl: 'Feed URL',
     deleteTag: 'Delete tag',
     deleteFeed: 'Delete feed',
+    /** Second tap of Delete (no browser dialog). */
+    confirmDeleteTag: 'Delete tag?',
+    confirmDeleteFeed: 'Delete feed?',
     saving: 'Saving…',
     save: 'Save',
   },

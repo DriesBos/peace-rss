@@ -8,18 +8,19 @@ import type { DiscoveredFeed, Tag } from '@/app/_lib/types';
 import type { AddedFeed, WebFeedFlow, WebFeedOption } from '@/app/_reader/useFeedManagement';
 import { daysSincePost, postingRate } from '@/lib/feedStats';
 import {
-  Chip,
+  SecondaryButton,
   NavField,
   NavLinkRow,
   Note,
   PanelHeader,
   NotchDivider,
+  PanelActions,
   PrimaryButton,
-  SecondaryButton,
+  ActionButton,
 } from './navUi';
 import { NewsletterAddressRow } from './NavNewslettersPanel';
 import { NavPodcastStep } from './NavPodcastStep';
-import { NewTagForm, TagCloud, TagCloudSection, TagName, TagTextButton } from './TagCloud';
+import { NewTagForm, TagCloud, TagCloudSection, TagName } from './TagCloud';
 
 /** The web feed row's value in the choice group (never a feed URL). */
 const WEB_FEED_CHOICE = 'web-feed';
@@ -57,8 +58,6 @@ export type NavAddFeedPanelProps = {
   finishAddedFeed: () => Promise<boolean>;
   /** Unsubscribe the feed just added and go back to the list. */
   undoAddedFeed: () => Promise<boolean>;
-  /** Save the tags and go back to the list for another feed of the site. */
-  addAnotherFeed: () => Promise<void>;
   /** Success step "Show posts": close the menu and list only this feed. */
   onShowFeed?: (feedId: number) => void;
   /** Making a feed from a page whose feeds aren't what the user wants. */
@@ -80,7 +79,7 @@ export type NavAddFeedPanelProps = {
  * 2b. Not added: why, and what works.
  * 2c. Web feed (only when asked for): pick one list on the page, the site's
  *     data, or changes to the page.
- * 3. Feed added: optional tags, then Done or "Add another from <site>".
+ * 3. Feed added: optional tags, then Undo, Show posts or Done.
  */
 export function NavAddFeedPanel({
   onBack,
@@ -105,7 +104,6 @@ export function NavAddFeedPanel({
   addedFeedSaving,
   finishAddedFeed,
   undoAddedFeed,
-  addAnotherFeed,
   onShowFeed,
   webFeed,
   addFeedLoading,
@@ -181,15 +179,11 @@ export function NavAddFeedPanel({
 
         {/*
           Tags as their own tinted section, like the filter bar: pick any
-          number, add a new one, or clear. While a new tag is being named,
+          number or add a new one. While a new tag is being named,
           Undo/Done hide so the only actions on screen are the tag's.
         */}
         <TagCloudSection
           heading={navCopy.addFeed.added.addTags}
-          onClear={
-            newFeedTagIds.length > 0 && !isNamingTag ? () => setNewFeedTagIds([]) : undefined
-          }
-          clearDisabled={addedFeedSaving}
           onNewTag={isNamingTag ? undefined : () => setIsNamingTag(true)}
           newTagDisabled={addedFeedSaving}
           // First tag: same guide pulse as "Add your first feed".
@@ -216,7 +210,7 @@ export function NavAddFeedPanel({
               {tags.map((tag) => {
                 const isOn = newFeedTagIds.includes(tag.id);
                 return (
-                  <Chip
+                  <SecondaryButton
                     key={tag.id}
                     label={<TagName title={tag.title} />}
                     on={isOn}
@@ -235,31 +229,27 @@ export function NavAddFeedPanel({
           ) : null}
         </TagCloudSection>
 
-        {!isNamingTag && feedsSearched ? (
-          <div className="flex px-1">
-            <TagTextButton
-              label={navCopy.addFeed.added.addAnother(hostOf(newFeedUrl) || navCopy.addFeed.thisSite)}
-              onClick={() => void addAnotherFeed()}
-              disabled={addedFeedSaving}
-            />
-          </div>
-        ) : null}
-
         {!isNamingTag ? <NotchDivider /> : null}
         {!isNamingTag ? (
-          <div className="flex items-center justify-end gap-2 p-1">
-            <SecondaryButton onClick={() => void undoAddedFeed()} disabled={addedFeedSaving}>
-              {navCopy.addFeed.added.undo}
-            </SecondaryButton>
-            {onShowFeed ? (
-              <SecondaryButton onClick={() => void showPosts()} disabled={addedFeedSaving}>
-                {navCopy.addFeed.added.showPosts}
-              </SecondaryButton>
-            ) : null}
-            <PrimaryButton type="button" onClick={done} disabled={addedFeedSaving}>
-              {addedFeedSaving ? navCopy.addFeed.added.saving : navCopy.addFeed.added.done}
-            </PrimaryButton>
-          </div>
+          <PanelActions
+            secondary={
+              <>
+                <ActionButton onClick={() => void undoAddedFeed()} disabled={addedFeedSaving}>
+                  {navCopy.addFeed.added.undo}
+                </ActionButton>
+                {onShowFeed ? (
+                  <ActionButton onClick={() => void showPosts()} disabled={addedFeedSaving}>
+                    {navCopy.addFeed.added.showPosts}
+                  </ActionButton>
+                ) : null}
+              </>
+            }
+            primary={
+              <PrimaryButton type="button" onClick={done} disabled={addedFeedSaving}>
+                {addedFeedSaving ? navCopy.addFeed.added.saving : navCopy.addFeed.added.done}
+              </PrimaryButton>
+            }
+          />
         ) : null}
       </div>
     );
@@ -363,10 +353,9 @@ export function NavAddFeedPanel({
     );
     const showMore = !showAllFeeds && otherFeeds.length > FIRST_FEEDS ? (
       <div className="flex px-1">
-        <TagTextButton
-          label={navCopy.addFeed.choose.more(otherFeeds.length - FIRST_FEEDS)}
-          onClick={() => setShowAllFeeds(true)}
-        />
+        <ActionButton onClick={() => setShowAllFeeds(true)}>
+          {navCopy.addFeed.choose.more(otherFeeds.length - FIRST_FEEDS)}
+        </ActionButton>
       </div>
     ) : null;
     const submit = (event: React.FormEvent) => {
@@ -593,16 +582,15 @@ function feedActivity(feed: {
   ].filter((part): part is string => part !== null);
 }
 
+/** "14 Dec ’26": short enough to keep the activity line on one line. */
 function shortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  const date = new Date(iso);
+  const dayMonth = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return `${dayMonth} ’${String(date.getFullYear()).slice(-2)}`;
 }
 
 /**
- * Before subscribing: "12 posts in the last year · latest 7 Dec 2026", so a
+ * Before subscribing: "12 posts last year · Last: 7 Dec ’26", so a
  * quiet or dead feed shows as one. `fallback` is said when nothing is known.
  */
 function choiceActivity(
@@ -846,9 +834,9 @@ function WebFeedStep({ webFeed }: { webFeed: WebFeedFlow }) {
           <span className="pt-1 pl-3.5 text-small text-(--nav-fg-muted)">
             {navCopy.addFeed.webFeed.alsoOn(host || navCopy.addFeed.thisSite)}
           </span>
-          <div className="flex flex-wrap gap-1.5 px-1 text-(--nav-fg)">
+          <div className="flex flex-wrap gap-1 px-1 text-(--nav-fg)">
             {pages.map((page) => (
-              <Chip
+              <SecondaryButton
                 key={page.url}
                 label={`+ ${page.label}`}
                 ariaLabel={navCopy.addFeed.webFeed.showPage(page.label)}

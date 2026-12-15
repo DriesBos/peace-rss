@@ -49,6 +49,9 @@
   --text-small--line-height: 1.25;
   --text-micro: 10px;
   --text-micro--line-height: 1;
+  /* Secondary buttons (chips): nav-only, never scaled by Type size. */
+  --text-chip: 13px;
+  --text-chip--line-height: 1;
   --text-label: 14px;
   --text-label--line-height: 1.25;
   --text-label--letter-spacing: 0.2em;

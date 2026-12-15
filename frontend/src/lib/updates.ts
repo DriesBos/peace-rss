@@ -11,6 +11,16 @@ export type UpdateEntry = {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    date: '14.12.2026',
+    title: 'A calmer menu',
+    items: [
+      'Tags and filters are smaller chips, so a cloud of tags reads at a glance',
+      'Every panel uses the same three kinds of buttons, in the same places',
+      'Delete asks for a second tap instead of a pop-up',
+      'Adding a Bloomberg link now shows all its official feeds',
+    ],
+  },
+  {
     date: '13.12.2026',
     title: 'Spot the feed you just added',
     items: [

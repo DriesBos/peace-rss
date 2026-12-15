@@ -308,7 +308,7 @@ export function NavToggleRow<T extends string>({
             aria-pressed={active}
             data-pill-active={active || undefined}
             className={cn(
-              'relative flex h-8 shrink-0 cursor-pointer items-center rounded-full px-2.5 text-small whitespace-nowrap',
+              'relative flex h-6 shrink-0 cursor-pointer items-center rounded-full px-2 text-chip whitespace-nowrap',
               'transition-[color] duration-(--duration-fast)',
               'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
               active
@@ -356,7 +356,7 @@ export function NavActionsRow({
           onClick={action.onClick}
           disabled={action.disabled}
           className={cn(
-            'flex h-8 shrink-0 cursor-pointer items-center rounded-full px-2.5 text-small whitespace-nowrap text-(--nav-fg)',
+            'flex h-6 shrink-0 cursor-pointer items-center rounded-full px-2 text-chip whitespace-nowrap text-(--nav-fg)',
             'transition-[background-color,opacity] duration-(--duration-fast) hover:bg-(--nav-selected)',
             'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
           )}
@@ -453,7 +453,12 @@ export function PanelHeader({
  * Tag chip: just the word when off, one surface layer up when on. `surface`
  * says what it sits on: nav panels (the default) or the in-flow cards.
  */
-export function Chip({
+/**
+ * Secondary: 24px pill, 13px text, filled when on. Small, optional or
+ * repeated choices (tags, filters, "+ page" chips, settings toggles). In a
+ * cloud they sit 4px apart and 4px inside the section, so a line is 28px.
+ */
+export function SecondaryButton({
   label,
   on,
   onClick,
@@ -481,7 +486,7 @@ export function Chip({
       aria-pressed={ariaLabel ? undefined : on}
       aria-label={ariaLabel}
       className={cn(
-        'flex h-8 max-w-full min-w-0 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 text-body/[1.25] text-current',
+        'flex h-6 max-w-full min-w-0 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2 text-chip text-current',
         'border-transparent',
         on && (surface === 'card' ? 'bg-(--card-fill)' : 'bg-(--nav-selected)'),
         'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
@@ -561,8 +566,8 @@ export function NavField({
 /**
  * Action buttons inside a panel (level 3) are 32px, one step below the
  * 40px tabs, search and rows (level 2), so going deeper reads as smaller.
- * A panel has one primary (filled, far right); a second action is a
- * SecondaryButton (underlined text) directly left of it. PanelActions
+ * A panel has one primary (filled, far right); other actions are
+ * ActionButtons (underlined text) directly left of it. PanelActions
  * keeps that order.
  */
 export function PanelActions({
@@ -613,26 +618,33 @@ export function PrimaryButton({
   );
 }
 
-/** Secondary action look, also for links (e.g. "Open site"). */
-export const secondaryButtonClass = cn(
-  'flex h-8 shrink-0 cursor-pointer items-center gap-1.5 px-1.5 text-body/[1.25] whitespace-nowrap text-(--nav-fg) underline underline-offset-2',
+/** Action look (underlined text), also for links (e.g. "Open site"). */
+export const actionButtonClass = cn(
+  'flex h-6 shrink-0 cursor-pointer items-center gap-1.5 px-1.5 text-small/[1.25] whitespace-nowrap text-(--nav-fg) underline underline-offset-2',
   'disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)',
 );
 
-/** Secondary action: underlined text, directly left of the primary (Delete, Undo, Cancel). */
-export function SecondaryButton({
+/**
+ * Action: underlined 14px text, 24px tall. Verbs that change the view or
+ * open more (Edit, Done, New tag, More, Undo, Clear, Cancel). Next to a
+ * primary it sits directly left of it (see PanelActions). `tone="danger"`
+ * is for Delete, which always asks for a second tap first.
+ */
+export function ActionButton({
   children,
   icon,
+  tone,
   className,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   /** Trailing icon: menu buttons read copy first, then the icon. */
   icon?: ReactNode;
+  tone?: 'danger';
 }) {
   return (
     <button
       type="button"
-      className={cn(secondaryButtonClass, className)}
+      className={cn(actionButtonClass, tone === 'danger' && 'text-(--nav-error)', className)}
       {...props}
     >
       {children}
@@ -642,6 +654,48 @@ export function SecondaryButton({
         </IconWrapper>
       ) : null}
     </button>
+  );
+}
+
+/**
+ * Delete: a danger Action that asks for a second tap ("Delete feed" ->
+ * "Delete feed?") instead of a browser dialog. Resets after 4s or when
+ * focus leaves it.
+ */
+export function DeleteButton({
+  label,
+  confirmLabel,
+  onConfirm,
+  disabled,
+}: {
+  label: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+  disabled?: boolean;
+}) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const timer = setTimeout(() => setArmed(false), 4000);
+    return () => clearTimeout(timer);
+  }, [armed]);
+  return (
+    <ActionButton
+      tone="danger"
+      disabled={disabled}
+      aria-live="polite"
+      onBlur={() => setArmed(false)}
+      onClick={() => {
+        if (!armed) {
+          setArmed(true);
+          return;
+        }
+        setArmed(false);
+        onConfirm();
+      }}
+    >
+      {armed ? confirmLabel : label}
+    </ActionButton>
   );
 }
 

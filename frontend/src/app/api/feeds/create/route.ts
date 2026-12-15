@@ -8,6 +8,7 @@ import { MinifluxApiError, mfFetchUser } from '@/lib/miniflux';
 import { discoverFeedChoices } from '@/lib/feedDiscovery';
 import { fetchPage, PageFetchError } from '@/lib/webFeed/fetchPage';
 import { stripTrackingParams } from '@/lib/cleanUrl';
+import { scraperRulesForUrl } from '@/lib/siteScraperRules';
 import { EMPTY_FEED_STATS, statsFromDates, type FeedStats } from '@/lib/feedStats';
 import { ensureAccount } from '@/lib/reader/account';
 import { listFeeds, setFeedTags } from '@/lib/reader/queries';
@@ -113,9 +114,14 @@ export async function POST(request: NextRequest) {
       feed_url: string;
       category_id?: number;
       blocklist_rules?: string;
+      scraper_rules?: string;
     } = {
       feed_url: feedUrlToCreate,
     };
+
+    // Sites whose full text Miniflux extracts wrongly get a fixed rule.
+    const scraperRules = scraperRulesForUrl(feedUrlToCreate);
+    if (scraperRules) requestBody.scraper_rules = scraperRules;
 
     if (category_id && typeof category_id === 'number') {
       requestBody.category_id = category_id;

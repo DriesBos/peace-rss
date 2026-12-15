@@ -36,6 +36,11 @@ Guidance for AI coding agents (Claude, Codex, etc.) working in this repo. Keep i
 - Figma file: https://www.figma.com/design/nNpzosPQh4AZHWt8v8o34O/komorebi-reader?node-id=26-11&m=dev
 - The "App" page in that file holds the app designs. 
 - The 'Inspiration" page in that file holds the app inspiration. 
+- Menu buttons (all in `frontend/src/components/Nav/navUi.tsx`), no per-panel sizes:
+  - `PrimaryButton`: 32px filled pill, 16px. One per panel, the verb that finishes the step, bottom right.
+  - `SecondaryButton`: 24px pill, 13px (`text-chip`), filled when on. Tags, filters, "+ page" chips, toggles; 4px gaps and 4px inside their section.
+  - `ActionButton`: underlined 14px, 24px tall. Edit, Done, New tag, More, Undo, Clear, Cancel. `DeleteButton` is a danger Action that asks for a second tap (no `confirm()`).
+  - Panel bottoms use `PanelActions` (actions directly left of the primary).
 
 ## Docs
 

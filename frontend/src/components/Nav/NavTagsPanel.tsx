@@ -22,7 +22,10 @@ import {
   RowIconButton,
   RowMoreMenu,
   NotchDivider,
-  secondaryButtonClass,
+  actionButtonClass,
+  ActionButton,
+  DeleteButton,
+  SecondaryButton,
 } from './navUi';
 import { TagName } from './TagCloud';
 import { NavReveal } from './NavReveal';
@@ -249,22 +252,13 @@ export function NavTagsPanel({
         {VIEWS.map((item) => {
           const isActive = view === item.id;
           return (
-            <button
+            <SecondaryButton
               key={item.id}
-              type="button"
+              on={isActive}
               onClick={() => onSelectView(item.id)}
-              aria-pressed={isActive}
-              className={cn(
-                // 32px pills like the footer's tag chips, centred in a 40px grid row.
-                // Text starts at the same x as the list rows below (1px border + 10px).
-                'flex h-8 cursor-pointer items-center rounded-full border px-2.5 text-body/[1.25] text-(--nav-fg)',
-                'border-transparent',
-                isActive && 'bg-(--nav-selected)',
-                'disabled:cursor-not-allowed',
-              )}
-            >
-              <LabelCount label={item.label} count={counts[item.id]} />
-            </button>
+              className="text-(--nav-fg)"
+              label={<LabelCount label={item.label} count={counts[item.id]} />}
+            />
           );
         })}
       </div>
@@ -297,14 +291,9 @@ export function NavTagsPanel({
             <span className="flex min-w-0 items-center gap-1.5">
               <LabelCount label={navCopy.organize.feeds} count={feeds.length} />
               {selectedTagIds.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={onClearTags}
-                  aria-label={navCopy.organize.clearTagsLabel}
-                  className="cursor-pointer px-1 text-small text-(--nav-fg-muted) underline underline-offset-2 hover:text-(--nav-fg)"
-                >
+                <ActionButton onClick={onClearTags} aria-label={navCopy.organize.clearTagsLabel}>
                   {navCopy.organize.clearTags}
-                </button>
+                </ActionButton>
               ) : null}
             </span>
           }
@@ -435,11 +424,11 @@ export function NavTagsPanel({
   );
 }
 
-const INACTIVE_DAYS = 30;
+const INACTIVE_DAYS = 365;
 const DAY_MS = 86_400_000;
 
 /**
- * Last post over a month ago. A feed with no posts at all counts once it
+ * Last post over a year ago. A feed with no posts at all counts once it
  * has been followed for a week (a brand-new feed may still be loading).
  */
 function isInactive(feed: Feed): boolean {
@@ -452,7 +441,7 @@ function isInactive(feed: Feed): boolean {
 
 function lastPostText(feed: Feed): string {
   const last = feed.last_post_at ? Date.parse(feed.last_post_at) : NaN;
-  if (Number.isNaN(last)) return navCopy.organize.inactive.noPostsInMonth;
+  if (Number.isNaN(last)) return navCopy.organize.inactive.noPostsYet;
   const date = new Date(last).toLocaleDateString(undefined, {
     day: 'numeric',
     month: 'short',
@@ -492,7 +481,6 @@ function InactiveFeedMark({
  */
 function InactiveFeedNote({ feed, onDelete }: { feed: Feed; onDelete: () => Promise<boolean> }) {
   const remove = async () => {
-    if (!confirm(navCopy.edit.confirmDeleteNamed(feed.title))) return;
     if (await onDelete()) toast.success(readerCopy.toasts.feedDeleted);
   };
   return (
@@ -500,12 +488,12 @@ function InactiveFeedNote({ feed, onDelete }: { feed: Feed; onDelete: () => Prom
       <p className="text-small text-(--nav-fg)">
         {lastPostText(feed)} {navCopy.organize.inactive.mayHaveStopped}
       </p>
-      {/* Menu action order: underlined secondary left of the filled primary, right-aligned. */}
+      {/* Actions only (no primary here): Open site, then Delete, which a second tap confirms. */}
       <PanelActions
         className="p-0"
         secondary={
           feed.site_url ? (
-            <a href={feed.site_url} target="_blank" rel="noreferrer" className={secondaryButtonClass}>
+            <a href={feed.site_url} target="_blank" rel="noreferrer" className={actionButtonClass}>
               {navCopy.organize.inactive.openSite}
               <IconWrapper as="span" variant="small" className="shrink-0">
                 <IconArrowShortUpRight />
@@ -514,9 +502,11 @@ function InactiveFeedNote({ feed, onDelete }: { feed: Feed; onDelete: () => Prom
           ) : null
         }
         primary={
-          <PrimaryButton type="button" onClick={() => void remove()} className="text-(--nav-error)">
-            {navCopy.organize.inactive.delete}
-          </PrimaryButton>
+          <DeleteButton
+            label={navCopy.organize.inactive.delete}
+            confirmLabel={navCopy.editForm.confirmDeleteFeed}
+            onConfirm={() => void remove()}
+          />
         }
       />
     </div>

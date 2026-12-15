@@ -15,8 +15,8 @@ import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import type { Tag } from '@/app/_lib/types';
 import { CLOSE_LEAD } from './navMorphDom';
 import { pathCover, useCoverReveal } from './coverReveal';
-import { Chip, LabelCount } from './navUi';
-import { TagCloudActions, TagDoneButton, TagName, TagTextButton } from './TagCloud';
+import { ActionButton, LabelCount, SecondaryButton } from './navUi';
+import { TagCloudActions, TagDoneButton, TagName } from './TagCloud';
 import { navCopy } from '@/content/nav';
 
 export type EntryFooterCardProps = {
@@ -249,7 +249,7 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
     <>
       {shownTags.map((tag) =>
         tagsMode === 'adding' ? (
-          <Chip
+          <SecondaryButton
             surface="card"
             key={tag.id}
             label={<TagName title={tag.title} />}
@@ -257,7 +257,7 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
             onClick={() => onToggleTag(tag.id, !entryTagIds.includes(tag.id))}
           />
         ) : (
-          <Chip
+          <SecondaryButton
             surface="card"
             key={tag.id}
             label={<TagName title={tag.title} />}
@@ -273,7 +273,7 @@ export function EntryFooterCard(props: EntryFooterCardProps) {
         </TagCloudActions>
       ) : assignableTags.length > 0 ? (
         <TagCloudActions className="pr-1.5">
-          <TagTextButton label={navCopy.articleFooter.editTags} onClick={() => setTagsMode('adding')} />
+          <ActionButton onClick={() => setTagsMode('adding')}>{navCopy.articleFooter.editTags}</ActionButton>
         </TagCloudActions>
       ) : null}
     </>

@@ -3,6 +3,7 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { apiErrorResponse } from '@/lib/apiErrors';
 import { MinifluxApiError, mfFetchUser } from '@/lib/miniflux';
+import { scraperRulesForUrl } from '@/lib/siteScraperRules';
 import { getReaderContext } from '@/lib/reader/account';
 import { parseId } from '@/lib/reader/http';
 import { getEntry } from '@/lib/reader/queries';
@@ -21,6 +22,8 @@ export async function POST(_request: NextRequest, context: Ctx) {
   try {
     const { userId, token } = await getReaderContext();
     const entryId = parseId((await context.params).id, 'entry id');
+
+    await ensureSiteScraperRules(token, await getEntry(userId, entryId));
 
     // Miniflux downloads the original page and stores it on the entry.
     // Many sites refuse scrapers (Cloudflare challenges, paywalls, 403s).
@@ -60,6 +63,36 @@ export async function POST(_request: NextRequest, context: Ctx) {
     });
   } catch (err) {
     return apiErrorResponse(err, 'Failed to fetch entry content');
+  }
+}
+
+/**
+ * Feeds added before a site got a rule in lib/siteScraperRules don't have it
+ * yet: set it on the feed the first time one of its articles is opened, so
+ * this fetch (and every later one) uses it. Feeds with rules of their own
+ * are left alone. Failing here only means the old extraction is used.
+ */
+async function ensureSiteScraperRules(
+  token: string,
+  entry: { feed_id: number; url: string } | null,
+): Promise<void> {
+  const rules = scraperRulesForUrl(entry?.url);
+  if (!entry || !rules) return;
+  try {
+    const feed = await mfFetchUser<{ scraper_rules?: string }>(
+      token,
+      `/v1/feeds/${entry.feed_id}`,
+    );
+    if (feed.scraper_rules?.trim()) return;
+    await mfFetchUser(token, `/v1/feeds/${entry.feed_id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ scraper_rules: rules }),
+    });
+  } catch (err) {
+    console.warn(
+      `fetch-content: could not set scraper rules on feed ${entry.feed_id}:`,
+      err instanceof Error ? err.message : err,
+    );
   }
 }
 

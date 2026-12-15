@@ -24,7 +24,7 @@ export const tipsCopy: TipSection[] = [
       'After subscribing, "Add another from …" takes you back to the site\'s list, and "Show posts" lists only the new feed.',
       'Posts from a feed you added in the last day carry a "New" pill in your accent colour.',
       'Web feeds are checked every few hours, so new items can arrive later.',
-      'A red "!" in Organize marks a feed with no new posts for over a month. Tap it to open the site or delete the feed.',
+      'A red "!" in Organize marks a feed with no new posts for over a year. Tap it to open the site or delete the feed.',
     ],
   },
   {
