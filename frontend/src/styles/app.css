@@ -98,6 +98,18 @@
     }
   }
 
+  /* A tag just created for the feed at hand comes in selected: one soft
+     accent flash, then it settles on the selected fill. */
+  --animate-tag-pulse: tag-pulse 1.2s ease-out both;
+  @keyframes tag-pulse {
+    0% {
+      background-color: color-mix(in srgb, var(--nav-accent) 40%, var(--nav-selected));
+    }
+    100% {
+      background-color: var(--nav-selected);
+    }
+  }
+
   /* Onboarding: while the account has no feeds, the closed menu's glass
      and "Add your first source" flash the accent softly, over and over. */
   --animate-guide-pulse: guide-pulse 2.4s ease-out infinite;

@@ -309,7 +309,7 @@ export const navCopy = {
   organize: {
     views: { all: 'All', unread: 'Unread', starred: 'Saved' },
     sort: 'Sort',
-    sortOptions: { az: 'A–Z', newest: 'Newest' },
+    sortOptions: { az: 'A–Z', za: 'Z–A', newest: 'Newest', oldest: 'Oldest' },
     feeds: 'Feeds',
     clearTags: 'Clear',
     clearTagsLabel: 'Clear tag filter, show every feed',

@@ -458,18 +458,19 @@ export function useFeedManagement({
     }
   }
 
-  async function addTag(e?: { preventDefault(): void }): Promise<boolean> {
+  /** Creates a tag; resolves to its id, or null when it failed. */
+  async function addTag(e?: { preventDefault(): void }): Promise<number | null> {
     e?.preventDefault();
 
     // "#" is how tags are shown, not part of the name.
     const trimmedTitle = newTagTitle.trim().replace(/^#+\s*/, '');
-    if (!trimmedTitle) return false;
+    if (!trimmedTitle) return null;
 
     setAddTagLoading(true);
     setAddTagError(null);
 
     try {
-      await fetchJson<unknown>('/api/tags', {
+      const tag = await fetchJson<{ id: number }>('/api/tags', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: trimmedTitle }),
@@ -477,10 +478,10 @@ export function useFeedManagement({
 
       setNewTagTitle('');
       await invalidateReaderData();
-      return true;
+      return tag.id;
     } catch (e) {
       setAddTagError(e instanceof Error ? e.message : readerCopy.errors.createTag);
-      return false;
+      return null;
     } finally {
       setAddTagLoading(false);
     }

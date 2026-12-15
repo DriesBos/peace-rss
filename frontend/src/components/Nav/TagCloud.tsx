@@ -135,7 +135,8 @@ export type NewTagFlow = {
   setTitle: (value: string) => void;
   loading: boolean;
   error: string | null;
-  add: (event?: { preventDefault(): void }) => Promise<boolean>;
+  /** Resolves to the new tag's id, or null when it failed. */
+  add: (event?: { preventDefault(): void }) => Promise<number | null>;
 };
 
 /**
@@ -147,16 +148,20 @@ export function NewTagForm({
   id,
   flow,
   onClose,
+  onCreated,
 }: {
   id: string;
   flow: NewTagFlow;
   onClose: () => void;
+  /** Called with the new tag's id, e.g. to select it for the feed at hand. */
+  onCreated?: (tagId: number) => void;
 }) {
   const copy = navCopy.tagCloud;
   const submit = async () => {
     if (flow.loading || !flow.title.trim()) return;
-    const ok = await flow.add();
-    if (ok) {
+    const tagId = await flow.add();
+    if (tagId !== null) {
+      onCreated?.(tagId);
       toast.success(readerCopy.toasts.tagCreated);
       onClose();
     }

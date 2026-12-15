@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { readSort, sortBy } from '@/lib/nav/organizeSort';
+import { cn } from '@/lib/cn';
 import { toast } from 'sonner';
 import { navCopy } from '@/content/nav';
 import { readerCopy } from '@/content/reader';
@@ -60,6 +62,13 @@ export function NavEditPanel({
   newTag,
 }: NavEditPanelProps) {
   const [isNamingTag, setIsNamingTag] = useState(false);
+  // A tag created here is meant for this feed: it comes in selected and
+  // flashes once so it's clear it's on.
+  const [createdTagId, setCreatedTagId] = useState<number | null>(null);
+  // Same order as Organize (A–Z or Newest). The menu only renders on the
+  // client, so reading storage here can't cause a hydration mismatch.
+  const [sort] = useState(readSort);
+  const sortedTags = useMemo(() => sortBy(tags, sort), [tags, sort]);
   if (!editType || editItemId === null) return null;
   const isTag = editType === 'tag';
 
@@ -113,10 +122,14 @@ export function NavEditPanel({
                 id="nav-edit-new-tag"
                 flow={newTag}
                 onClose={() => setIsNamingTag(false)}
+                onCreated={(tagId) => {
+                  if (!editTagIds.includes(tagId)) onChangeTagIds([...editTagIds, tagId]);
+                  setCreatedTagId(tagId);
+                }}
               />
             ) : tags.length > 0 ? (
               <TagCloud bare className="text-(--nav-fg)">
-                {tags.map((tag) => {
+                {sortedTags.map((tag) => {
                   const isOn = editTagIds.includes(tag.id);
                   return (
                     <SecondaryButton
@@ -124,6 +137,11 @@ export function NavEditPanel({
                       label={<TagName title={tag.title} />}
                       on={isOn}
                       disabled={editLoading}
+                      className={cn(
+                        tag.id === createdTagId &&
+                          isOn &&
+                          'animate-tag-pulse motion-reduce:animate-none',
+                      )}
                       onClick={() =>
                         onChangeTagIds(
                           isOn

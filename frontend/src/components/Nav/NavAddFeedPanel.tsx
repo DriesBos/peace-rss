@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { readSort, sortBy } from '@/lib/nav/organizeSort';
 import { cn } from '@/lib/cn';
 import { IconCheck } from '@/components/icons/IconCheck';
 import { navCopy } from '@/content/nav';
@@ -36,7 +38,7 @@ export type NavAddFeedPanelProps = {
   setNewTagTitle: (value: string) => void;
   addTagLoading: boolean;
   addTagError: string | null;
-  addTag: (e?: { preventDefault(): void }) => Promise<boolean>;
+  addTag: (e?: { preventDefault(): void }) => Promise<number | null>;
   newFeedUrl: string;
   setNewFeedUrl: (value: string) => void;
   newFeedTagIds: number[];
@@ -112,6 +114,13 @@ export function NavAddFeedPanel({
   isLoading,
 }: NavAddFeedPanelProps) {
   const [isNamingTag, setIsNamingTag] = useState(false);
+  // A tag created here is meant for this feed: it comes in selected and
+  // flashes once so it's clear it's on.
+  const [createdTagId, setCreatedTagId] = useState<number | null>(null);
+  // Same order as Organize (A–Z or Newest). The menu only renders on the
+  // client, so reading storage here can't cause a hydration mismatch.
+  const [sort] = useState(readSort);
+  const sortedTags = useMemo(() => sortBy(tags, sort), [tags, sort]);
   const [showAllFeeds, setShowAllFeeds] = useState(false);
   /** The "Web feed for this page" row is picked (instead of a feed). */
   const [webFeedPicked, setWebFeedPicked] = useState(false);
@@ -140,6 +149,16 @@ export function NavAddFeedPanel({
     if (step === 'address') return;
     stepRef.current?.focus({ preventScroll: true });
   }, [step]);
+
+  // A source tab's field is the only thing to do there, so it opens ready to
+  // type. Render the tab and focus inside the tap itself: iOS only raises
+  // the keyboard for focus that happens during the user's gesture.
+  const openSource = (kind: SourceKind) => {
+    flushSync(() => setSource(kind));
+    document
+      .querySelector<HTMLInputElement>(`#${SOURCE_FIELD_ID}`)
+      ?.focus({ preventScroll: true });
+  };
 
   const submitFeed = async (event: React.FormEvent) => {
     await addFeed(event);
@@ -204,10 +223,14 @@ export function NavAddFeedPanel({
                 add: addTag,
               }}
               onClose={() => setIsNamingTag(false)}
+              onCreated={(tagId) => {
+                if (!newFeedTagIds.includes(tagId)) setNewFeedTagIds([...newFeedTagIds, tagId]);
+                setCreatedTagId(tagId);
+              }}
             />
           ) : tags.length > 0 ? (
             <TagCloud bare className="text-(--nav-fg)">
-              {tags.map((tag) => {
+              {sortedTags.map((tag) => {
                 const isOn = newFeedTagIds.includes(tag.id);
                 return (
                   <SecondaryButton
@@ -215,6 +238,11 @@ export function NavAddFeedPanel({
                     label={<TagName title={tag.title} />}
                     on={isOn}
                     disabled={addedFeedSaving}
+                    className={cn(
+                      tag.id === createdTagId &&
+                        isOn &&
+                        'animate-tag-pulse motion-reduce:animate-none',
+                    )}
                     onClick={() =>
                       setNewFeedTagIds(
                         isOn
@@ -504,7 +532,7 @@ export function NavAddFeedPanel({
         <PanelHeader title={copy.title} onBack={() => setSource(null)} />
         <form onSubmit={submitFeed} className="flex flex-col gap-2">
           <NavField
-            id="nav-add-feed-url"
+            id={SOURCE_FIELD_ID}
             label={copy.fieldLabel}
             value={newFeedUrl}
             onChange={setNewFeedUrl}
@@ -530,7 +558,7 @@ export function NavAddFeedPanel({
       <PanelHeader title={navCopy.addFeed.title} onBack={onBack} />
       <form onSubmit={submitFeed} className="flex flex-col gap-2">
         <NavField
-          id="nav-add-feed-url"
+          id={SOURCE_FIELD_ID}
           label={navCopy.addFeed.linkLabel}
           value={newFeedUrl}
           onChange={setNewFeedUrl}
@@ -552,7 +580,7 @@ export function NavAddFeedPanel({
           <NavLinkRow
             key={kind}
             label={navCopy.addFeed.sources[kind].title}
-            onClick={() => setSource(kind)}
+            onClick={() => openSource(kind)}
             disabled={busy}
           />
         ))}
@@ -562,6 +590,8 @@ export function NavAddFeedPanel({
 }
 
 type SourceKind = keyof typeof navCopy.addFeed.sources;
+/** The address field's id in step 1, the source tabs and the podcast step. */
+const SOURCE_FIELD_ID = 'nav-add-feed-url';
 const SOURCE_KINDS = Object.keys(navCopy.addFeed.sources) as SourceKind[];
 
 /**

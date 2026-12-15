@@ -28,6 +28,7 @@ import {
   SecondaryButton,
 } from './navUi';
 import { TagName } from './TagCloud';
+import { flipSort, readSort, sortBy, SORT_KEY, type SortOrder } from '@/lib/nav/organizeSort';
 import { NavReveal } from './NavReveal';
 
 export type ReadingView = 'unread' | 'all' | 'starred';
@@ -59,7 +60,7 @@ export type NavTagsPanelProps = {
     setTitle: (value: string) => void;
     loading: boolean;
     error: string | null;
-    add: (e: React.FormEvent) => Promise<boolean>;
+    add: (e: React.FormEvent) => Promise<number | null>;
   };
 };
 
@@ -69,25 +70,15 @@ const VIEWS: { id: ReadingView; label: string }[] = [
   { id: 'starred', label: navCopy.organize.views.starred },
 ];
 
-type SortOrder = 'az' | 'newest';
-const SORT_KEY = 'organize-sort';
-const SORT_OPTIONS = [
-  { value: 'az', label: navCopy.organize.sortOptions.az },
-  { value: 'newest', label: navCopy.organize.sortOptions.newest },
-] as const satisfies readonly { value: SortOrder; label: string }[];
-
-const readSort = (): SortOrder =>
-  typeof window !== 'undefined' && window.localStorage.getItem(SORT_KEY) === 'newest'
-    ? 'newest'
-    : 'az';
-
-/** A–Z by title, or newest first (highest id = created last). */
-const sortBy = <T extends { id: number; title: string }>(list: T[], order: SortOrder) =>
-  [...list].sort((a, b) =>
-    order === 'newest'
-      ? b.id - a.id
-      : a.title.localeCompare(b.title, undefined, { sensitivity: 'base', numeric: true }),
-  );
+/** Two pills; each shows its current direction (A–Z or Z–A, Newest or Oldest). */
+const sortOptions = (sort: SortOrder): { value: SortOrder; label: string }[] => {
+  const byName: SortOrder = sort === 'za' ? 'za' : 'az';
+  const byAge: SortOrder = sort === 'oldest' ? 'oldest' : 'newest';
+  return [
+    { value: byName, label: navCopy.organize.sortOptions[byName] },
+    { value: byAge, label: navCopy.organize.sortOptions[byAge] },
+  ];
+};
 
 /**
  * Organize tab, three zones: All / Unread / Saved fixed on top; between
@@ -121,7 +112,9 @@ export function NavTagsPanel({
   // Per device. The menu only renders on the client, so reading storage
   // in the initializer can't cause a hydration mismatch.
   const [sort, setSort] = useState<SortOrder>(readSort);
-  const changeSort = (order: SortOrder) => {
+  // Tapping the active pill again flips its direction.
+  const changeSort = (picked: SortOrder) => {
+    const order = picked === sort ? flipSort(sort) : picked;
     setSort(order);
     window.localStorage.setItem(SORT_KEY, order);
   };
@@ -297,7 +290,7 @@ export function NavTagsPanel({
               ) : null}
             </span>
           }
-          options={SORT_OPTIONS}
+          options={sortOptions(sort)}
           value={sort}
           onChange={changeSort}
         />
@@ -307,8 +300,8 @@ export function NavTagsPanel({
           // pulse as "Add your first feed"; gone once a tag exists.
           <form
             onSubmit={async (event) => {
-              const ok = await newTag.add(event);
-              if (ok) toast.success(readerCopy.toasts.tagCreated);
+              const tagId = await newTag.add(event);
+              if (tagId !== null) toast.success(readerCopy.toasts.tagCreated);
             }}
             className="nav-section relative isolate flex flex-col gap-2 rounded-(--nav-radius-item) p-1 pt-2 animate-guide-pulse [--guide-pulse-base:var(--nav-selected)] motion-reduce:animate-none"
           >
