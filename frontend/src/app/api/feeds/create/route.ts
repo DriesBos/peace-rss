@@ -13,6 +13,7 @@ import { EMPTY_FEED_STATS, statsFromDates, type FeedStats } from '@/lib/feedStat
 import { ensureAccount } from '@/lib/reader/account';
 import { listFeeds, setFeedTags } from '@/lib/reader/queries';
 import { syncUser } from '@/lib/reader/sync';
+import { nameYouTubeFeedAfterChannel } from '@/lib/youtubeFeedTitle';
 
 export const runtime = 'nodejs';
 
@@ -138,6 +139,9 @@ export async function POST(request: NextRequest) {
 
     const newFeedId =
       (createdFeed as { feed_id?: number }).feed_id ?? createdFeed.id;
+
+    // 6. YouTube feeds are named after their channel, not "Videos".
+    await nameYouTubeFeedAfterChannel(token, newFeedId, feedUrlToCreate);
 
     // 7. Mirror the new feed and its first entries, then tag it.
     try {

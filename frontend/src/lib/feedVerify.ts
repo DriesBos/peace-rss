@@ -66,19 +66,37 @@ export function looksLikeFeed(body: string): boolean {
   return root === 'rss' || root === 'feed' || root === 'rdf:rdf' || root.endsWith(':rdf');
 }
 
-/** The feed's own name (its first <title>, or JSON Feed "title"), for feeds Miniflux didn't name. */
-function feedTitleOf(body: string): string {
-  const text = body.trimStart();
-  const raw = text.startsWith('{')
-    ? text.match(/"title"\s*:\s*"([^"]{1,200})"/)?.[1]
-    : text.match(/<title[^>]*>\s*(?:<!\[CDATA\[)?([\s\S]{0,300}?)(?:\]\]>)?\s*<\/title>/i)?.[1];
-  return (raw ?? '')
+function decodeXmlText(raw: string): string {
+  return raw
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
     .trim();
+}
+
+/**
+ * The channel's name in a YouTube feed (the feed-level <author><name>, before
+ * the first <entry>). Playlist feeds, like the long-form uploads one we
+ * subscribe to, are titled after the playlist ("Videos"), not the channel.
+ */
+export function youTubeChannelNameOf(body: string): string {
+  if (!/<yt:channelId>|xmlns:yt=/.test(body.slice(0, 4000))) return '';
+  const head = body.split(/<entry[\s>]/i)[0] ?? '';
+  const raw = head.match(/<author>\s*<name>([\s\S]{1,200}?)<\/name>/i)?.[1];
+  return raw ? decodeXmlText(raw) : '';
+}
+
+/** The feed's own name (its first <title>, or JSON Feed "title"), for feeds Miniflux didn't name. */
+function feedTitleOf(body: string): string {
+  const text = body.trimStart();
+  const channel = youTubeChannelNameOf(text);
+  if (channel) return channel;
+  const raw = text.startsWith('{')
+    ? text.match(/"title"\s*:\s*"([^"]{1,200})"/)?.[1]
+    : text.match(/<title[^>]*>\s*(?:<!\[CDATA\[)?([\s\S]{0,300}?)(?:\]\]>)?\s*<\/title>/i)?.[1];
+  return decodeXmlText(raw ?? '');
 }
 
 async function verifyCandidate(rawUrl: string): Promise<Verdict> {
@@ -133,6 +151,12 @@ async function verifyCandidate(rawUrl: string): Promise<Verdict> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** The name a feed gives itself (YouTube: the channel's name), or '' when it can't be read. */
+export async function fetchFeedTitle(url: string): Promise<string> {
+  const verdict = await verifyCandidate(url);
+  return verdict.kind === 'feed' ? verdict.title : '';
 }
 
 /**

@@ -28,6 +28,7 @@ import {
   type TagRow,
 } from '@/lib/reader/queries';
 import { slugifyTag } from '@/lib/reader/slug';
+import { nameYouTubeFeedAfterChannel } from '@/lib/youtubeFeedTitle';
 import { syncFeeds, syncUser } from '@/lib/reader/sync';
 
 /**
@@ -244,6 +245,9 @@ export async function agentAddFeed(
     }
     throw err;
   }
+
+  // YouTube feeds are named after their channel, not "Videos".
+  await nameYouTubeFeedAfterChannel(ctx.token, feedId, feedUrl);
 
   // Mirror the feed row now so it can be tagged; posts follow in the background.
   await syncFeeds(ctx);
