@@ -109,6 +109,9 @@ export const readerCopy = {
     stack: (count: number) => `stack (${count})`,
     stackLabel: (count: number, source: string) => `stack (${count}), show all posts from ${source}`,
     thisSource: 'this source',
+    /** Screen-reader text for the video/audio mark; length is "52 min" or "1h05". */
+    mediaLabel: (kind: 'video' | 'audio', length?: string) =>
+      `, ${kind}${length ? ` ${length.replace('min', 'minutes')}` : ''}`,
     /** Pill on posts from a feed added in the last 24 hours. */
     newSource: 'New',
     newSourceLabel: ', from a feed you just added',

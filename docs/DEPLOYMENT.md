@@ -35,6 +35,10 @@ Run without `FRONTEND_IMAGE` (by hand on the server), `scripts/deploy.sh` still 
 
 `infra/proxy/Caddyfile.prod` sets the security headers (HSTS, CSP, nosniff, Referrer-Policy, Permissions-Policy) and zstd/gzip compression. Only Miniflux's media proxy (`/miniflux/proxy/…`) is public; the Miniflux UI and API answer 404 from outside. The app reaches Miniflux internally, so `MINIFLUX_BASE_URL` in the server `.env` must stay `http://miniflux:8080/miniflux`.
 
+## Video lengths (YouTube)
+
+Set `YOUTUBE_WATCH_TIME=1` in the server `.env`. Compose passes it to Miniflux as `FETCH_YOUTUBE_WATCH_TIME` (Miniflux fetches each new video's page once for its length) and to the frontend, which then shows that length in the list. Only posts fetched after it is on get a real length. Then `docker compose -f docker-compose.prod.yml up -d miniflux frontend`.
+
 ## Stripe (support tips)
 
 Optional; without the keys the support forms say support isn't set up. Set these in the server `.env` (live) and `.env.local` (sandbox):

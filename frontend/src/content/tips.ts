@@ -49,8 +49,8 @@ export const tipsCopy: TipSection[] = [
     title: 'AI agents (MCP)',
     tips: [
       'Connect Claude Code, Cursor, Codex or another MCP client in Settings > MCP.',
-      'Ask it to find, add and tag feeds, e.g. "Find 10 type design blogs and tag the ones I pick Type."',
-      'Agents can add, edit and tag feeds, find and save posts, and export a backup. They can’t delete anything, read full posts or change your settings.',
+      'Ask it to find, add and tag feeds, e.g. "Find 10 type design blogs and tag the ones I pick Type." or "Which of my feeds are quiet or broken?"',
+      'Agents can add, edit and tag feeds, many at once (also sites without RSS, as web feeds), point out quiet or broken feeds, find and save posts, and export a backup. They can’t delete anything, read full posts or change your settings.',
       'Regenerate the token to disconnect your agents.',
     ],
   },

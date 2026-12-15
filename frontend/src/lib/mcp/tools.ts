@@ -4,15 +4,18 @@ import { apiCopy } from '@/content/api';
 import { PublicApiError } from '@/lib/apiErrors';
 import {
   agentAddFeed,
+  agentAddFeeds,
   agentCreateTag,
   agentDiscoverFeed,
   agentExportOpml,
   agentFindEntries,
+  agentFollowWebFeed,
   agentListFeeds,
   agentListTags,
   agentRenameTag,
   agentSetFeedTags,
   agentSetSaved,
+  agentTagFeeds,
   agentUpdateFeed,
 } from '@/lib/agentApi';
 import type { ReaderContext } from '@/lib/reader/account';
@@ -59,6 +62,17 @@ function optionalString(args: Record<string, unknown>, key: string): string | un
   return value;
 }
 
+function optionsArg(args: Record<string, unknown>, key = 'options'): number[] {
+  const value = args[key];
+  if (
+    !Array.isArray(value) ||
+    !value.every((item) => Number.isInteger(item) && (item as number) >= 0)
+  ) {
+    throw new PublicApiError(apiCopy.mcp.webFeedOptions, 400);
+  }
+  return value as number[];
+}
+
 const tagsSchema = {
   type: 'array',
   items: { type: 'string' },
@@ -72,7 +86,7 @@ const TOOLS: McpTool[] = [
     name: 'add_feed',
     title: 'Add feed',
     description:
-      'Subscribe the user to a feed. `url` can be an RSS/Atom feed URL, a website or article page, a YouTube channel or a Medium profile. If a page has several feeds, nothing is added and the candidates are returned: call add_feed again with one of them. Optionally tags the feed. Returns the feed, or `already_subscribed` if the user has it.',
+      'Subscribe the user to a feed. `url` can be an RSS/Atom feed URL, a website or article page, a YouTube channel or a Medium profile. If a page has several feeds, nothing is added and the candidates are returned: call add_feed again with one of them. Optionally tags the feed. Returns the feed, or `already_subscribed` if the user has it. If the site has no RSS, returns `not_found` with `web_feed` options (sites without RSS can still be followed): show them to the user and use follow_web_feed.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -94,7 +108,7 @@ const TOOLS: McpTool[] = [
     name: 'discover_feed',
     title: 'Discover feeds on a page',
     description:
-      'Find the RSS/Atom feeds behind a website, page, YouTube channel or Medium profile, without subscribing. Each result says whether the user already follows it (`already_subscribed_feed_id`). Use this to check candidates while researching.',
+      'Find the RSS/Atom feeds behind a website, page, YouTube channel or Medium profile, without subscribing. Each result says whether the user already follows it (`already_subscribed_feed_id`). When a page has no feed, `web_feed` lists what Komorebi can follow there instead (a list of links on the page, links in the site\'s own data, or changes to the page text), each with a number, examples and activity, plus `other_pages` of the site worth checking (e.g. Works vs Essays). Use this to check candidates while researching.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -107,13 +121,153 @@ const TOOLS: McpTool[] = [
     run: (ctx, args) => agentDiscoverFeed(ctx, stringArg(args, 'url')),
   },
   {
+    name: 'follow_web_feed',
+    title: 'Follow a site without RSS',
+    description:
+      'Follow a page that has no RSS feed as a web feed, using option numbers from discover_feed (or add_feed\'s `web_feed`). Only follow options the user picked; several options of one page can be followed at once. Optionally names the feed (one option only) and tags it. Each user can have up to 20 web feeds; the newest 3 items start unread. Returns one result per option: `added` with the feed, `already_following`, or `failed` with a message.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        page_url: {
+          type: 'string',
+          description: 'The `web_feed.page_url` from discover_feed (http/https).',
+        },
+        options: {
+          type: 'array',
+          items: { type: 'integer', minimum: 0 },
+          minItems: 1,
+          maxItems: 5,
+          description: 'Option numbers from `web_feed.options[].option`.',
+        },
+        title: {
+          type: 'string',
+          maxLength: 200,
+          description: 'Feed name. Defaults to `default_title`. Only with one option.',
+        },
+        tags: tagsSchema,
+      },
+      required: ['page_url', 'options'],
+      additionalProperties: false,
+    },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+    run: (ctx, args) =>
+      agentFollowWebFeed(
+        ctx,
+        stringArg(args, 'page_url'),
+        optionsArg(args),
+        optionalString(args, 'title'),
+        tagsArg(args),
+      ),
+  },
+  {
     name: 'list_feeds',
     title: 'List feeds',
     description:
-      "List the user's feeds with their id, title, feed URL, site URL, unread count and tag names.",
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      "List the user's feeds with their id, title, feed URL, site URL, unread count, tag names and health: `added_at`, `last_post_at`, `inactive` (no post for a year, or none at all a week after adding; the app marks these with a red \"!\"), `fetch_error` (the last refresh failed) and `web_feed` (for sites followed without RSS: page URL and failed checks in a row, 3+ means broken). Use `filter` to list only inactive feeds, feeds with errors, or web feeds. Agents can't delete feeds: suggest which ones the user could remove in the app.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        filter: {
+          type: 'string',
+          enum: ['all', 'inactive', 'errors', 'web_feeds'],
+          default: 'all',
+        },
+      },
+      additionalProperties: false,
+    },
     annotations: { readOnlyHint: true, openWorldHint: false },
-    run: async (ctx) => ({ feeds: await agentListFeeds(ctx.userId) }),
+    run: async (ctx, args) => {
+      const filter =
+        args.filter === 'inactive' || args.filter === 'errors' || args.filter === 'web_feeds'
+          ? args.filter
+          : 'all';
+      return { feeds: await agentListFeeds(ctx, filter) };
+    },
+  },
+  {
+    name: 'add_feeds',
+    title: 'Add several feeds',
+    description:
+      'add_feed for up to 20 URLs in one call, each with its own optional tags. Returns one result per URL with the same statuses as add_feed (`added`, `already_subscribed`, `choose_one`, `not_found` with `web_feed` options) or `failed`. Use it after the user approved a shortlist.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        feeds: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 20,
+          items: {
+            type: 'object',
+            properties: {
+              url: { type: 'string', description: 'Feed URL or page URL (http/https).' },
+              tags: tagsSchema,
+            },
+            required: ['url'],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ['feeds'],
+      additionalProperties: false,
+    },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+    run: (ctx, args) => {
+      const raw = args.feeds;
+      if (!Array.isArray(raw)) throw new PublicApiError(apiCopy.mcp.feedList, 400);
+      const items = raw.map((item) => {
+        if (!item || typeof item !== 'object') throw new PublicApiError(apiCopy.mcp.feedList, 400);
+        const entry = item as Record<string, unknown>;
+        return { url: stringArg(entry, 'url'), tags: tagsArg(entry) };
+      });
+      return agentAddFeeds(ctx, items);
+    },
+  },
+  {
+    name: 'tag_feeds',
+    title: 'Tag several feeds',
+    description:
+      'Change the tags of many feeds at once, by tag name. mode "add" (default) adds `tags` to every feed; "remove" takes them off (the tags themselves are kept); "replace" makes each feed\'s tags exactly `tags`. Missing tags are created (not for "remove"). Up to 200 feeds per call. Never deletes feeds or tags.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        feed_ids: {
+          type: 'array',
+          items: { type: 'integer', minimum: 1 },
+          minItems: 1,
+          maxItems: 200,
+          description: 'Feed ids from list_feeds.',
+        },
+        tags: tagsSchema,
+        mode: { type: 'string', enum: ['add', 'remove', 'replace'], default: 'add' },
+      },
+      required: ['feed_ids', 'tags'],
+      additionalProperties: false,
+    },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    run: (ctx, args) => {
+      const ids = args.feed_ids;
+      if (!Array.isArray(ids) || !ids.every((id) => Number.isInteger(id) && (id as number) > 0)) {
+        throw new PublicApiError(apiCopy.mcp.feedIdList, 400);
+      }
+      if (!Array.isArray(args.tags)) throw new PublicApiError(apiCopy.mcp.tagsRequired, 400);
+      const mode = args.mode === 'remove' || args.mode === 'replace' ? args.mode : 'add';
+      return agentTagFeeds(ctx, ids as number[], tagsArg(args), mode);
+    },
   },
   {
     name: 'list_tags',
@@ -258,7 +412,7 @@ const TOOLS: McpTool[] = [
     name: 'export_opml',
     title: 'Back up feeds (OPML)',
     description:
-      "Export the user's subscriptions as OPML, the standard backup format other readers can import. Offer to save it to a file.",
+      "Export the user's subscriptions as OPML, the standard backup format other readers can import. Offer to save it to a file, using the returned filename.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (ctx) => agentExportOpml(ctx),

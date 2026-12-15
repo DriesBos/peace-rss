@@ -46,6 +46,7 @@ import {
 import { NavMcpPanel } from './NavMcpPanel';
 import { NavNewslettersPanel } from './NavNewslettersPanel';
 import { NavAccentRow } from './NavAccentRow';
+import { opmlFilename } from '@/lib/opmlFilename';
 
 export type NavSettingsPanelProps = {
   listLayout: ListLayout;
@@ -262,7 +263,7 @@ export function useOpml(chooseFile: () => void) {
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'feeds.opml';
+      link.download = opmlFilename();
       document.body.appendChild(link);
       link.click();
       link.remove();

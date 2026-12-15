@@ -114,6 +114,10 @@ export type EntryRow = {
   stack_count?: number;
   /** Audio enclosures (podcast episodes), in feed order. */
   audio?: { url: string; mime_type?: string }[];
+  /** Video or audio post (from the automatic tags), for the list mark. */
+  media?: 'video' | 'audio';
+  /** Length in minutes, only when we trust it (see mediaMinutes). */
+  media_minutes?: number;
 };
 
 type RawEntryRow = Omit<
@@ -126,6 +130,8 @@ type RawEntryRow = Omit<
   | 'thumbnail_url'
   | 'stack_count'
   | 'audio'
+  | 'media'
+  | 'media_minutes'
 > & {
   id: string;
   feed_id: string;
@@ -135,16 +141,32 @@ type RawEntryRow = Omit<
   thumbnail_url: string | null;
   stack_count?: string | null;
   audio: { url?: string | null; mime_type?: string | null }[] | null;
+  media: 'video' | 'audio' | null;
 };
 
+/**
+ * Miniflux's reading_time is a real length for podcasts (itunes:duration)
+ * and, only with FETCH_YOUTUBE_WATCH_TIME on, for YouTube videos. Otherwise a
+ * video's reading_time is guessed from its description text, so we leave it
+ * out. YOUTUBE_WATCH_TIME=1 turns on both (see docker-compose files).
+ */
+function mediaMinutes(media: RawEntryRow['media'], readingTime: number): number | undefined {
+  if (!media || !(readingTime > 0)) return undefined;
+  if (media === 'video' && process.env.YOUTUBE_WATCH_TIME !== '1') return undefined;
+  return readingTime;
+}
+
 function toEntryRow(row: RawEntryRow): EntryRow {
-  const { stack_count, audio, ...rest } = row;
+  const { stack_count, audio, media, ...rest } = row;
+  const minutes = mediaMinutes(media, row.reading_time);
   const audioFiles = (audio ?? []).flatMap((file) =>
     file.url ? [{ url: file.url, mime_type: file.mime_type ?? undefined }] : [],
   );
   return {
     ...rest,
     ...(audioFiles.length ? { audio: audioFiles } : {}),
+    ...(media ? { media } : {}),
+    ...(minutes ? { media_minutes: minutes } : {}),
     ...(stack_count != null ? { stack_count: Number(stack_count) } : {}),
     id: Number(row.id),
     feed_id: Number(row.feed_id),
@@ -167,6 +189,10 @@ const LIST_COLUMNS = `
   (SELECT jsonb_agg(x) FROM jsonb_array_elements(e.enclosures) x
     WHERE x->>'mime_type' ILIKE 'audio/%'
        OR x->>'url' ~* '\\.(mp3|m4a|aac|ogg|oga|opus|wav)([?#]|$)') AS audio,
+  (SELECT t.slug FROM reader.tags t
+    WHERE t.user_id = e.user_id AND t.kind = 'auto' AND t.slug IN ('audio', 'video')
+      AND ${hasTagSql('e', 't.id')}
+    ORDER BY t.slug = 'audio' DESC LIMIT 1) AS media,
   ARRAY(
     SELECT t.id FROM reader.tags t
     WHERE t.user_id = e.user_id AND ${hasTagSql('e', 't.id')}

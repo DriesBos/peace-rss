@@ -18,6 +18,8 @@ services:
     environment:
       CREATE_ADMIN: '1'
       BASE_URL: http://localhost:8080/miniflux
+      # Real YouTube video length locally (YOUTUBE_WATCH_TIME in scripts/dev.sh).
+      FETCH_YOUTUBE_WATCH_TIME: '1'
       # Web feeds: Miniflux reads /feeds/web/<token> from Next.js on the host
       # (WEB_FEED_BASE_URL in scripts/dev.sh). That's a private address, which
       # Miniflux refuses by default. Local only: never set this in prod.

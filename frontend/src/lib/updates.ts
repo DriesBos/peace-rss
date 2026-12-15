@@ -11,6 +11,15 @@ export type UpdateEntry = {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    date: '15.12.2026',
+    title: 'More for your AI agent',
+    items: [
+      'Your AI agent can now follow a site without RSS as a web feed, just like Add feed does',
+      'It shows you what it can follow on the page first, and only follows what you pick',
+      'Agents can add and tag many feeds in one go, and point out feeds that went quiet or broke',
+    ],
+  },
+  {
     date: '14.12.2026',
     title: 'A calmer menu',
     items: [

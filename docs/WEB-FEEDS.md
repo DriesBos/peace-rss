@@ -43,8 +43,11 @@ and Miniflux subscribes to `/feeds/web/<token>` like to any other feed.
 
 - `frontend/src/lib/webFeed/`: `html.ts` (tiny HTML parser), `extract.ts`
   (list + watch), `scripts.ts` (site data), `fetchPage.ts` (cache, robots),
-  `atom.ts`, `service.ts` (tables, detect, refresh).
+  `atom.ts`, `service.ts` (tables, detect, refresh), `follow.ts` (follow a
+  page: limit, duplicate check, first items; shared detect rate limit).
 - Routes: `app/api/web-feeds/detect`, `app/api/web-feeds`, `app/feeds/web/[token]`.
+- AI agents: `discover_feed` / `add_feed` return web-feed options and
+  `follow_web_feed` follows the picked ones, through the same code (see `docs/MCP.md`).
 - Tables (auth database, created on startup): `web_feed`, `web_feed_item`, `web_page_cache`.
 
 ## Environment

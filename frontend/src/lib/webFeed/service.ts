@@ -310,6 +310,33 @@ export async function countWebFeeds(userId: string): Promise<number> {
   return Number(rows[0]?.n ?? 0);
 }
 
+/** A user's web feeds with their health, keyed by feed token. */
+export async function listWebFeedHealth(userId: string): Promise<
+  Map<string, { page_url: string; failure_count: number; last_error: string | null; last_ok_at: string | null }>
+> {
+  const { rows } = await authPool.query<{
+    token: string;
+    page_url: string;
+    failure_count: number;
+    last_error: string | null;
+    last_ok_at: Date | null;
+  }>(
+    `SELECT token, page_url, failure_count, last_error, last_ok_at FROM web_feed WHERE user_id = $1`,
+    [userId],
+  );
+  return new Map(
+    rows.map((row) => [
+      row.token,
+      {
+        page_url: row.page_url,
+        failure_count: row.failure_count,
+        last_error: row.last_error,
+        last_ok_at: row.last_ok_at ? row.last_ok_at.toISOString() : null,
+      },
+    ]),
+  );
+}
+
 export function webFeedBaseUrl(): string {
   const base = process.env.WEB_FEED_BASE_URL || process.env.BETTER_AUTH_URL || 'http://localhost:3000';
   return base.replace(/\/+$/, '');

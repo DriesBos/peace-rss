@@ -91,6 +91,10 @@ export type Entry = {
   stack_count?: number;
   /** Audio files attached to the post (podcast episodes). */
   audio?: AudioFile[];
+  /** Video or audio post: shown as a mark in the list. */
+  media?: 'video' | 'audio';
+  /** Its length in minutes, when known. */
+  media_minutes?: number;
 };
 
 /** An audio enclosure. Feeds give no title of its own. */

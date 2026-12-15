@@ -275,6 +275,8 @@ export function EntryList({
                         preview={entry.preview}
                         thumbnailUrl={entry.thumbnail_url}
                         stackCount={entry.stack_count}
+                        media={entry.media}
+                        mediaMinutes={entry.media_minutes}
                         isNewSource={isNewFeed(feedsById.get(entry.feed_id))}
                         onStackClick={
                           onStackOpen

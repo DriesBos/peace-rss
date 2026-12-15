@@ -130,6 +130,23 @@ export const apiCopy = {
     severalFeeds: 'This page has several feeds. Call add_feed again with one of the candidate URLs.',
     noReadableFeed: (url: string) =>
       `No readable RSS or Atom feed at ${url}. Try discover_feed on the site's home page, or look for a /feed, /rss or /atom.xml URL.`,
+    noFeedTryWebFeed: (url: string) =>
+      `No RSS or Atom feed at ${url}, but it can be followed as a web feed (see web_feed). Show the user the options and call follow_web_feed with the ones they pick. Nothing was added.`,
+    webFeedHowTo:
+      'Show the user these options (label, examples, activity), then call follow_web_feed with page_url and the option numbers they pick. Never follow options they did not choose. Web feeds count toward the limit.',
+    webFeedScripted:
+      'This page is built by JavaScript and has nothing to follow. Try one of other_pages, or another page of the site.',
+    webFeedNothing: 'Nothing to follow on this page. Try one of other_pages, or another page of the site.',
+    webFeedOptions: 'options must be a list of 1 to 5 option numbers from discover_feed',
+    webFeedOneTitle: 'title can only be given when following one option',
+    webFeedNoOption: (index: number, count: number) =>
+      count === 0
+        ? `Option ${index} isn't on the page any more: nothing can be followed there now.`
+        : `Option ${index} isn't on the page any more. Call discover_feed again: options now go from 0 to ${count - 1}.`,
+    fetchFailed: 'The last refresh failed',
+    feedIdList: 'feed_ids must be a list of 1 to 200 feed ids from list_feeds',
+    feedList: 'feeds must be a list of 1 to 20 items, each with a url',
+    addFailed: "Couldn't add this feed. Try again later.",
     titleEmpty: 'title cannot be empty',
     feedUrlScheme: 'feed_url must start with http:// or https://',
     nothingToChange: 'Give a title or a feed_url to change',

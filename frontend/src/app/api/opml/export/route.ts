@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import { requireMinifluxToken } from '@/lib/minifluxAuth';
 import { apiErrorResponse } from '@/lib/apiErrors';
 import { mfFetchUser } from '@/lib/miniflux';
+import { opmlFilename } from '@/lib/opmlFilename';
 
 export const runtime = 'nodejs';
 
@@ -24,7 +25,7 @@ export async function GET() {
       status: 200,
       headers: {
         'Content-Type': 'application/xml; charset=utf-8',
-        'Content-Disposition': 'attachment; filename="feeds.opml"',
+        'Content-Disposition': `attachment; filename="${opmlFilename()}"`,
         'Cache-Control': 'no-store',
       },
     });

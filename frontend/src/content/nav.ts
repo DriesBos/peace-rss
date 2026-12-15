@@ -388,7 +388,7 @@ export const navCopy = {
         `Server URL: ${serverUrl} (remote MCP, Streamable HTTP)`,
         `Auth header: Authorization: Bearer ${token}`,
         `In Claude Code: claude mcp add -s user --transport http komorebi ${serverUrl} --header "Authorization: Bearer ${token}"`,
-        'You can add and edit feeds, create and rename tags, save posts and export an OPML backup. You cannot delete anything.',
+        'You can add and edit feeds (several at once), follow sites without RSS as web feeds (show me the options first), tag many feeds at once, spot quiet or broken feeds, create and rename tags, save posts and export an OPML backup. You cannot delete anything.',
         'When connected, show me my feeds and tags, then ask what kind of feeds I want you to find.',
       ].join('\n'),
   },

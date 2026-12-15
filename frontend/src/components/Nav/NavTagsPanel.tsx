@@ -10,6 +10,7 @@ import { isProtectedCategoryTitle } from '@/lib/protectedCategories';
 import type { Feed, Tag } from '@/app/_lib/types';
 import { toast } from 'sonner';
 import { navCopy } from '@/content/nav';
+import { isInactiveFeed } from '@/lib/feedActivity';
 import { readerCopy } from '@/content/reader';
 import {
   LabelCount,
@@ -178,7 +179,7 @@ export function NavTagsPanel({
 
   const feedRows = (list: Feed[]) =>
     list.map((feed) => {
-      const inactive = isInactive(feed);
+      const inactive = isInactiveFeed(feed);
       const noteOpen = noteFeedId === feed.id;
       return (
         <div key={feed.id} className="flex flex-col">
@@ -415,21 +416,6 @@ export function NavTagsPanel({
       />
     </>
   );
-}
-
-const INACTIVE_DAYS = 365;
-const DAY_MS = 86_400_000;
-
-/**
- * Last post over a year ago. A feed with no posts at all counts once it
- * has been followed for a week (a brand-new feed may still be loading).
- */
-function isInactive(feed: Feed): boolean {
-  const now = Date.now();
-  const last = feed.last_post_at ? Date.parse(feed.last_post_at) : NaN;
-  if (!Number.isNaN(last)) return now - last > INACTIVE_DAYS * DAY_MS;
-  const added = feed.created_at ? Date.parse(feed.created_at) : NaN;
-  return !Number.isNaN(added) && now - added > 7 * DAY_MS;
 }
 
 function lastPostText(feed: Feed): string {

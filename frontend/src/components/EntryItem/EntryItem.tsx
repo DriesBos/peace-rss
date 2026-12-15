@@ -4,10 +4,13 @@ import { useState } from "react";
 import { readerCopy } from "@/content/reader";
 import { useImageLoadState } from "@/hooks/useImageLoadState";
 import { cn } from "@/lib/cn";
+import { formatMediaLength } from "@/lib/mediaLength";
 import { optimizedThumbnail } from "@/lib/thumbnail";
 import { FormattedDate } from "../FormattedDate";
 import { IconBookmark } from "../icons/IconBookmark";
+import { IconHeadphones } from "../icons/IconHeadphones";
 import { IconStack } from "../icons/IconStack";
+import { IconVideo } from "../icons/IconVideo";
 
 type EntryItemProps = {
   /** On the card as data-entry-id / data-feed-id, so scroll can find it. */
@@ -24,6 +27,10 @@ type EntryItemProps = {
   starred?: boolean;
   /** Stacked layout: posts in this source's stack. Shown when above 1. */
   stackCount?: number;
+  /** Video or audio post: an icon (play / headphones) plus its length. */
+  media?: "video" | "audio";
+  /** Length in minutes, when known; otherwise the icon shows alone. */
+  mediaMinutes?: number;
   /** The feed was added in the last 24 hours: a "New" pill after the source. */
   isNewSource?: boolean;
   /** Opens the source's own list (the posts in this stack). */
@@ -44,6 +51,8 @@ export function EntryItem({
   marked,
   starred,
   stackCount,
+  media,
+  mediaMinutes,
   isNewSource,
   onStackClick,
   onClick,
@@ -71,6 +80,13 @@ export function EntryItem({
   };
   const hasMetaPrefix = Boolean(publishedAt);
   const hasSourceMeta = Boolean(author || feedTitle);
+  // YouTube feeds are named after their channel, which is also the post's
+  // author: show the name once instead of "X, X".
+  const sameName =
+    author && feedTitle && author.trim().toLowerCase() === feedTitle.trim().toLowerCase();
+  const sourceText =
+    author && feedTitle && !sameName ? `${author}, ${feedTitle}` : feedTitle || author;
+  const mediaLength = media ? formatMediaLength(mediaMinutes) : undefined;
   const isStack = typeof stackCount === "number" && stackCount > 1;
   // Read and not saved: dim the card.
   const dimmed = marked && !starred;
@@ -98,9 +114,11 @@ export function EntryItem({
               data-open
               onClick={onClick}
               aria-current={active ? "true" : undefined}
+              title={title}
               className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:content-['']"
             >
-              {title}
+              {/* Max 3 lines in the list; the article shows the full title. */}
+              <span className="line-clamp-3">{title}</span>
               {marked ? <span className="sr-only">{readerCopy.entry.read}</span> : null}
               {starred ? <span className="sr-only">{readerCopy.entry.saved}</span> : null}
               {isNewSource ? <span className="sr-only">{readerCopy.entry.newSourceLabel}</span> : null}
@@ -121,7 +139,21 @@ export function EntryItem({
             {hasMetaPrefix && hasSourceMeta ? <span>{" — "}</span> : null}
             {hasSourceMeta ? (
               <span>
-                {readerCopy.entry.by} <i>{author ? `${author}, ${feedTitle}` : feedTitle}</i>
+                {readerCopy.entry.by} <i>{sourceText}</i>
+              </span>
+            ) : null}
+            {media ? (
+              // Video or audio post: icon + length, styled like the stack label.
+              <span
+                className={cn(
+                  "ml-[6px] inline-flex! w-auto! items-center gap-[3px] align-baseline whitespace-nowrap text-fg",
+                  "[&_svg]:size-[0.9em] [&_svg]:shrink-0 [&_svg]:self-center",
+                  dimmed && "text-fg-faint",
+                )}
+              >
+                {media === "video" ? <IconVideo /> : <IconHeadphones />}
+                {mediaLength ? <span aria-hidden="true">{mediaLength}</span> : null}
+                <span className="sr-only">{readerCopy.entry.mediaLabel(media, mediaLength)}</span>
               </span>
             ) : null}
             {isNewSource ? (

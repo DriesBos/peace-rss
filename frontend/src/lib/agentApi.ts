@@ -30,11 +30,27 @@ import {
 import { slugifyTag } from '@/lib/reader/slug';
 import { nameYouTubeFeedAfterChannel } from '@/lib/youtubeFeedTitle';
 import { syncFeeds, syncUser } from '@/lib/reader/sync';
+import { opmlFilename } from '@/lib/opmlFilename';
+import { isInactiveFeed } from '@/lib/feedActivity';
+import {
+  countWebFeeds,
+  detectWebFeed,
+  listWebFeedHealth,
+  webFeedTokenOf,
+  MAX_WEB_FEEDS_PER_USER,
+  WebFeedError,
+  type WebFeedDetection,
+} from '@/lib/webFeed/service';
+import {
+  defaultWebFeedTitle,
+  followWebFeed,
+  webFeedDetectLimited,
+} from '@/lib/webFeed/follow';
 
 /**
  * What the agent API (/api/mcp) can do for one user: organise only. Read
- * and add feeds, edit their title/URL and tags, create and rename tags,
- * save posts and export a backup. Nothing here deletes anything, reads
+ * and add feeds (also web feeds for sites without RSS), edit their
+ * title/URL and tags, create and rename tags, save posts and export a backup. Nothing here deletes anything, reads
  * article text, marks posts read or changes settings.
  */
 
@@ -47,6 +63,26 @@ export type AgentFeed = {
   tags: string[];
 };
 
+/** list_feeds rows: the feed plus how healthy it is. */
+export type AgentFeedWithHealth = AgentFeed & {
+  added_at: string;
+  /** Newest post still held (old posts are cleaned up after a while). */
+  last_post_at: string | null;
+  /** Same rule as Organize's "!": no post for a year, or none at all after a week. */
+  inactive: boolean;
+  /** The last refresh failed: Miniflux's message (null when fine or unknown). */
+  fetch_error: string | null;
+  /** Set for sites followed without RSS. */
+  web_feed: {
+    page_url: string;
+    /** Failed page checks in a row (3+ = broken, a notice post is added). */
+    failed_checks: number;
+    last_error: string | null;
+    last_ok_at: string | null;
+  } | null;
+};
+
+export type FeedHealthFilter = 'all' | 'inactive' | 'errors' | 'web_feeds';
 export type AgentTag = {
   id: number;
   name: string;
@@ -83,12 +119,69 @@ async function tagNameMap(userId: string): Promise<Map<number, string>> {
   return new Map((await listTags(userId)).map((tag) => [tag.id, tag.title]));
 }
 
-export async function agentListFeeds(userId: string): Promise<AgentFeed[]> {
-  const [feeds, names] = await Promise.all([
-    listFeeds(userId),
-    tagNameMap(userId),
+type MinifluxFeedHealth = {
+  id: number;
+  parsing_error_count?: number;
+  parsing_error_message?: string;
+};
+
+/** Fetch errors per feed id, straight from Miniflux (the mirror has none). */
+async function fetchErrors(token: string): Promise<Map<number, string>> {
+  try {
+    const feeds = await mfFetchUser<MinifluxFeedHealth[]>(token, '/v1/feeds');
+    return new Map(
+      (Array.isArray(feeds) ? feeds : [])
+        .filter((feed) => (feed.parsing_error_count ?? 0) > 0)
+        .map((feed) => [feed.id, feed.parsing_error_message?.trim() || apiCopy.mcp.fetchFailed]),
+    );
+  } catch (err) {
+    console.error('[agent] reading feed errors failed', err);
+    return new Map();
+  }
+}
+
+export async function agentListFeeds(
+  ctx: ReaderContext,
+  filter: FeedHealthFilter = 'all',
+): Promise<AgentFeedWithHealth[]> {
+  const [feeds, names, errors, webFeeds] = await Promise.all([
+    listFeeds(ctx.userId),
+    tagNameMap(ctx.userId),
+    fetchErrors(ctx.token),
+    listWebFeedHealth(ctx.userId),
   ]);
-  return feeds.map((feed) => toAgentFeed(feed, names));
+  const now = Date.now();
+  const rows = feeds.map((feed): AgentFeedWithHealth => {
+    const token = webFeedTokenOf(feed.feed_url);
+    const web = token ? webFeeds.get(token) : undefined;
+    return {
+      ...toAgentFeed(feed, names),
+      added_at: feed.created_at,
+      last_post_at: feed.last_post_at,
+      inactive: isInactiveFeed(feed, now),
+      fetch_error: errors.get(feed.id) ?? null,
+      web_feed: web
+        ? {
+            page_url: web.page_url,
+            failed_checks: web.failure_count,
+            last_error: web.last_error,
+            last_ok_at: web.last_ok_at,
+          }
+        : null,
+    };
+  });
+  switch (filter) {
+    case 'inactive':
+      return rows.filter((row) => row.inactive);
+    case 'errors':
+      return rows.filter(
+        (row) => row.fetch_error !== null || (row.web_feed?.failed_checks ?? 0) > 0,
+      );
+    case 'web_feeds':
+      return rows.filter((row) => row.web_feed !== null);
+    default:
+      return rows;
+  }
 }
 
 export async function agentListTags(userId: string): Promise<AgentTag[]> {
@@ -98,7 +191,200 @@ export async function agentListTags(userId: string): Promise<AgentTag[]> {
 export type DiscoverResult = {
   input: string;
   feeds: (DiscoveredFeed & { already_subscribed_feed_id: number | null })[];
+  /** Only when there is no real feed: what can be followed as a web feed. */
+  web_feed?: AgentWebFeedDetection;
 };
+
+// ---------------------------------------------------------------------------
+// Web feeds: following a page that has no RSS (same code as the Add feed
+// panel). Agents get the options, then follow the ones the user picks.
+
+export type AgentWebFeedOption = {
+  /** Pass to follow_web_feed. Stable while the page doesn't change. */
+  option: number;
+  /** list = links on the page, script = links in the site's own data, watch = changes to the page text. */
+  kind: 'list' | 'script' | 'watch';
+  label: string;
+  /** The name it gets if followed without a title. */
+  default_title: string;
+  /** Items on the page now (0 for watch). */
+  item_count: number;
+  examples: Array<{ title: string; link: string; published_at: string | null }>;
+  posts_last_year: number | null;
+  last_post_at: string | null;
+};
+
+export type AgentWebFeedDetection = {
+  page_url: string;
+  page_title: string;
+  options: AgentWebFeedOption[];
+  /** The site's section pages (Works, Blog…): run discover_feed on them for more options. */
+  other_pages: Array<{ label: string; url: string }>;
+  /** Nothing followable and the page looks built by JavaScript. */
+  javascript_only: boolean;
+  web_feeds_used: number;
+  web_feeds_limit: number;
+  how_to_follow: string;
+};
+
+async function detectForAgent(userId: string, url: string): Promise<WebFeedDetection> {
+  if (webFeedDetectLimited(userId)) {
+    throw new PublicApiError(apiCopy.generic.tooManyTries, 429);
+  }
+  try {
+    return await detectWebFeed(url);
+  } catch (err) {
+    if (err instanceof WebFeedError) throw new PublicApiError(err.message, err.status);
+    throw err;
+  }
+}
+
+function toAgentWebFeed(detection: WebFeedDetection, used: number): AgentWebFeedDetection {
+  return {
+    page_url: detection.pageUrl,
+    page_title: detection.pageTitle,
+    options: detection.options.map((option, index) => ({
+      option: index,
+      kind: option.kind,
+      label: option.label,
+      default_title: defaultWebFeedTitle(detection, option),
+      item_count: option.count,
+      examples: option.preview.slice(0, 3).map((item) => ({
+        title: item.title,
+        link: item.link,
+        published_at: item.publishedAt,
+      })),
+      posts_last_year: option.posts_last_year,
+      last_post_at: option.last_post_at,
+    })),
+    other_pages: detection.pages,
+    javascript_only: detection.scripted,
+    web_feeds_used: used,
+    web_feeds_limit: MAX_WEB_FEEDS_PER_USER,
+    how_to_follow:
+      detection.options.length > 0
+        ? apiCopy.mcp.webFeedHowTo
+        : detection.scripted
+          ? apiCopy.mcp.webFeedScripted
+          : apiCopy.mcp.webFeedNothing,
+  };
+}
+
+/** Web feed options for a page, or an error message when it can't be read. */
+async function webFeedFallback(
+  ctx: ReaderContext,
+  url: string,
+): Promise<{ web_feed?: AgentWebFeedDetection; web_feed_error?: string }> {
+  if (!parseHttpUrl(url)) return {};
+  try {
+    const [detection, used] = await Promise.all([
+      detectForAgent(ctx.userId, url),
+      countWebFeeds(ctx.userId),
+    ]);
+    return { web_feed: toAgentWebFeed(detection, used) };
+  } catch (err) {
+    if (err instanceof PublicApiError) return { web_feed_error: err.publicMessage };
+    console.error('[agent] web feed detection failed', err);
+    return { web_feed_error: apiCopy.webFeeds.readFailed };
+  }
+}
+
+/** What can be followed on a page without a feed. */
+export async function agentDetectWebFeed(
+  ctx: ReaderContext,
+  input: string,
+): Promise<AgentWebFeedDetection> {
+  const url = stripTrackingParams(input);
+  if (!url) throw new PublicApiError(apiCopy.mcp.urlRequired, 400);
+  if (!parseHttpUrl(url)) throw new PublicApiError(apiCopy.mcp.urlScheme, 400);
+  const [detection, used] = await Promise.all([
+    detectForAgent(ctx.userId, url),
+    countWebFeeds(ctx.userId),
+  ]);
+  return toAgentWebFeed(detection, used);
+}
+
+export type FollowWebFeedResult = {
+  page_url: string;
+  results: Array<
+    | { option: number; status: 'added'; feed: AgentFeed }
+    | { option: number; status: 'already_following' | 'failed'; message: string }
+  >;
+  web_feeds_used: number;
+  web_feeds_limit: number;
+};
+
+/**
+ * Follows one or more options of a page (re-read from the short page
+ * cache, so the indexes match what discover_feed returned). Never
+ * subscribes to anything the agent didn't pick.
+ */
+export async function agentFollowWebFeed(
+  ctx: ReaderContext,
+  input: string,
+  options: number[],
+  title: string | undefined,
+  tags: string[],
+): Promise<FollowWebFeedResult> {
+  const url = stripTrackingParams(input);
+  if (!url) throw new PublicApiError(apiCopy.mcp.urlRequired, 400);
+  if (!parseHttpUrl(url)) throw new PublicApiError(apiCopy.mcp.urlScheme, 400);
+  const picked = [...new Set(options)];
+  if (picked.length === 0 || picked.length > 5) {
+    throw new PublicApiError(apiCopy.mcp.webFeedOptions, 400);
+  }
+  if (title !== undefined && picked.length > 1) {
+    throw new PublicApiError(apiCopy.mcp.webFeedOneTitle, 400);
+  }
+
+  const detection = await detectForAgent(ctx.userId, url);
+  const tagIds = tags.length ? await resolveTagNames(ctx.userId, tags) : [];
+  const results: FollowWebFeedResult['results'] = [];
+
+  for (const index of picked) {
+    const option = detection.options[index];
+    if (!option) {
+      results.push({
+        option: index,
+        status: 'failed',
+        message: apiCopy.mcp.webFeedNoOption(index, detection.options.length),
+      });
+      continue;
+    }
+    const name = (title?.trim() || defaultWebFeedTitle(detection, option)).slice(0, 200);
+    try {
+      const followed = await followWebFeed({
+        userId: ctx.userId,
+        token: ctx.token,
+        pageUrl: detection.pageUrl,
+        rule: option.rule,
+        title: name,
+      });
+      if (tagIds.length && Number.isInteger(followed.feed_id)) {
+        await setFeedTags(ctx.userId, followed.feed_id, tagIds);
+      }
+      results.push({
+        option: index,
+        status: 'added',
+        feed: await getAgentFeed(ctx.userId, followed.feed_id),
+      });
+    } catch (err) {
+      if (!(err instanceof WebFeedError)) throw err;
+      results.push({
+        option: index,
+        status: err.status === 409 ? 'already_following' : 'failed',
+        message: err.message,
+      });
+    }
+  }
+
+  return {
+    page_url: detection.pageUrl,
+    results,
+    web_feeds_used: await countWebFeeds(ctx.userId),
+    web_feeds_limit: MAX_WEB_FEEDS_PER_USER,
+  };
+}
 
 /** The feeds behind a page, site, YouTube channel or Medium profile. */
 export async function agentDiscoverFeed(
@@ -122,13 +408,15 @@ export async function agentDiscoverFeed(
   const existing = new Map(
     (await listFeeds(ctx.userId)).map((feed) => [feedUrlKey(feed.feed_url), feed.id]),
   );
-  return {
-    input: url,
-    feeds: (found ?? []).map((feed) => ({
-      ...feed,
-      already_subscribed_feed_id: existing.get(feedUrlKey(feed.url)) ?? null,
-    })),
-  };
+  const feeds = (found ?? []).map((feed) => ({
+    ...feed,
+    already_subscribed_feed_id: existing.get(feedUrlKey(feed.url)) ?? null,
+  }));
+  // No RSS: offer what the Add feed panel offers, a web feed of the page.
+  if (feeds.length === 0 && !special) {
+    return { input: url, feeds, ...(await webFeedFallback(ctx, url)) };
+  }
+  return { input: url, feeds };
 }
 
 /** Tag ids for tag names; creates manual tags that don't exist yet. */
@@ -163,7 +451,12 @@ export type AddFeedResult =
   | { status: 'added'; feed: AgentFeed }
   | { status: 'already_subscribed'; feed: AgentFeed }
   | { status: 'choose_one'; message: string; candidates: DiscoveredFeed[] }
-  | { status: 'not_found'; message: string };
+  | {
+      status: 'not_found';
+      message: string;
+      web_feed?: AgentWebFeedDetection;
+      web_feed_error?: string;
+    };
 
 /**
  * Subscribes to a feed. `url` may be a feed URL or a page/site URL; a page
@@ -179,9 +472,15 @@ export async function agentAddFeed(
 
   let feedUrl: string;
   if (discovered.feeds.length === 0) {
-    // Only real feeds are offered (no guessing): pages without one need a
-    // web feed, which agents can't make.
-    return { status: 'not_found', message: apiCopy.mcp.noReadableFeed(discovered.input) };
+    // Only real feeds are subscribed (no guessing). A page without one can
+    // be followed as a web feed: discover_feed already read its options.
+    return {
+      status: 'not_found',
+      message: discovered.web_feed?.options.length
+        ? apiCopy.mcp.noFeedTryWebFeed(discovered.input)
+        : apiCopy.mcp.noReadableFeed(discovered.input),
+      ...(discovered.web_feed ? { web_feed: discovered.web_feed } : {}),
+    };
   } else if (discovered.feeds.length === 1) {
     feedUrl = discovered.feeds[0]?.url ?? discovered.input;
   } else {
@@ -238,9 +537,15 @@ export async function agentAddFeed(
           return { status: 'already_subscribed', feed: await getAgentFeed(ctx.userId, match.id) };
         }
       }
+      // Like the Add feed panel: a page whose feed won't load may still be
+      // followable as a web feed.
+      const fallback = await webFeedFallback(ctx, discovered.input);
       return {
         status: 'not_found',
-        message: apiCopy.mcp.noReadableFeed(feedUrl),
+        message: fallback.web_feed?.options.length
+          ? apiCopy.mcp.noFeedTryWebFeed(discovered.input)
+          : apiCopy.mcp.noReadableFeed(feedUrl),
+        ...fallback,
       };
     }
     throw err;
@@ -274,6 +579,97 @@ export async function agentSetFeedTags(
     await setFeedTags(ctx.userId, feedId, tagIds);
   }
   return getAgentFeed(ctx.userId, feedId);
+}
+
+export type BulkTagResult = {
+  updated: AgentFeed[];
+  failed: Array<{ feed_id: number; message: string }>;
+};
+
+/**
+ * Tags many feeds in one go. mode "add" adds the tags, "remove" takes
+ * them off (the tags themselves stay), "replace" sets exactly `tags`.
+ */
+export async function agentTagFeeds(
+  ctx: ReaderContext,
+  feedIds: number[],
+  tags: string[],
+  mode: 'replace' | 'add' | 'remove',
+): Promise<BulkTagResult> {
+  const ids = [...new Set(feedIds)];
+  if (ids.length === 0 || ids.length > 200) {
+    throw new PublicApiError(apiCopy.mcp.feedIdList, 400);
+  }
+  // Removing never creates tags: look the names up instead.
+  let tagIds: number[];
+  if (mode === 'remove') {
+    const bySlug = new Map((await listTags(ctx.userId)).map((tag) => [tag.slug, tag.id]));
+    tagIds = tags
+      .map((name) => bySlug.get(slugifyTag(name)))
+      .filter((id): id is number => id !== undefined);
+  } else {
+    tagIds = await resolveTagNames(ctx.userId, tags);
+  }
+
+  const current = new Map((await listFeeds(ctx.userId)).map((feed) => [feed.id, feed.tag_ids]));
+  const failed: BulkTagResult['failed'] = [];
+  const done: number[] = [];
+  for (const feedId of ids) {
+    const existing = current.get(feedId);
+    if (!existing) {
+      failed.push({ feed_id: feedId, message: apiCopy.feeds.notFound });
+      continue;
+    }
+    try {
+      if (mode === 'add') {
+        await addFeedTags(ctx.userId, feedId, tagIds);
+      } else if (mode === 'remove') {
+        const drop = new Set(tagIds);
+        await setFeedTags(ctx.userId, feedId, existing.filter((id) => !drop.has(id)));
+      } else {
+        await setFeedTags(ctx.userId, feedId, tagIds);
+      }
+      done.push(feedId);
+    } catch (err) {
+      if (!(err instanceof PublicApiError)) throw err;
+      failed.push({ feed_id: feedId, message: err.publicMessage });
+    }
+  }
+
+  const [feeds, names] = await Promise.all([listFeeds(ctx.userId), tagNameMap(ctx.userId)]);
+  const doneSet = new Set(done);
+  return {
+    updated: feeds.filter((feed) => doneSet.has(feed.id)).map((feed) => toAgentFeed(feed, names)),
+    failed,
+  };
+}
+
+export type BulkAddResult = {
+  results: Array<{ url: string } & (AddFeedResult | { status: 'failed'; message: string })>;
+};
+
+/** add_feed for up to 20 URLs, one after the other; one failure doesn't stop the rest. */
+export async function agentAddFeeds(
+  ctx: ReaderContext,
+  items: Array<{ url: string; tags: string[] }>,
+): Promise<BulkAddResult> {
+  if (items.length === 0 || items.length > 20) {
+    throw new PublicApiError(apiCopy.mcp.feedList, 400);
+  }
+  const results: BulkAddResult['results'] = [];
+  for (const item of items) {
+    try {
+      results.push({ url: item.url, ...(await agentAddFeed(ctx, item.url, item.tags)) });
+    } catch (err) {
+      results.push({
+        url: item.url,
+        status: 'failed',
+        message: err instanceof PublicApiError ? err.publicMessage : apiCopy.mcp.addFailed,
+      });
+      if (!(err instanceof PublicApiError)) console.error('[agent] bulk add failed', err);
+    }
+  }
+  return { results };
 }
 
 /* ------------------------------------------------------------------ */
@@ -412,9 +808,9 @@ export async function agentSetSaved(
 }
 
 /** Backup: the user's subscriptions as OPML, like Settings > Export OPML. */
-export async function agentExportOpml(ctx: ReaderContext): Promise<{ opml: string }> {
+export async function agentExportOpml(ctx: ReaderContext): Promise<{ filename: string; opml: string }> {
   const opml = await mfFetchUser<string>(ctx.token, '/v1/export', {
     headers: { Accept: 'application/xml,text/xml,*/*' },
   });
-  return { opml: typeof opml === 'string' ? opml : String(opml) };
+  return { filename: opmlFilename(), opml: typeof opml === 'string' ? opml : String(opml) };
 }

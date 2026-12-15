@@ -3,32 +3,15 @@ import { apiCopy } from '@/content/api';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { requireMinifluxToken } from '@/lib/minifluxAuth';
-import { mfFetchUser } from '@/lib/miniflux';
 import { stripTrackingParams } from '@/lib/cleanUrl';
-import { EMPTY_FEED_STATS, statsFromDates, type FeedStats } from '@/lib/feedStats';
-import { ensureAccount } from '@/lib/reader/account';
-import { syncUser } from '@/lib/reader/sync';
-import {
-  countWebFeeds,
-  deleteWebFeedById,
-  findDuplicateWebFeed,
-  insertWebFeed,
-  isAnyRule,
-  MAX_WEB_FEEDS_PER_USER,
-  primeWebFeed,
-  setWebFeedMinifluxId,
-  webFeedUrl,
-} from '@/lib/webFeed/service';
+import { isAnyRule, WebFeedError } from '@/lib/webFeed/service';
+import { followWebFeed } from '@/lib/webFeed/follow';
 
 export const runtime = 'nodejs';
 
-/** Items left unread when a web feed starts; older ones arrive read. */
-const UNREAD_AT_START = 3;
-
 /**
  * POST /api/web-feeds { page_url, rule, title }: follow a page that has no
- * feed. Stores the rule, makes the first items, then subscribes Miniflux to
- * our /feeds/web/<token>. Answers like /api/feeds/create.
+ * feed (see lib/webFeed/follow.ts). Answers like /api/feeds/create.
  */
 export async function POST(request: NextRequest) {
   const authResult = await requireMinifluxToken();
@@ -47,84 +30,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: apiCopy.webFeeds.ruleRequired }, { status: 400 });
   }
 
-  if ((await countWebFeeds(userId)) >= MAX_WEB_FEEDS_PER_USER) {
-    return NextResponse.json(
-      { error: apiCopy.webFeeds.limit(MAX_WEB_FEEDS_PER_USER) },
-      { status: 422 },
-    );
-  }
-  if (await findDuplicateWebFeed(userId, pageUrl, rule)) {
-    return NextResponse.json({ error: apiCopy.webFeeds.alreadyFollowing }, { status: 409 });
-  }
-
-  const webFeed = await insertWebFeed({ userId, pageUrl, title, rule });
   try {
-    const hasItems = await primeWebFeed(webFeed.id);
-    if (!hasItems) {
-      await deleteWebFeedById(webFeed.id);
-      return NextResponse.json(
-        { error: apiCopy.webFeeds.nothingToFollow },
-        { status: 422 },
-      );
-    }
-
-    const created = await mfFetchUser<{ feed_id?: number; id?: number }>(token, '/v1/feeds', {
-      method: 'POST',
-      body: JSON.stringify({ feed_url: webFeedUrl(webFeed.token) }),
-    });
-    const feedId = Number(created.feed_id ?? created.id);
-    if (Number.isInteger(feedId)) await setWebFeedMinifluxId(webFeed.id, feedId);
-
-    // A list arrives whole (34 works at once): keep only the newest few
-    // unread so the list isn't flooded; the rest are there, already read.
-    if (Number.isInteger(feedId)) {
-      try {
-        const initial = await mfFetchUser<{ entries?: Array<{ id: number }> }>(
-          token,
-          `/v1/feeds/${feedId}/entries?order=published_at&direction=desc&limit=250`,
-        );
-        const older = (initial.entries ?? []).slice(UNREAD_AT_START).map((entry) => entry.id);
-        if (older.length > 0) {
-          await mfFetchUser(token, '/v1/entries', {
-            method: 'PUT',
-            body: JSON.stringify({ entry_ids: older, status: 'read' }),
-          });
-        }
-      } catch (markErr) {
-        console.error('[web-feed] marking the first items read failed', markErr);
-      }
-    }
-
-    try {
-      await ensureAccount(userId, token);
-      await syncUser({ userId, token });
-    } catch (mirrorErr) {
-      console.error('[web-feed] mirror failed', mirrorErr);
-    }
-
-    let stats: FeedStats = EMPTY_FEED_STATS;
-    try {
-      const recent = await mfFetchUser<{ entries?: Array<{ published_at?: string }> }>(
-        token,
-        `/v1/feeds/${feedId}/entries?order=published_at&direction=desc&limit=30`,
-      );
-      stats = statsFromDates((recent.entries ?? []).map((entry) => entry.published_at));
-    } catch {
-      // Cosmetic.
-    }
-
-    return NextResponse.json({
-      feed_id: feedId,
-      title,
-      feed_url: pageUrl,
-      ...stats,
-    });
+    return NextResponse.json(await followWebFeed({ userId, token, pageUrl, rule, title }));
   } catch (err) {
+    if (err instanceof WebFeedError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     console.error('[web-feed] create failed', err);
-    await deleteWebFeedById(webFeed.id).catch(() => {});
-    return NextResponse.json(
-      { error: apiCopy.webFeeds.setupFailed },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: apiCopy.webFeeds.setupFailed }, { status: 500 });
   }
 }
