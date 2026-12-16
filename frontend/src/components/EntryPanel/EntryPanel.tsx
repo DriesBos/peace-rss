@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, createElement, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { registerVideoSlot, unregisterVideoSlot, useVideoPlayer } from "@/lib/videoPlayer";
+import { registerVideoSlot, unregisterVideoSlot, useVideoPlayer, youTubeWatchUrlAt } from "@/lib/videoPlayer";
 import { readerCopy } from "@/content/reader";
 import type { CSSProperties, ImgHTMLAttributes, ReactNode } from "react";
 import { Loader } from "@/components/Loader/Loader";
@@ -189,8 +189,16 @@ function YouTubeInline({
           href={watchUrl}
           target="_blank"
           rel="noreferrer"
-          onClick={onOpenLink}
-          onAuxClick={onOpenLink}
+          onClick={(event) => {
+            // Started here: carry on in YouTube (its app on iPhone) at the
+            // same moment, where Premium plays on in the background and PiP.
+            if (started) event.currentTarget.href = youTubeWatchUrlAt(watchUrl, itemKey);
+            onOpenLink?.();
+          }}
+          onAuxClick={(event) => {
+            if (started) event.currentTarget.href = youTubeWatchUrlAt(watchUrl, itemKey);
+            onOpenLink?.();
+          }}
         >
           {readerCopy.article.openOnYouTube}
         </a>

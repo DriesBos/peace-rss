@@ -89,6 +89,34 @@ export function clearActiveVideo() {
   });
 }
 
+/*
+ * Where each video is, in seconds, from the player's own reports. Not part of
+ * the store's state: it changes several times a second and nothing renders
+ * from it. Used to hand a video over to YouTube at the same moment.
+ */
+const positions = new Map<string, number>();
+
+export function reportVideoTime(key: string, seconds: number) {
+  if (Number.isFinite(seconds) && seconds >= 0) positions.set(key, seconds);
+}
+
+export function getVideoTime(key: string): number {
+  return positions.get(key) ?? 0;
+}
+
+/** youtube.com watch link, starting where the video in the app is now. */
+export function youTubeWatchUrlAt(baseUrl: string, key: string): string {
+  const seconds = Math.floor(getVideoTime(key));
+  if (seconds < 1) return baseUrl;
+  try {
+    const url = new URL(baseUrl);
+    url.searchParams.set('t', `${seconds}s`);
+    return url.toString();
+  } catch {
+    return baseUrl;
+  }
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => {

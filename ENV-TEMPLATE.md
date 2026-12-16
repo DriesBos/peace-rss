@@ -65,6 +65,9 @@ MINIFLUX_ADMIN_PASSWORD=your_secure_admin_password_here
 # READER_RETENTION_DAYS=180
 # How often new posts are pulled from Miniflux.
 # READER_SYNC_INTERVAL_SECONDS=60
+# YouTube Data API v3 key for real video lengths in the list (optional; without
+# it the app reads each watch page, which YouTube may block from servers).
+# YOUTUBE_API_KEY=
 
 # Public URL (used by Miniflux for links and BASE_URL config)
 MINIFLUX_PUBLIC_URL=https://komorebi-reader.com/miniflux

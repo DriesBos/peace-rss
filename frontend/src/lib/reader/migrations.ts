@@ -159,4 +159,14 @@ export const MIGRATIONS: Migration[] = [
                OR x->>'url' ~* '\\.(mp3|m4a|aac|ogg|oga|opus|wav)([?#]|$)')
           ON CONFLICT (entry_id, tag_id) DO NOTHING;`,
   },
+  {
+    // Real video lengths (lib/reader/videoLength). Miniflux's reading_time
+    // is a word count for most videos, so lengths live in their own
+    // columns, filled after each background sync, old posts included.
+    version: 8,
+    sql: `ALTER TABLE reader.entries
+            ADD COLUMN IF NOT EXISTS media_seconds integer,
+            ADD COLUMN IF NOT EXISTS media_checked_at timestamptz,
+            ADD COLUMN IF NOT EXISTS media_attempts smallint NOT NULL DEFAULT 0;`,
+  },
 ];

@@ -48,8 +48,6 @@ fi
 # Web feeds: the address Miniflux (in Docker) uses to reach Next.js here.
 # Plain HTTP only: Miniflux won't trust the dev certificate of --https.
 export WEB_FEED_BASE_URL="http://host.docker.internal:3000"
-# Miniflux fetches YouTube video length locally (docker-compose.dev.yml), so show it.
-export YOUTUBE_WATCH_TIME="1"
 
 echo "Miniflux: http://localhost:8080/miniflux/"
 if [ "${1:-}" = "--https" ]; then

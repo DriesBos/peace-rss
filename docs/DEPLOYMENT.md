@@ -37,7 +37,7 @@ Run without `FRONTEND_IMAGE` (by hand on the server), `scripts/deploy.sh` still 
 
 ## Video lengths (YouTube)
 
-Set `YOUTUBE_WATCH_TIME=1` in the server `.env`. Compose passes it to Miniflux as `FETCH_YOUTUBE_WATCH_TIME` (Miniflux fetches each new video's page once for its length) and to the frontend, which then shows that length in the list. Only posts fetched after it is on get a real length. Then `docker compose -f docker-compose.prod.yml up -d miniflux frontend`.
+The app looks up video lengths itself after each background sync (`lib/reader/videoLength.ts`, column `reader.entries.media_seconds`), old posts included, and never shows Miniflux's `reading_time` for a video (that is a word count of the description). Vimeo uses its public oEmbed. For YouTube, set `YOUTUBE_API_KEY` in the server `.env` (Google Cloud > YouTube Data API v3 > API key, restricted to that API; about 1 quota unit per 50 videos, free quota is 10,000 a day), then `docker compose -f docker-compose.prod.yml up -d frontend`. Without a key the app reads each video's watch page (15 a minute), which YouTube can block from server addresses; the frontend log then says `Video lengths: 0/15 found`. `YOUTUBE_WATCH_TIME` / Miniflux `FETCH_YOUTUBE_WATCH_TIME` are no longer used.
 
 ## Stripe (support tips)
 

@@ -127,7 +127,7 @@ export function EntryItem({
           <div
             className={cn(
               "pl-indent text-small text-fg-muted",
-              "[&_:is(p,i,span)]:inline [&_:is(p,i,span)]:w-full [&_:is(p,i,span)]:text-small",
+              "[&_:is(p,i,span)]:inline [&_:is(p,i,span):not(.sr-only)]:w-full [&_:is(p,i,span)]:text-small",
               dimmed && "text-fg-faint",
             )}
           >

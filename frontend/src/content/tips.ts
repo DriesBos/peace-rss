@@ -44,6 +44,8 @@ export const tipsCopy: TipSection[] = [
       'Paste a YouTube channel link or @handle into Add feed.',
       'New videos appear in your list and play in the article.',
       'Scroll on while a video plays: it moves to a small player above the menu and keeps playing, even when you close the article.',
+      'Picture in Picture in Safari on iPhone: tap full screen in the video, then the Picture in Picture button (or swipe home while it plays full screen). Not available in the Home Screen app yet.',
+      'Open on YouTube continues the video in the YouTube app where you left off.',
     ],
   },
   {

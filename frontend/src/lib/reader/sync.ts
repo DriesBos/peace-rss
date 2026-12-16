@@ -10,6 +10,7 @@ import {
   type Enclosure,
 } from '@/lib/reader/detect';
 import { slugifyTag } from '@/lib/reader/slug';
+import { resolveVideoLengths } from '@/lib/reader/videoLength';
 
 /**
  * Copies feeds and entries from Miniflux into the reader schema.
@@ -435,6 +436,11 @@ async function syncAllAccounts(): Promise<void> {
       } catch (err) {
         console.error(`Reader sync failed for ${account.userId}`, err);
       }
+    }
+    try {
+      await resolveVideoLengths();
+    } catch (err) {
+      console.error('Video lengths failed', err);
     }
   } catch (err) {
     console.error('Reader sync failed', err);

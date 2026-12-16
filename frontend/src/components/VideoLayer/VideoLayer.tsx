@@ -15,6 +15,7 @@ import { YOUTUBE_EMBED_ORIGIN, getYouTubeEmbedUrl } from '@/lib/youtube';
 import {
   clearActiveVideo,
   reportVideoPlaying,
+  reportVideoTime,
   useVideoPlayer,
   type VideoItem,
 } from '@/lib/videoPlayer';
@@ -197,6 +198,11 @@ function VideoFrame({
       } catch {
         return;
       }
+      const info = data.info as { currentTime?: unknown } | null | undefined;
+      if (info && typeof info === 'object' && typeof info.currentTime === 'number') {
+        // For "Open on YouTube": continue there at the same moment.
+        reportVideoTime(key, info.currentTime);
+      }
       let playerState: number | null = null;
       if (data.event === 'onStateChange' && typeof data.info === 'number') {
         playerState = data.info;
@@ -278,7 +284,9 @@ function VideoFrame({
           src={src}
           title={title || navCopy.videoPlayer.label}
           loading="lazy"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          // fullscreen + picture-in-picture: on iPhone, YouTube's full-screen
+          // button opens iOS's own player, which has Picture in Picture.
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
           referrerPolicy="strict-origin-when-cross-origin"
           allowFullScreen
         />

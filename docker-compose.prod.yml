@@ -22,9 +22,6 @@ services:
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
       BASE_URL: ${MINIFLUX_PUBLIC_URL}
-      # Real video length for YouTube posts (shown in the list). Off unless
-      # YOUTUBE_WATCH_TIME=1; the frontend reads the same variable.
-      FETCH_YOUTUBE_WATCH_TIME: ${YOUTUBE_WATCH_TIME:-0}
       RUN_MIGRATIONS: '1'
       CLEANUP_ARCHIVE_READ_DAYS: ${CLEANUP_ARCHIVE_READ_DAYS:-30}
       CLEANUP_ARCHIVE_UNREAD_DAYS: ${CLEANUP_ARCHIVE_UNREAD_DAYS:-90}
@@ -67,8 +64,9 @@ services:
       MINIFLUX_ADMIN_PASSWORD: ${MINIFLUX_ADMIN_PASSWORD}
       # Reader tables (schema `reader`: mirrored posts + tags). Defaults to the Miniflux database.
       READER_DATABASE_URL: ${READER_DATABASE_URL:-postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable}
-      # Trust Miniflux's reading_time as video length (see FETCH_YOUTUBE_WATCH_TIME).
-      YOUTUBE_WATCH_TIME: ${YOUTUBE_WATCH_TIME:-0}
+      # Optional: YouTube Data API key for video lengths in the list
+      # (lib/reader/videoLength). Without it the app reads each watch page.
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
       READER_TOKEN_SECRET: ${READER_TOKEN_SECRET:-}
       READER_RETENTION_DAYS: ${READER_RETENTION_DAYS:-180}
     depends_on:

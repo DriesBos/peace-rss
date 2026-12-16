@@ -133,6 +133,7 @@ type RawEntryRow = Omit<
   | 'media'
   | 'media_minutes'
 > & {
+  media_seconds: number | null;
   id: string;
   feed_id: string;
   published_at: Date;
@@ -145,20 +146,28 @@ type RawEntryRow = Omit<
 };
 
 /**
- * Miniflux's reading_time is a real length for podcasts (itunes:duration)
- * and, only with FETCH_YOUTUBE_WATCH_TIME on, for YouTube videos. Otherwise a
- * video's reading_time is guessed from its description text, so we leave it
- * out. YOUTUBE_WATCH_TIME=1 turns on both (see docker-compose files).
+ * Videos: only a length we looked up ourselves (media_seconds, see
+ * lib/reader/videoLength). Miniflux's reading_time for a video is usually a
+ * word count of its description, so it is never shown; no length = icon only.
+ * Podcasts: Miniflux's reading_time, which comes from itunes:duration.
  */
-function mediaMinutes(media: RawEntryRow['media'], readingTime: number): number | undefined {
-  if (!media || !(readingTime > 0)) return undefined;
-  if (media === 'video' && process.env.YOUTUBE_WATCH_TIME !== '1') return undefined;
-  return readingTime;
+function mediaMinutes(
+  media: RawEntryRow['media'],
+  readingTime: number,
+  mediaSeconds: number | null,
+): number | undefined {
+  if (media === 'video') {
+    return mediaSeconds && mediaSeconds > 0
+      ? Math.max(1, Math.round(mediaSeconds / 60))
+      : undefined;
+  }
+  if (media === 'audio' && readingTime > 0) return readingTime;
+  return undefined;
 }
 
 function toEntryRow(row: RawEntryRow): EntryRow {
-  const { stack_count, audio, media, ...rest } = row;
-  const minutes = mediaMinutes(media, row.reading_time);
+  const { stack_count, audio, media, media_seconds, ...rest } = row;
+  const minutes = mediaMinutes(media, row.reading_time, media_seconds);
   const audioFiles = (audio ?? []).flatMap((file) =>
     file.url ? [{ url: file.url, mime_type: file.mime_type ?? undefined }] : [],
   );
@@ -184,7 +193,7 @@ function toEntryRow(row: RawEntryRow): EntryRow {
 // from GET /api/entries/[id] when it opens.
 const LIST_COLUMNS = `
   e.id, e.feed_id, e.title, e.url, e.author, e.preview,
-  e.thumbnail_url, e.reading_time, e.published_at, e.status, e.starred,
+  e.thumbnail_url, e.reading_time, e.media_seconds, e.published_at, e.status, e.starred,
   f.title AS feed_title,
   (SELECT jsonb_agg(x) FROM jsonb_array_elements(e.enclosures) x
     WHERE x->>'mime_type' ILIKE 'audio/%'
