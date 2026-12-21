@@ -154,10 +154,10 @@ export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignI
   }, [waiting]);
   const secondsLeft = Math.max(0, Math.ceil((resendAt - now) / 1000));
 
-  // Move focus with the step: the field on the form, the message on the inbox step.
+  // The form opens without focusing the field, so the keyboard and autofill
+  // don't cover the modal; the inbox step moves focus to its message.
   useEffect(() => {
     if (!open) return;
-    if (step === 'form') inputRef.current?.focus();
     if (step === 'sent') sentRef.current?.focus();
   }, [open, step]);
 
@@ -271,7 +271,7 @@ export function SignInModal({ open, mode, onModeChange, onOpen, onClose }: SignI
   const title = step === 'verifying' ? landingCopy.signIn.verifyingTitle : step === 'sent' ? landingCopy.signIn.sentTitle : copy.title;
 
   return (
-    <LandingModal open={open} onClose={handleClose} title={title} initialFocus={inputRef}>
+    <LandingModal open={open} onClose={handleClose} title={title}>
       {step === 'verifying' ? (
         <p className="text-[15px]/[1.4] text-[#4b4f54]" role="status">
           {landingCopy.signIn.oneMoment}

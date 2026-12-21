@@ -21,7 +21,7 @@ export function LandingTipButton() {
       onClick={openTip}
       className="inline-flex h-11 cursor-pointer items-center rounded-full bg-[#1f2124] px-5 text-[14px] text-[#fff]"
     >
-      {TIP_COPY.title}
+      {TIP_COPY.link}
     </button>
   );
 }

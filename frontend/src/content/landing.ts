@@ -110,7 +110,7 @@ export const landingCopy = {
     },
     agent: {
       title: 'Curate by hand or let your agent do the work.',
-      text: 'Add people you admire, or give your agent a list of favorites.',
+      text: 'Add people you want to follow, or give your agent a list of favorites.',
     },
   },
   footer: {
@@ -131,7 +131,7 @@ export const landingCopy = {
   /** Donate link, modal and /support page. Payment copy says donation (Dries's decision, Dec 8). */
   tip: {
     link: 'Donate',
-    title: 'Made by hand',
+    title: 'Donate',
     lead: 'Komorebi is a work in progress that is built by one person. It’s free and ad-free. If you enjoy reading here, support it with a donation.',
     pageLead:
       'Komorebi is a work in progress that is built by one person. It’s free and ad-free. If you enjoy reading here, support it with a donation.',
