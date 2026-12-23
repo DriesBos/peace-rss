@@ -213,9 +213,9 @@ export const navCopy = {
     keepsFreeLanding: 'Your donation keeps Komorebi free and ad-free.',
     notSetUp: 'Donations aren’t set up yet.',
     notSetUpLanding: 'Donations aren’t set up yet.',
-    noWallet: 'Apple Pay or Google Pay isn’t available on this device.',
-    oneTime: (amount: string) => `${amount}, one time`,
-    enterAmount: 'Enter an amount',
+    /** The button to Stripe's hosted page (cards, Apple Pay, Google Pay…). */
+    donateOnStripe: (amount: string | null) => (amount ? `Donate ${amount}` : 'Donate'),
+    openingStripe: 'Opening Stripe…',
   },
 
   /** The menu itself: tabs, search row, theme button, open/close. */
@@ -446,7 +446,9 @@ export const navCopy = {
       'Komorebi is a work in progress that is built by one person. It’s free and ad-free. If you enjoy reading here, support it with a donation.',
     amount: 'Amount',
     other: 'Other',
-    amountInEuro: (min: number, max: number) => `Amount in euro, €${min} to €${max}`,
-    chooseAmount: (min: number, max: number) => `Choose an amount from €${min} to €${max}.`,
+    currency: 'Currency',
+    amountIn: (currency: string, min: string, max: string) => `Amount in ${currency}, ${min} to ${max}`,
+    chooseAmount: (min: string, max: string) => `Choose an amount from ${min} to ${max}.`,
+    chooseAmountFirst: 'Choose an amount first.',
   },
 } as const;

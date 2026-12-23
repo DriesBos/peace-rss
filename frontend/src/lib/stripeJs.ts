@@ -18,7 +18,7 @@ export type StripeExpressCheckout = {
 };
 
 export type StripeElements = {
-  update: (options: { amount: number }) => void;
+  update: (options: { amount: number; currency?: string }) => void;
   submit: () => Promise<{ error?: StripeError }>;
   create: (type: 'expressCheckout', options: Record<string, unknown>) => StripeExpressCheckout;
 };

@@ -34,7 +34,7 @@
         "list": [
           "**Amazon Web Services** (Lightsail, Frankfurt, Germany) hosts the server, its database and its backups.",
           "**Resend** sends the sign-in and feedback emails, so it handles your email address and the message.",
-          "**Stripe**, only if you donate with Apple Pay or Google Pay. Your card details go to Stripe and your wallet, never to our server. Stripe keeps its own records as its privacy policy describes.",
+          "**Stripe**, only if you donate. Your card details go to Stripe (and your wallet, with Apple Pay or Google Pay), never to our server. Stripe keeps its own records as its privacy policy describes.",
           "**Google** (Google Analytics) receives the visit statistics described above. Google Analytics doesn’t log or store IP addresses, and Google processes this data for us under its data processing terms."
         ],
         "after": [
@@ -143,7 +143,7 @@
       {
         "title": "Donations",
         "paragraphs": [
-          "Donations are voluntary, one-time payments to Dries, made through Stripe with Apple Pay or Google Pay. Komorebi is not a registered charity, so they aren’t tax-deductible, and they don’t buy any extra features or service. They are not refundable, except where the law requires it; if something went wrong with a payment, email {email}."
+          "Donations are voluntary, one-time payments to Dries, made through Stripe in yen, euro or US dollars. Komorebi is not a registered charity, so they aren’t tax-deductible, and they don’t buy any extra features or service. They are not refundable, except where the law requires it; if something went wrong with a payment, email {email}."
         ]
       },
       {

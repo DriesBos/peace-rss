@@ -16,6 +16,16 @@
 - Original article fetching is manual. The reader shows Miniflux entry content by default, and `Fetch source` updates the entry through Miniflux when requested.
 - `Unsubscribe` in the article footer deletes the article's feed (same `DELETE /api/feeds/<id>` as Organize > Edit feed) after a browser confirm that names the feed, then closes the article, and also leaves the stack when it was open on that feed.
 
+## Opening Fast And Offline
+
+- The reader keeps a copy of its data in the browser (IndexedDB, `frontend/src/lib/deviceCache.ts`): feeds, tags, the first page of the last 3 lists and the last 40 articles. On open that copy shows at once and the normal requests refresh it. Search results and preferences are not kept.
+- The copy belongs to one account. It is ignored for another account, after 7 days, or when `DEVICE_CACHE_VERSION` changes (bump it when the shape of entries, feeds or tags changes), and removed on sign-out.
+- Articles load ahead: when a finger or cursor lands on a card, for the previous and next post of an open article, and for the first 6 posts of a list when the browser is idle (not with Data Saver on). They stay for a day.
+- A service worker (`frontend/public/sw.js`, registered by `components/ServiceWorker` in production builds only) serves `/_next/static/*` from its cache and pages network-first: when the server doesn't answer within 3 seconds, or there is no connection, the last saved copy of the page shows. API routes, sign-in links and images are not touched. Deploys need no change to it; bump `VERSION` in the file only when its rules change.
+- Back from the background after 5 minutes or more, the lists refresh, unless an article is open. An open article stays open when a refresh drops its post from the list.
+- Marking read, saving and refreshing still need a connection.
+- Measuring: `lib/perf.ts` sends Web Vitals (LCP, CLS, INP, FCP, TTFB) and `time_to_list` (ms from page start until posts show, with `source` = `device` or `network` and `display_mode`) to Google Analytics on the live site, and logs them to the console under `pnpm dev`.
+
 ## Article View
 
 - The article shows title, then date, then author and feed (no reading time). No lead/hero image: the post's own content follows as-is (like Miniflux), so images never show twice. Only when the content has no image or video of its own (`extractThumbnailFromHtml` finds nothing) does the entry's list thumbnail (`thumbnail_url`, often an enclosure, e.g. The Guardian) show as the first image of `.entry-content`.
@@ -75,14 +85,15 @@
 - Picture in Picture (iPhone): the page can't start it (the video is inside YouTube's cross-origin iframe). In Safari, YouTube's full-screen button opens iOS's native player, which has the PiP button and auto-PiP on swipe home; the iframe allows `fullscreen; picture-in-picture`. In the Home Screen app, iOS 26 blocks PiP (WebKit bug 303885), and auto-PiP from inline playback isn't possible on the web.
 - "Open on YouTube" under the video carries the current time (`t=`, from the player's `infoDelivery.currentTime`, kept in `lib/videoPlayer.ts`) once the video has started, so it continues in the YouTube app (Premium: background play and PiP there).
 
-## Support (tips)
+## Donations
 
-One-time tips through Stripe, on `/support` and in Menu > Info. Apple Pay and Google Pay only. The copy says tip or support, never donate: Stripe only allows donations for charities.
+One-time donations through Stripe, on `/support`, in Menu > Info > Donate and the landing Donate modal. Same flow as Kyō no Kyōto (Dec 23 2026).
 
-- The visitor picks €3/€5/€10/€25 or another amount (€1 to €500, checked again on the server).
-- The Express Checkout Element shows the Apple Pay or Google Pay button with a deferred PaymentIntent: the server creates the PaymentIntent (`POST /api/support`, `payment_method_types: card`) only when the visitor confirms in the wallet sheet.
-- Without a wallet on the device, the form says "Apple Pay or Google Pay isn't available on this device." There is no card form or hosted checkout.
+- Three currencies: yen, euro, dollars (`lib/support.ts`). The form picks one from the browser's time zone (`Asia/Tokyo` → yen, `Europe/*` → euro, anything else → dollars; the VPS has no geolocation header) and shows a ¥ € $ switch. A tapped currency is remembered per device (`komorebi:support-currency`) and wins over detection. First paint is euro.
+- Round amounts per currency, no exchange rates: ¥1,000/1,500/3,000 (¥100–100,000), €5/10/20 and $5/10/20 (1–1,000), plus Other. Checked again on the server.
+- Apple Pay / Google Pay in place: the Express Checkout Element with a deferred PaymentIntent (`POST /api/support` `method: 'wallet'`, `allowed_payment_method_types: card`) created only when the visitor confirms in the wallet sheet.
+- "Donate €10 →" under it (always shown, also without a wallet): `method: 'checkout'` creates a Stripe hosted Checkout Session (`submit_type: donate`) and the browser goes there. Stripe shows the methods turned on in the Dashboard. Success returns to `/support?redirect_status=succeeded` (thank-you), cancel to the page the visitor came from. Return URLs use `BETTER_AUTH_URL`'s origin.
 - A wallet payment that needed a redirect returns to `/support?redirect_status=…`, which shows the thank-you (or "still processing").
 - Payments carry `metadata[project]=komorebi-reader` and the statement suffix `KOMOREBI`, so they stay apart from other apps on the same Stripe account.
 - There are no webhooks: a tip unlocks nothing, so the Stripe Dashboard is the record.
-- Code: `lib/stripeServer.ts` (one REST call, no SDK, API version pinned to match Stripe.js, idempotency key with one retry), `lib/stripeJs.ts`, `lib/support.ts`, `components/Support/SupportForm.tsx`, `app/api/support/route.ts`, `app/support/page.tsx`.
+- Code: `lib/stripeServer.ts` (two REST calls, no SDK, API version pinned to match Stripe.js, idempotency key with one retry), `lib/stripeJs.ts`, `lib/support.ts`, `components/Support/SupportForm.tsx`, `app/api/support/route.ts`, `app/support/page.tsx`.

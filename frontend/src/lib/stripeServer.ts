@@ -1,10 +1,10 @@
 import 'server-only';
 
 import { PublicApiError } from '@/lib/apiErrors';
-import { SUPPORT_CURRENCY } from '@/lib/support';
+import { toStripeAmount, type SupportCurrency } from '@/lib/support';
 
 /**
- * Minimal Stripe REST client (no SDK): the support flow needs one call.
+ * Minimal Stripe REST client (no SDK): the donation flow needs two calls.
  * Keys come from STRIPE_SECRET_KEY / STRIPE_PUBLISHABLE_KEY; use test keys
  * (sk_test_, pk_test_) locally and live keys only in the VPS .env.
  */
@@ -59,10 +59,10 @@ const PROJECT = 'komorebi-reader';
 const STATEMENT_SUFFIX = 'KOMOREBI';
 
 /** For the Apple Pay / Google Pay buttons (Express Checkout Element). */
-export async function createSupportPaymentIntent(cents: number) {
+export async function createSupportPaymentIntent(amount: number, currency: SupportCurrency) {
   const intent = await stripePost<{ client_secret: string }>('/payment_intents', {
-    amount: String(cents),
-    currency: SUPPORT_CURRENCY,
+    amount: String(toStripeAmount(amount, currency)),
+    currency,
     // Apple Pay and Google Pay pay as cards; nothing else is offered.
     // (Endive removed payment_method_types; this is its replacement.)
     'allowed_payment_method_types[0]': 'card',
@@ -71,4 +71,33 @@ export async function createSupportPaymentIntent(cents: number) {
     'metadata[project]': PROJECT,
   });
   return intent.client_secret;
+}
+
+/**
+ * The "Donate €10 →" button: Stripe's hosted Checkout page, which shows every
+ * method turned on in the Dashboard (cards, Apple Pay, Google Pay…), then back
+ * to /support (thanks) or to the page the visitor came from (cancel).
+ * The live restricted key needs Checkout Sessions write for this.
+ */
+export async function createSupportCheckout(
+  amount: number,
+  currency: SupportCurrency,
+  origin: string,
+  returnPath: string,
+) {
+  const session = await stripePost<{ url: string }>('/checkout/sessions', {
+    mode: 'payment',
+    submit_type: 'donate',
+    'line_items[0][quantity]': '1',
+    'line_items[0][price_data][currency]': currency,
+    'line_items[0][price_data][unit_amount]': String(toStripeAmount(amount, currency)),
+    'line_items[0][price_data][product_data][name]': DESCRIPTION,
+    'payment_intent_data[description]': DESCRIPTION,
+    'payment_intent_data[statement_descriptor_suffix]': STATEMENT_SUFFIX,
+    'payment_intent_data[metadata][project]': PROJECT,
+    'metadata[project]': PROJECT,
+    success_url: `${origin}/support?redirect_status=succeeded`,
+    cancel_url: `${origin}${returnPath}`,
+  });
+  return session.url;
 }

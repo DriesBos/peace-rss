@@ -11,6 +11,24 @@ export type UpdateEntry = {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    date: '23.12.2026',
+    title: 'Donate in yen, euro or dollars',
+    items: [
+      'Donate picks your currency for you: yen, euro or dollars, with a ¥ € $ switch',
+      'Pay by card, Apple Pay, Google Pay and more on Stripe’s own page, with the new Donate button',
+    ],
+  },
+  {
+    date: '22.12.2026',
+    title: 'Opens faster, also without a connection',
+    items: [
+      'Your list is there the moment you open Komorebi, and updates right after',
+      'Articles load before you tap them, so they open without a wait',
+      'On a bad connection or none at all, the app still opens with the posts it loaded last',
+      'Back after a while? The list refreshes by itself',
+    ],
+  },
+  {
     date: '15.12.2026',
     title: 'More for your AI agent',
     items: [

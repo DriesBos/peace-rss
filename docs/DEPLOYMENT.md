@@ -39,15 +39,15 @@ Run without `FRONTEND_IMAGE` (by hand on the server), `scripts/deploy.sh` still 
 
 The app looks up video lengths itself after each background sync (`lib/reader/videoLength.ts`, column `reader.entries.media_seconds`), old posts included, and never shows Miniflux's `reading_time` for a video (that is a word count of the description). Vimeo uses its public oEmbed. For YouTube, set `YOUTUBE_API_KEY` in the server `.env` (Google Cloud > YouTube Data API v3 > API key, restricted to that API; about 1 quota unit per 50 videos, free quota is 10,000 a day), then `docker compose -f docker-compose.prod.yml up -d frontend`. Without a key the app reads each video's watch page (15 a minute), which YouTube can block from server addresses; the frontend log then says `Video lengths: 0/15 found`. `YOUTUBE_WATCH_TIME` / Miniflux `FETCH_YOUTUBE_WATCH_TIME` are no longer used.
 
-## Stripe (support tips)
+## Stripe (donations)
 
 Optional; without the keys the support forms say support isn't set up. Set these in the server `.env` (live) and `.env.local` (sandbox):
 
-- `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`: live keys only on the VPS.
+- `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`: live keys only on the VPS. A restricted live key needs **PaymentIntents write** and **Checkout Sessions write**.
 
 Each Stripe account (sandbox and live) also needs, in the Dashboard:
 
-- Apple Pay and Google Pay on under Settings > Payment methods. Nothing else is used.
+- Cards, Apple Pay and Google Pay on under Settings > Payment methods. The in-app buttons use only Apple Pay and Google Pay; Stripe's hosted Checkout page shows every method turned on there.
 - `komorebi-reader.com` registered under Settings > Payment method domains, or the buttons won't show. Register every hostname that serves `/support`.
 
 The CSP and Permissions-Policy in `infra/proxy/Caddyfile.prod` already allow Stripe.js and the Payment Request API.

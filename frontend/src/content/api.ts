@@ -114,7 +114,7 @@ export const apiCopy = {
   },
 
   support: {
-    chooseAmount: (min: number, max: number) => `Choose an amount from €${min} to €${max}.`,
+    chooseAmount: (min: string, max: string) => `Choose an amount from ${min} to ${max}.`,
     startFailed: "Couldn't start the payment. Try again.",
   },
 
