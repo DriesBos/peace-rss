@@ -36,6 +36,13 @@ import {
   isProtectedCategoryTitle,
 } from '@/lib/protectedCategories';
 import { readerQueryKeys } from '@/lib/readerQueryKeys';
+import {
+  DEVICE_CACHE_GC_MS,
+  restoreDeviceCache,
+  restoredFromDevice,
+  startSavingDeviceCache,
+} from '@/lib/deviceCache';
+import { markListVisible } from '@/lib/perf';
 import { IconBookmark } from '@/components/icons/IconBookmark';
 import {
   feedCardSelector,
@@ -111,7 +118,18 @@ function normalizeReaderPreferences(
 /** Pause in typing before the feed shows search results. */
 const SEARCH_DEBOUNCE_MS = 700;
 
+/** An article's HTML counts as fresh this long. */
+const ENTRY_CONTENT_STALE_MS = 5 * 60_000;
+
+/** Posts at the top of the list whose articles load ahead when idle. */
+const WARM_ENTRY_COUNT = 6;
+
+/** Back after this long in the background: the list is refreshed. */
+const RESUME_REFRESH_MS = 5 * 60_000;
+
 type ReaderAppProps = {
+  /** Whose data this is: the copy kept on the device is tied to it. */
+  userId: string;
   /** Server already found a synced account: skip waiting on bootstrap. */
   initialProvisioned: boolean;
   /** Miniflux preferences read on the server, when provisioned. */
@@ -119,6 +137,7 @@ type ReaderAppProps = {
 };
 
 export function ReaderApp({
+  userId,
   initialProvisioned,
   initialPreferences,
 }: ReaderAppProps) {
@@ -183,6 +202,22 @@ export function ReaderApp({
 
 
   const queryClient = useQueryClient();
+
+  // Show the copy of feeds, tags, list and articles kept on this device
+  // (lib/deviceCache.ts) while the first requests are on their way, then
+  // keep that copy up to date.
+  useEffect(() => {
+    let stopSaving: (() => void) | undefined;
+    let cancelled = false;
+    void restoreDeviceCache(queryClient, userId).then(() => {
+      if (!cancelled) stopSaving = startSavingDeviceCache(queryClient, userId);
+    });
+    return () => {
+      cancelled = true;
+      stopSaving?.();
+    };
+  }, [queryClient, userId]);
+
   const readerPreferencesQuery = useQuery({
     queryKey: readerQueryKeys.preferences,
     enabled: isProvisioned,
@@ -374,12 +409,20 @@ export function ReaderApp({
     [tags],
   );
 
+  const listedEntry = useMemo(
+    () => entries.find((e) => e.id === selectedEntryId) ?? null,
+    [entries, selectedEntryId],
+  );
+  // The open post as last seen in the list. A refresh in the background
+  // (app reopened, connection back) can drop a post that was just read
+  // from the list; the article stays open on this copy.
+  const [heldEntry, setHeldEntry] = useState<Entry | null>(null);
+  if (listedEntry && listedEntry !== heldEntry) setHeldEntry(listedEntry);
   const selectedEntry = useMemo(() => {
-    return (
-      entries.find((e) => e.id === selectedEntryId) ??
-      (linkedEntry && linkedEntry.id === selectedEntryId ? linkedEntry : null)
-    );
-  }, [entries, selectedEntryId, linkedEntry]);
+    if (listedEntry) return listedEntry;
+    if (linkedEntry && linkedEntry.id === selectedEntryId) return linkedEntry;
+    return heldEntry && heldEntry.id === selectedEntryId ? heldEntry : null;
+  }, [listedEntry, selectedEntryId, linkedEntry, heldEntry]);
 
   // List pages carry no article HTML: load the open post's content on its
   // own, and warm the neighbours so next/previous open without a wait.
@@ -393,8 +436,22 @@ export function ReaderApp({
     queryKey: readerQueryKeys.entry(selectedEntryId ?? 0),
     queryFn: () => fetchEntryContent(selectedEntryId as number),
     enabled: needsEntryContent,
-    staleTime: 5 * 60_000,
+    staleTime: ENTRY_CONTENT_STALE_MS,
+    gcTime: DEVICE_CACHE_GC_MS,
   });
+  // Load a post's article ahead of opening it. Kept for a day, and saved
+  // on the device, so it also opens without a connection.
+  const prefetchEntryContent = useCallback(
+    (id: number) => {
+      void queryClient.prefetchQuery({
+        queryKey: readerQueryKeys.entry(id),
+        queryFn: () => fetchEntryContent(id),
+        staleTime: ENTRY_CONTENT_STALE_MS,
+        gcTime: DEVICE_CACHE_GC_MS,
+      });
+    },
+    [queryClient, fetchEntryContent],
+  );
   const selectedEntryWithContent = useMemo(() => {
     if (!selectedEntry) return selectedEntry;
     const loaded = entryContentQuery.data;
@@ -443,13 +500,79 @@ export function ReaderApp({
     if (selectedIndex < 0) return;
     for (const neighbour of [entries[selectedIndex - 1], entries[selectedIndex + 1]]) {
       if (!neighbour || neighbour.content !== undefined) continue;
-      void queryClient.prefetchQuery({
-        queryKey: readerQueryKeys.entry(neighbour.id),
-        queryFn: () => fetchEntryContent(neighbour.id),
-        staleTime: 5 * 60_000,
-      });
+      prefetchEntryContent(neighbour.id);
     }
-  }, [entries, selectedIndex, queryClient, fetchEntryContent]);
+  }, [entries, selectedIndex, prefetchEntryContent]);
+
+  // A finger or cursor on a card: its article is on the way before the tap
+  // lands.
+  const handleEntryIntent = useCallback(
+    (entryId: number) => {
+      const entry = entriesRef.current.find((e) => e.id === entryId);
+      if (!entry || entry.content !== undefined) return;
+      prefetchEntryContent(entryId);
+    },
+    [prefetchEntryContent],
+  );
+
+  // The first posts of the list load their articles when the browser is
+  // idle: these are the ones most likely opened next. Skipped when the
+  // device asks to save data.
+  const warmEntryIds = useMemo(
+    () =>
+      entries
+        .slice(0, WARM_ENTRY_COUNT)
+        .filter((entry) => entry.content === undefined)
+        .map((entry) => entry.id)
+        .join(','),
+    [entries],
+  );
+  useEffect(() => {
+    const win = getBrowserWindow();
+    const nav = getBrowserNavigator();
+    if (!win || !nav || warmEntryIds === '' || !nav.onLine) return;
+    const connection = (nav as Navigator & { connection?: { saveData?: boolean } })
+      .connection;
+    if (connection?.saveData) return;
+    const warm = () => {
+      for (const id of warmEntryIds.split(',')) prefetchEntryContent(Number(id));
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const handle = win.requestIdleCallback(warm, { timeout: 3000 });
+      return () => win.cancelIdleCallback(handle);
+    }
+    const timeoutId = win.setTimeout(warm, 1500);
+    return () => win.clearTimeout(timeoutId);
+  }, [warmEntryIds, prefetchEntryContent]);
+
+  // Measure how long opening the app takes until posts (or the empty
+  // list) are on screen, see lib/perf.ts.
+  useEffect(() => {
+    if (!readerDataEnabled) return;
+    if (entries.length === 0 && isLoading) return;
+    markListVisible(restoredFromDevice() ? 'device' : 'network');
+  }, [readerDataEnabled, entries.length, isLoading]);
+
+  // Back from the background after a while (the Home Screen app keeps
+  // running for days): refresh the lists. Not while an article is open.
+  const hiddenAtRef = useRef<number | null>(null);
+  useEffect(() => {
+    const doc = getBrowserWindow()?.document;
+    if (!doc) return;
+    const onVisibilityChange = () => {
+      if (doc.visibilityState === 'hidden') {
+        hiddenAtRef.current = Date.now();
+        return;
+      }
+      const hiddenAt = hiddenAtRef.current;
+      hiddenAtRef.current = null;
+      if (hiddenAt === null || Date.now() - hiddenAt < RESUME_REFRESH_MS) return;
+      if (!readerDataEnabled || articlePhase !== 'closed') return;
+      void invalidateReaderData();
+    };
+    doc.addEventListener('visibilitychange', onVisibilityChange);
+    return () => doc.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [readerDataEnabled, articlePhase, invalidateReaderData]);
 
   const syncSelection = useCallback((nextEntries: Entry[]) => {
     setSelectedEntryId((prev) =>
@@ -1552,6 +1675,7 @@ export function ReaderApp({
               selectedEntryId={selectedEntryId}
               feedsById={feedsById}
               onEntrySelect={handleEntrySelect}
+              onEntryIntent={handleEntryIntent}
               canLoadMore={canLoadMore}
               isLoading={isLoading}
               onLoadMore={handleLoadMore}

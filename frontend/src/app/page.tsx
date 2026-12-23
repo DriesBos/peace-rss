@@ -43,6 +43,7 @@ export default async function Home() {
   return (
     <PageShell>
       <ReaderLoader
+        userId={session.user.id}
         initialProvisioned={boot.ready}
         initialPreferences={boot.preferences}
       />

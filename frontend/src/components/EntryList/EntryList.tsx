@@ -47,6 +47,8 @@ export type EntryListProps = {
   selectedEntryId: number | null;
   feedsById: Map<number, Feed>;
   onEntrySelect: (id: number) => void;
+  /** A finger or cursor is on a card: load that post ahead. */
+  onEntryIntent?: (id: number) => void;
   canLoadMore: boolean;
   isLoading: boolean;
   onLoadMore: () => void;
@@ -71,6 +73,7 @@ export function EntryList({
   selectedEntryId,
   feedsById,
   onEntrySelect,
+  onEntryIntent,
   canLoadMore,
   isLoading,
   onLoadMore,
@@ -284,6 +287,11 @@ export function EntryList({
                             : undefined
                         }
                         onClick={() => onEntrySelect(entry.id)}
+                        onIntent={
+                          onEntryIntent
+                            ? () => onEntryIntent(entry.id)
+                            : undefined
+                        }
                       />
                     );
                   })}

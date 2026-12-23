@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { authClient } from '@/lib/authClient';
+import { clearDeviceData } from '@/lib/deviceCache';
 import { fetchJson } from '@/app/_lib/fetchJson';
 import { readerQueryKeys } from '@/lib/readerQueryKeys';
 import {
@@ -186,8 +187,10 @@ function AccountPanel({ onBack }: { onBack: () => void }) {
     setSigningOut(true);
     try {
       await authClient.signOut();
-      // Drop the previous user's cached feeds and entries.
+      // Drop the previous user's cached feeds and entries, in memory and
+      // on this device.
       queryClient.clear();
+      await clearDeviceData();
       // Land on the plain home page (the landing), not the feed's current URL.
       router.replace('/', { scroll: true });
       router.refresh();

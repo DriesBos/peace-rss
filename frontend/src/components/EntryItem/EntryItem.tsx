@@ -1,6 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import {
+  type PointerEvent as ReactPointerEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { readerCopy } from "@/content/reader";
 import { useImageLoadState } from "@/hooks/useImageLoadState";
 import { cn } from "@/lib/cn";
@@ -11,6 +16,9 @@ import { IconBookmark } from "../icons/IconBookmark";
 import { IconHeadphones } from "../icons/IconHeadphones";
 import { IconStack } from "../icons/IconStack";
 import { IconVideo } from "../icons/IconVideo";
+
+/** How long a mouse rests on a card before its post is loaded ahead. */
+const HOVER_INTENT_MS = 80;
 
 type EntryItemProps = {
   /** On the card as data-entry-id / data-feed-id, so scroll can find it. */
@@ -36,6 +44,8 @@ type EntryItemProps = {
   /** Opens the source's own list (the posts in this stack). */
   onStackClick?: () => void;
   onClick?: () => void;
+  /** A finger or cursor is on the card: a good moment to load the post. */
+  onIntent?: () => void;
 };
 
 export function EntryItem({
@@ -56,7 +66,26 @@ export function EntryItem({
   isNewSource,
   onStackClick,
   onClick,
+  onIntent,
 }: EntryItemProps) {
+  // A touch or keyboard focus counts at once; a mouse has to rest on the
+  // card briefly, so sweeping across the list loads nothing.
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelHoverIntent = () => {
+    if (hoverTimerRef.current === null) return;
+    clearTimeout(hoverTimerRef.current);
+    hoverTimerRef.current = null;
+  };
+  useEffect(() => cancelHoverIntent, []);
+  const onPointerEnter = (event: ReactPointerEvent) => {
+    if (!onIntent) return;
+    if (event.pointerType !== "mouse") {
+      onIntent();
+      return;
+    }
+    cancelHoverIntent();
+    hoverTimerRef.current = setTimeout(onIntent, HOVER_INTENT_MS);
+  };
   // Resized through the image optimizer; if that fails (blocked host,
   // odd format), fall back to the original file once.
   const [optimizeFailedFor, setOptimizeFailedFor] = useState<string | null>(
@@ -113,6 +142,9 @@ export function EntryItem({
               type="button"
               data-open
               onClick={onClick}
+              onPointerEnter={onPointerEnter}
+              onPointerLeave={cancelHoverIntent}
+              onFocus={onIntent}
               aria-current={active ? "true" : undefined}
               title={title}
               className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:content-['']"

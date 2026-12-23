@@ -67,6 +67,15 @@ export const tipsCopy: TipSection[] = [
     ],
   },
   {
+    title: 'Slow or no connection',
+    tips: [
+      'Komorebi keeps your list and the articles you opened on this device, so it opens at once and also without a connection.',
+      'The first posts of the list are loaded ahead, ready to read offline.',
+      'Marking, saving and refreshing need a connection.',
+      'Signing out removes everything kept on the device.',
+    ],
+  },
+  {
     title: 'Gestures',
     tips: [
       'Pull down on the list — refresh feeds',
